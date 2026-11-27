@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.0.1
+// DL-VN-REMOTE zod.js 1.1.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -718,6 +718,17 @@ const LUCK_RES_KEYS = { '条件': 'Điều kiện' };
 const LUCK_END_KEYS = { '已终结': 'Đã kết thúc', '死因': 'Nguyên nhân tử vong', '下手': 'Kẻ ra tay', '日期': 'Ngày tháng', '词条': 'Từ khóa' };
 
 // Chuyển "từ điển dạng mảng" về lại từ điển: [{"Tên gọi":'a',…}] → {a:{…}}
+function renameOver(v, map) {
+  if (!isObj(v)) return v;
+  const out = { ...v };
+  for (const [from, to] of Object.entries(map)) {
+    if (!(from in out)) continue;
+    if (out[from] != null && out[from] !== '') out[to] = out[from];
+    delete out[from];
+  }
+  return out;
+}
+
 function arrToRecord(v, keyNames) {
   if (!Array.isArray(v)) return v;
   const out = {};
@@ -846,10 +857,36 @@ function buildSchema(z) {
     "Trạng thái": E(['Thu lại', 'Đang triển khai'], 'Thu lại', ALIAS['Trạng thái lĩnh vực']),
     "Phần trăm gia thành": NN(0, 1000),
   });
-  const Art = O({
+  const ART_ALIAS = {
+    'Cảnh giới': 'Độ thuần thục', 'Tầng bậc': 'Độ thuần thục', 'Cảnh': 'Độ thuần thục', 'Mức độ': 'Độ thuần thục', 'Trình độ': 'Độ thuần thục',
+    'Tầng': 'Số tầng', 'Trọng': 'Số tầng', 'Số trọng': 'Số tầng', 'Cấp độ': 'Số tầng', 'Cấp': 'Số tầng',
+    'Loại hình': 'Hạng mục', 'Phân loại': 'Hạng mục', 'Loại': 'Hạng mục',
+    '境界': 'Độ thuần thục', '层次': 'Độ thuần thục', '境': 'Độ thuần thục', '程度': 'Độ thuần thục',
+    '层': 'Số tầng', '重数': 'Số tầng', '等级': 'Số tầng', '层数': 'Số tầng', '熟练度': 'Độ thuần thục', '类别': 'Hạng mục',
+    '效果': 'Hiệu quả', '触发条件': 'Điều kiện kích hoạt', '消耗与限制': 'Tiêu hao và hạn chế', '来源': 'Nguồn gốc',
+  };
+  const Art = pre((v) => renameOver(v, ART_ALIAS), O({
     "Hạng mục": S(), "Độ thuần thục": SN(), "Số tầng": SN(),
     "Hiệu quả": SN(), "Điều kiện kích hoạt": SN(), "Tiêu hao và hạn chế": SN(), "Nguồn gốc": SN(),
-  });
+  }));
+  const artOf = (v) => {
+    if (typeof v === 'number' && Number.isFinite(v)) return { "Số tầng": String(v) };
+    if (typeof v !== 'string' || !v.trim()) return null;
+    const s = v.trim();
+    return /(?:tầng|trọng|层|重$)|^\d+$/iu.test(s) ? { "Số tầng": s } : { "Độ thuần thục": s };
+  };
+  const artName = (x) => (typeof x === 'string' ? x : isObj(x) ? [x['Tên gọi'], x['Tên'], x['名称'], x['名字']].find((s) => typeof s === 'string' && s.trim()) : null);
+  const Arts = pre((v) => {
+    if (typeof v === 'string') v = v.split(/[、，,]/u).map((s) => s.trim()).filter(Boolean);
+    if (Array.isArray(v)) return v.map((x) => (typeof x === 'string' ? { "Tên gọi": x } : x));
+    if (isObj(v) && '-' in v) {
+      const { '-': x, ...rest } = v;
+      const name = artName(x);
+      if (name) rest[name.trim()] = isObj(x) ? x : {};
+      return rest;
+    }
+    return v;
+  }, R(Art, { coerce: artOf }));
   const Core = O({ "Tên gọi": S(), "Thuộc tính": S(), "Hình thái": S('Đơn hồn hạch'), "Giai đoạn": S('Ngưng thành'), "Hiệu quả": S() });
   const LimitTier = pre((v) => {
     if (v == null) return null;
@@ -870,11 +907,21 @@ function buildSchema(z) {
     "Bộ phận": R(O({ "Hoàn thành": B(), "Kim loại": SN() }), { coerce: (v) => ({ "Hoàn thành": !!v, "Kim loại": null }) }),
   });
   const Mech = ON({ "Tên gọi": S(), "Màu sắc": S('Trắng'), "Liên kết": B(), "Trạng thái": S('Thu lại') });
-  const Gear = O({
+  const SHELL_ALIAS = ['Đạn pháo hồn đạo định trang', 'Hồn đạo pháo định trang', 'Đạn pháo hồn đạo', 'Định trang hồn đạo pháo', '定装魂导炮弹', '魂导炮弹'];
+  const Gear = pre((v) => {
+    if (!isObj(v)) return v;
+    const out = { ...v };
+    for (const k of SHELL_ALIAS) {
+      if (!(k in out)) continue;
+      if (isObj(out[k])) out['Đạn pháo định trang'] = { ...(isObj(out['Đạn pháo định trang']) ? out['Đạn pháo định trang'] : {}), ...out[k] };
+      delete out[k];
+    }
+    return out;
+  }, O({
     "Đấu khải": Armor, "Cơ giáp": Mech,
     "Hồn đạo khí": R(O({ "Cấp độ": N(1, 1, 12, true), "Nhóm lớn": S(), "Công dụng": S() })),
     "Đạn pháo định trang": R(O({ "Cấp độ": N(1, 1, 12, true), "Số lượng": N(1, 0, 1e6, true) })),
-  });
+  }));
   const Seat = ON({ "Thần danh": S(), "Thần giai": S('Thần cấp ba'), "Cách thức đạt được": S(), "Quyền bính": SA(/[、，,]/u) });
   const Trial = ON({
     "Thần danh": S(), "Tổng số khảo hạch": N(9, 1, 99, true), "Độ thân hòa": N(0, 0, 100), "Hậu quả thất bại": S(),
@@ -938,7 +985,7 @@ function buildSchema(z) {
     "Hồn cốt": R(Bone, { keys: ['Bộ phận', 'Tên gọi'] }),
     "Hồn hạch": R(Core, { keys: ['Vị trí', 'Bộ phận', 'Tên gọi', '位置', '部位', '名称'] }),
     "Lĩnh vực": R(Domain),
-    "Công pháp": R(Art),
+    "Công pháp": Arts,
     "Dung hợp kỹ": R(Fusion),
     "Trạng thái hiệu lực": R(Effect),
     "Trang bị": Gear,

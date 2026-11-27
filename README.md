@@ -1,6 +1,6 @@
 # Adidadad/douluo-vn-scripts
 
-Kho script & Worldbook phân phối qua CDN cho thẻ nhân vật **【Mira】Vũ Trụ Đấu La (Remote)**.
+Kho script & Worldbook phân phối qua CDN cho thẻ nhân vật **【Mira】Vũ Trụ Đấu La**.
 
 ## Quy trình phát hành bản cập nhật mới
 1. Ở thư mục chính của dự án, chạy:

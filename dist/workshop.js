@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 1.0.1
+// DL-VN-REMOTE workshop.js 1.1.0
 (() => {
 'use strict';
 // shared/douluo.js
@@ -189,7 +189,10 @@ function luckSummary(data) {
     }),
   };
 }
+const BOOK_STAMP = 'Dấu phiên bản Sổ Thế Giới';
+const isBookStamp = name => String(name ?? '') === BOOK_STAMP || String(name ?? '') === '斗罗世界书版本';
 return {
+  BOOK_STAMP, isBookStamp,
   ENTRY_SCRIPT, ENTRY_SCRIPTS, CORE_SCRIPTS, BUILTIN_CORES, BUILTIN_CORES_CN, NO_CORE, RESERVED_CORE_NAMES,
   BUILTIN_GFS, BUILTIN_GFS_CN, NO_GF, RESERVED_GF_NAMES, BUILTIN_GF_KEYS, BUILTIN_LUCK_LIST, BUILTIN_LUCK_CN_LIST, BUILTIN_LUCK_NAMES,
   LUCK_FORMAT, LUCK_TIERS, LUCK_TIERS_CN, LUCK_BAD_TIERS, LUCK_BAD_TIERS_CN, LUCK_CATEGORIES, LUCK_CATEGORIES_CN,
@@ -1906,6 +1909,21 @@ function createTavern(scriptWindow) {
     return result;
   };
   const CHAR = { type: 'character' };
+  const post = (p, body, init = {}) => win.fetch(new URL(p, win.location.href).href, {
+    method: 'POST',
+    headers: needSt('getRequestHeaders')(),
+    body: JSON.stringify(body),
+    ...init,
+  });
+  const isPage = res => /html/i.test(String(res.headers?.get?.('content-type') ?? ''));
+  const readJson = async (res, what, code) => {
+    if (isPage(res)) throw new EntryError(`${what}: Tửu Quán không tiếp nhận yêu cầu này (trả về trang web chứ không phải dữ liệu)`, code);
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new EntryError(`${what}: Dữ liệu Tửu Quán trả về không hợp lệ (${err?.message ?? err})`, code);
+    }
+  };
   return {
     win,
     api,
@@ -1913,6 +1931,18 @@ function createTavern(scriptWindow) {
     version: () => ({ st: safe(() => api('getTavernVersion')?.()), th: safe(() => api('getTavernHelperVersion')?.()) }),
     charId: () => need('getCurrentCharacterId')(),
     charName: () => need('getCurrentCharacterName')(),
+    cardVersion: () => {
+      const v = safe(() => {
+        const c = stContext(win);
+        const ch = c?.characters?.[c?.characterId];
+        return ch?.data?.character_version ?? ch?.character_version;
+      });
+      return typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : null;
+    },
+    charIds: () => {
+      const list = safe(() => api('getCharacterIds')?.());
+      return Array.isArray(list) ? list.map(String) : null;
+    },
     charBooks: () => need('getCharWorldbookNames')('current'),
     rebindBooks: books => need('rebindCharWorldbooks')('current', books),
     bookNames: () => need('getWorldbookNames')(),
@@ -1923,14 +1953,9 @@ function createTavern(scriptWindow) {
     addEntries: async (name, entries) => persisted(name, await need('createWorldbookEntries')(name, entries, { render: 'debounced' })),
     deleteEntries: async (name, predicate) => persisted(name, await need('deleteWorldbookEntries')(name, predicate, { render: 'debounced' })),
     savedEntries: async name => {
-      const res = await win.fetch(new URL('/api/worldinfo/get', win.location.href), {
-        method: 'POST',
-        headers: needSt('getRequestHeaders')(),
-        body: JSON.stringify({ name }),
-        cache: 'no-cache',
-      });
+      const res = await post('/api/worldinfo/get', { name }, { cache: 'no-cache' });
       if (!res.ok) throw new EntryError(`Không đọc được dữ liệu lưu của Sổ Thế Giới "${name}" (${res.status})`, 'save-failed');
-      const data = await res.json();
+      const data = await readJson(res, `Đọc dữ liệu lưu Sổ Thế Giới "${name}"`, 'save-failed');
       return Object.values(data?.entries ?? {}).map(e => ({ name: String(e?.comment ?? ''), content: String(e?.content ?? '') }));
     },
     regexes: () => need('getTavernRegexes')(CHAR),
@@ -1938,23 +1963,16 @@ function createTavern(scriptWindow) {
     scripts: () => need('getScriptTrees')(CHAR),
     updateScripts: async updater => need('updateScriptTreesWith')(updater, CHAR),
     uploadImage: async (dir, name, base64) => {
-      const res = await win.fetch(new URL('/api/images/upload', win.location.href), {
-        method: 'POST',
-        headers: needSt('getRequestHeaders')(),
-        body: JSON.stringify({ image: base64, format: 'webp', ch_name: dir, filename: name }),
-      });
+      const res = await post('/api/images/upload', { image: base64, format: 'webp', ch_name: dir, filename: name });
       if (!res.ok) throw new EntryError(`Tửu Quán không nhận hình ảnh (${res.status})`, 'image-failed');
-      const raw = String((await res.json())?.path ?? '').trim().replace(/^\/+/, '');
+      const raw = String((await readJson(res, 'Lưu hình ảnh', 'image-failed'))?.path ?? '').trim().replace(/^\/+/, '');
       const path = raw ? `/${raw}` : '';
       if (!path.startsWith('/user/images/') || path.includes('..')) throw new EntryError('Địa chỉ Tửu Quán trả về sau khi lưu hình ảnh không đúng', 'image-failed');
       return path;
     },
     deleteImage: async path => {
-      const res = await win.fetch(new URL('/api/images/delete', win.location.href), {
-        method: 'POST',
-        headers: needSt('getRequestHeaders')(),
-        body: JSON.stringify({ path }),
-      });
+      const res = await post('/api/images/delete', { path });
+      if (isPage(res)) throw new EntryError('Xóa hình ảnh: Tửu Quán không tiếp nhận yêu cầu này (trả về trang web)', 'image-failed');
       if (!res.ok && res.status !== 404) throw new EntryError(`Tửu Quán chưa xóa được hình ảnh (${res.status})`, 'image-failed');
     },
     getGlobal: () => need('getVariables')({ type: 'global' }),
@@ -2365,7 +2383,7 @@ return { STATE_KEY, BACKUP_BOOK, KEEP_PREFIX, readState, writeState, touchLastCh
 // entry/src/core.js
 const m_entry_src_core = (() => {
 const { analyzeCode } = m_shared_codeflags;
-const { isCoreScript, isManagedExtEntry } = m_shared_douluo;
+const { isBookStamp, isCoreScript, isManagedExtEntry } = m_shared_douluo;
 const { KINDS, KIND_OPS, LIMITS, PartError, hashInput, normalizePart, oneLine, getAvatarFields, translateAvatarMeta, translateAvatarMetaAsync } = m_shared_parts;
 const { AVATAR_DIR, avatarOwner, bytesOf, readAvatarRows, writeAvatarRows } = m_entry_src_avatars;
 const { EntryError } = m_entry_src_host;
@@ -2379,7 +2397,10 @@ const OP_LABEL = { add: 'Thêm mới', replace: 'Thay thế', disable: 'Vô hi�
 const HASH = /^[0-9a-f]{64}$/;
 const WORK_ID = /^[A-Za-z0-9_-]{1,40}$/;
 const MAX_PARTS = 3000;
+const MAX_BATCH = 30;
 const TARGET_MARK = 'Hệ thống sức mạnh Đấu La';
+const NO_BOOK_NOTE = name => `Sổ Thế Giới chính "${name}" chưa được cài: hãy nhấn "Tải và cài đặt" ở trang khai cuộc trước rồi mới nhập; mục này sẽ bỏ qua`;
+const BOOK_VER = /^[0-9a-f]{12}$/;
 const CHANGED = 'Trong lúc nhập, mục này đã bị thay đổi nên chưa ghi';
 const hexOf = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 
@@ -2436,10 +2457,26 @@ class Local {
     this.charId = tv.charId();
     if (!this.charId) throw new EntryError('Hãy mở một nhân vật trong Tửu Quán trước', 'no-character');
     this.charName = tv.charName() ?? '';
+    this.cardVer = tv.cardVersion?.() ?? null;
     const books = tv.charBooks() ?? {};
-    this.primary = books.primary || null;
+    const named = books.primary || null;
+    this.primary = named && this.tv.bookNames().includes(named) ? named : null;
+    this.primaryMissing = named && !this.primary ? named : null;
     this.books = new Map();
     this.memo = new WeakMap();
+  }
+  async version() {
+    if (this._ver !== undefined) return this._ver;
+    let book = null;
+    try {
+      const stamp = (await this.book(this.primary)).find(e => isBookStamp(e.name));
+      const parsed = stamp ? JSON.parse(stamp.content) : null;
+      const v = parsed?.['Phiên bản sách'] ?? parsed?.['书版本'] ?? null;
+      if (BOOK_VER.test(String(v))) book = v;
+    } catch {
+    }
+    this._ver = book ? `${this.cardVer ?? ''}|${book}` : this.cardVer;
+    return this._ver;
   }
 
   async book(name) {
@@ -2518,6 +2555,34 @@ async function liveAt(local, it) {
   return { obj, hash: await local.hash(it.kind, obj) };
 }
 
+const TRACKED = new Set(['entry', 'regex', 'script']);
+
+async function itemHealth(local, it) {
+  if (!TRACKED.has(it.kind) || !it.loc) return 'ok';
+  const live = await liveAt(local, it);
+  if (!live) return 'lost';
+  if (live.hash === it.hash) return 'ok';
+  const mine = sameName(it.kind, live.obj, it.name) || (it.target?.name != null && sameName(it.kind, live.obj, it.target.name));
+  return mine ? 'changed' : 'lost';
+}
+
+async function recordHealth(local, rec) {
+  const h = { tracked: 0, ok: 0, changed: 0, lost: 0, of: new Map() };
+  for (const it of rec.items) {
+    if (!TRACKED.has(it.kind) || !it.loc) continue;
+    const s = await itemHealth(local, it);
+    h.tracked++;
+    h[s]++;
+    h.of.set(it, s);
+  }
+  const ver = await local.version();
+  const verMoved = Boolean(ver) && (rec.cardVer ?? null) !== ver;
+  h.stale = h.tracked > 0 && ((verMoved && h.ok < h.tracked) || (h.lost > 0 && h.ok === 0));
+  return h;
+}
+
+const skipOf = (h, repair) => new Set([...h.of].filter(([, s]) => s === 'lost' || (s === 'changed' && (repair || h.stale))).map(([it]) => it));
+
 const findRecord = (state, workId, charId) => state.records.find(r => r.workId === workId && r.charId === charId) ?? null;
 
 function topOwner(records, locKey) {
@@ -2575,12 +2640,14 @@ async function partState(local, state, work, mineKeys, ownScriptId, p) {
   if (p.op === 'add') {
     if (p.kind === 'entry') {
       if (work.wbMode === 'separate') return { state: 'ready' };
-      if (!local.primary) return { state: 'missing', note: 'Nhân vật này chưa gắn Thế Giới Thư chính, mục không có chỗ đặt, sẽ bỏ qua' };
+      if (!local.primary) return { state: 'missing', note: local.primaryMissing ? NO_BOOK_NOTE(local.primaryMissing) : 'Nhân vật này chưa gắn Sổ Thế Giới chính, mục không có chỗ đặt, sẽ bỏ qua' };
+      if (isBookStamp(p.name)) return { state: 'missing', note: 'Dấu phiên bản Sổ Thế Giới do trang khai cuộc quản lý, tác phẩm không thể thêm mới trùng tên, sẽ bỏ qua' };
     }
     return (await hasTwin(local, p, mineKeys)) ? { state: 'same', note: 'Ở máy bạn đã có một cái giống hệt, sẽ bỏ qua' } : { state: 'ready' };
   }
   const hit = await locate(local, p.kind, p.target);
-  if (!hit) return { state: 'missing' };
+  if (!hit) return p.kind === 'entry' && local.primaryMissing ? { state: 'missing', note: NO_BOOK_NOTE(local.primaryMissing) } : { state: 'missing' };
+  if (p.kind === 'entry' && isBookStamp(hit.obj.name)) return { state: 'missing', note: 'Đây là dấu phiên bản Sổ Thế Giới để trang khai cuộc nhận diện phiên bản, tác phẩm không thể thay thế hoặc tắt, sẽ bỏ qua' };
   if (p.kind === 'script' && ownScriptId && hit.obj.id === ownScriptId) {
     return { state: 'missing', note: 'Đây là chính kịch bản "Workshop Sáng Tạo Đấu La": để luôn gỡ được, nó không thể bị tác phẩm thay thế hoặc vô hiệu hóa, sẽ bỏ qua' };
   }
@@ -2798,23 +2865,66 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     return { character: { name: local.charName }, record: mine ? { version: mine.version } : null, parts: out, primaryBook: local.primary, isTarget: await isTarget(local) };
   }
 
+  const recordRow = r => ({
+    workId: r.workId,
+    title: r.title,
+    author: r.author?.name ?? '',
+    version: r.version,
+    importedAt: r.importedAt,
+    character: r.charName,
+    parts: r.items.length,
+    failed: r.failed?.length ?? 0,
+    status: r.status,
+    partIds: r.items.map(it => it.partId).filter(Number.isInteger),
+    picks: r.items.map(it => ({ kind: it.kind, name: it.name })),
+  });
+
   function records() {
-    return {
-      items: readState(tv).records.map(r => ({
-        workId: r.workId,
-        title: r.title,
-        author: r.author?.name ?? '',
-        version: r.version,
-        importedAt: r.importedAt,
-        character: r.charName,
-        parts: r.items.length,
-        failed: r.failed?.length ?? 0,
-        status: r.status,
-      })),
-    };
+    return { items: readState(tv).records.map(recordRow) };
   }
 
-  async function uninstallRecord(workId, charId) {
+  async function recordsHealth() {
+    const state = readState(tv);
+    let local = null;
+    try {
+      local = new Local(tv);
+    } catch {
+    }
+    const ids = tv.charIds?.() ?? null;
+    const items = [];
+    for (const r of state.records) {
+      const here = Boolean(local && r.charId === local.charId);
+      let health = null;
+      if (here) {
+        const h = await recordHealth(local, r);
+        health = { tracked: h.tracked, ok: h.ok, changed: h.changed, lost: h.lost, stale: h.stale };
+      }
+      items.push({ ...recordRow(r), here, health, orphan: !here && Array.isArray(ids) && !ids.includes(r.charId) });
+    }
+    return { items, character: local ? { name: local.charName, isTarget: await isTarget(local) } : null };
+  }
+
+  async function forgetOrphan(rec, state) {
+    const problems = [];
+    problems.push(...(await removeAvatars(tv, rec)));
+    problems.push(...(await removeLucks(tv, rec)));
+    const shared = state.records.some(r => r !== rec && r.workId === rec.workId);
+    if (rec.items.some(it => it.kind === 'save') && saves && !shared) {
+      const r = await saves.removeByWork(rec.workId);
+      if (!r.ok) problems.push(`Bản lưu chưa xóa được: ${r.error}`);
+    }
+    state.records = state.records.filter(r => r !== rec);
+    await writeState(tv, state);
+    const still = new Set(state.records.flatMap(r => r.items.map(it => it.backup)).filter(Boolean));
+    try {
+      await deleteBackups(tv, new Set(rec.items.map(it => it.backup).filter(b => b && !still.has(b))));
+    } catch (err) {
+      console.warn('[Công Xưởng Sáng Tạo Đấu La] Dọn dẹp bản sao lưu thất bại', err);
+    }
+    return problems;
+  }
+
+  async function uninstallRecord(workId, charId, { repair = false } = {}) {
     const local = new Local(tv);
     if (charId !== local.charId) throw new EntryError('Hãy chuyển sang nhân vật đã cài tác phẩm này rồi mới gỡ', 'other-character');
     const state = readState(tv);
@@ -2825,6 +2935,9 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     const problems = [];
     const dropBackups = new Set();
     const own = [];
+    const health = await recordHealth(local, rec);
+    const skip = skipOf(health, repair);
+    const gone = [];
 
     for (const it of rec.items) {
       let upper = null;
@@ -2840,8 +2953,21 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         upper.restore = mergeRestore(it.restore, upper.restore);
         continue;
       }
+      if (skip.has(it)) {
+        gone.push(it);
+        if (it.backup) dropBackups.add(it.backup);
+        continue;
+      }
       own.push(it);
       if (it.backup) dropBackups.add(it.backup);
+    }
+    if (gone.length) {
+      const names = gone.slice(0, 4).map(it => `"${it.name}"`).join(', ') + (gone.length > 4 ? ` v.v. (${gone.length} mục)` : '');
+      problems.push(
+        health.stale || repair
+          ? `${names} đã bị thẻ mới ghi đè: giữ nguyên bản mới, không khôi phục bản cũ đè lên`
+          : `${names} không còn tìm thấy trong Tửu Quán (hoặc vị trí đó đã đổi sang mục khác), giữ nguyên không đụng tới`,
+      );
     }
     const backups = await readBackups(tv, new Set(own.map(it => it.backup).filter(Boolean)));
 
@@ -2940,108 +3066,129 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     return { problems };
   }
 
+  async function prepareImport(input) {
+    const work = checkWork(input?.payload?.work);
+    const parts = checkParts(input?.payload?.parts);
+    const raw = new Map(input.payload.parts.map(p => [p.id, p]));
+    const chosen = new Set((Array.isArray(input.selected) ? input.selected : []).map(Number).filter(Number.isInteger));
+    const picked = parts.filter(p => chosen.has(p.id));
+    if (!picked.length) throw new EntryError('Chưa chọn mục nào', 'empty');
+
+    const images = input.payload.images && typeof input.payload.images === 'object' ? input.payload.images : {};
+    for (const p of picked) {
+      if (p.op === 'disable') continue;
+      let data;
+      try {
+        data = normalizePart(p.kind, raw.get(p.id).data, p.key);
+      } catch (err) {
+        if (err instanceof PartError) throw new EntryError(`"${p.name}" sai định dạng: ${err.message}`, 'bad-payload');
+        throw err;
+      }
+      if (p.kind !== 'avatar' && (await sha256Hex(hashInput(p.kind, data))) !== p.hash) {
+        throw new EntryError(`Nội dung và mã kiểm tra của "${p.name}" không khớp, đã dừng nhập, chưa thay đổi gì`, 'bad-payload');
+      }
+      if (p.kind === 'avatar') {
+        const { rawName, rawVar, imgHash } = getAvatarFields(data, p.key);
+        if (`${rawName}|${rawVar}` !== p.key) throw new EntryError(`Tên nhân vật của ảnh đại diện "${p.name}" không khớp, đã dừng nhập`, 'bad-payload');
+        let bytes;
+        try {
+          bytes = bytesOf(images[imgHash]);
+        } catch {
+          bytes = null;
+        }
+        if (!bytes?.length || hexOf(sha256Bytes(bytes)) !== imgHash) throw new EntryError(`Hình ảnh của ảnh đại diện "${p.name}" bị thiếu hoặc không khớp, đã dừng nhập, chưa thay đổi gì`, 'bad-payload');
+      }
+      p.data = data;
+      p.code = analyzeCode(p.kind, data);
+      if (p.kind === 'script') p.core = isCoreScript(data.name) || isCoreScript(p.target?.name);
+    }
+    for (const p of picked) if (p.kind === 'script' && p.op === 'disable') p.core = isCoreScript(p.target?.name);
+    if (picked.some(p => p.kind === 'entry' && isManagedExtEntry(p.data?.name ?? p.name))) {
+      work.wbMode = 'merge';
+      work.bookName = null;
+    }
+    return { work, picked, images };
+  }
+
+  const bookOf = (work, local) => (work.wbMode === 'separate' ? { mode: 'separate', name: work.bookName || work.title } : { mode: 'merge', name: local.primary });
+  const importItems = (picked, states) =>
+    picked.map(p => ({
+      name: p.name,
+      kind: p.kind,
+      op: p.op,
+      target: p.target?.name ?? null,
+      state: states.get(p.id).state,
+      note: states.get(p.id).note ?? null,
+      code: p.code ?? { flag: 'none', urls: [], hiddenChars: false },
+      core: !!p.core,
+    }));
+
   async function importWork(input, progress = () => {}) {
     return exclusive(async () => {
-      const work = checkWork(input?.payload?.work);
-      const parts = checkParts(input?.payload?.parts);
-      const raw = new Map(input.payload.parts.map(p => [p.id, p]));
-      const chosen = new Set((Array.isArray(input.selected) ? input.selected : []).map(Number).filter(Number.isInteger));
-      const picked = parts.filter(p => chosen.has(p.id));
-      if (!picked.length) throw new EntryError('Chưa chọn mục nào', 'empty');
-
-      const images = input.payload.images && typeof input.payload.images === 'object' ? input.payload.images : {};
-      for (const p of picked) {
-        if (p.op === 'disable') continue;
-        let data;
-        try {
-          data = normalizePart(p.kind, raw.get(p.id).data, p.key);
-        } catch (err) {
-          if (err instanceof PartError) throw new EntryError(`"${p.name}" sai định dạng: ${err.message}`, 'bad-payload');
-          throw err;
-        }
-        if (p.kind !== 'avatar' && (await sha256Hex(hashInput(p.kind, data))) !== p.hash) {
-          throw new EntryError(`Nội dung và mã kiểm tra của "${p.name}" không khớp, đã dừng nhập, chưa thay đổi gì`, 'bad-payload');
-        }
-        if (p.kind === 'avatar') {
-          const { rawName, rawVar, imgHash } = getAvatarFields(data, p.key);
-          if (`${rawName}|${rawVar}` !== p.key) throw new EntryError(`Tên nhân vật của ảnh đại diện "${p.name}" không khớp, đã dừng nhập`, 'bad-payload');
-          let bytes;
-          try {
-            bytes = bytesOf(images[imgHash]);
-          } catch {
-            bytes = null;
-          }
-          if (!bytes?.length || hexOf(sha256Bytes(bytes)) !== imgHash) throw new EntryError(`Hình ảnh của ảnh đại diện "${p.name}" bị thiếu hoặc không khớp, đã dừng nhập, chưa thay đổi gì`, 'bad-payload');
-        }
-        p.data = data;
-        p.code = analyzeCode(p.kind, data);
-        if (p.kind === 'script') p.core = isCoreScript(data.name) || isCoreScript(p.target?.name);
-      }
-      for (const p of picked) if (p.kind === 'script' && p.op === 'disable') p.core = isCoreScript(p.target?.name);
-      if (picked.some(p => p.kind === 'entry' && isManagedExtEntry(p.data?.name ?? p.name))) {
-        work.wbMode = 'merge';
-        work.bookName = null;
-      }
-
-      let local = new Local(tv);
-      let state = readState(tv);
-      let { mine, states } = await statesFor(local, state, work, picked);
+      const prep = await prepareImport(input);
+      const local = new Local(tv);
+      const { mine, states } = await statesFor(local, readState(tv), prep.work, prep.picked);
       const ok = await confirm({
         type: 'import',
-        work,
+        work: prep.work,
         character: local.charName,
-        book: work.wbMode === 'separate' ? { mode: 'separate', name: work.bookName || work.title } : { mode: 'merge', name: local.primary },
+        book: bookOf(prep.work, local),
         existing: mine ? { version: mine.version } : null,
-        items: picked.map(p => ({
-          name: p.name,
-          kind: p.kind,
-          op: p.op,
-          target: p.target?.name ?? null,
-          state: states.get(p.id).state,
-          note: states.get(p.id).note ?? null,
-          code: p.code ?? { flag: 'none', urls: [], hiddenChars: false },
-          core: !!p.core,
-        })),
+        items: importItems(prep.picked, states),
       });
       if (!ok) throw new EntryError('Đã hủy nhập trong Tửu Quán', 'cancelled');
       progress('writing');
+      return applyImport(prep, { repair: input?.repair === true });
+    });
+  }
 
-      const problems = [];
-      if (mine) {
-        problems.push(...(await uninstallRecord(mine.workId, mine.charId)).problems);
-        local = new Local(tv);
-        state = readState(tv);
-        ({ states } = await statesFor(local, state, work, picked));
-      }
+  async function applyImport({ work, picked, images }, { repair = false, orphans = [] } = {}) {
+    const problems = [];
+    let local = new Local(tv);
+    let state;
+    for (const rec of orphans) {
+      const cur = readState(tv);
+      const same = cur.records.find(r => r.workId === rec.workId && r.charId === rec.charId);
+      if (same) problems.push(...(await forgetOrphan(same, cur)));
+    }
+    state = readState(tv);
+    const mine = findRecord(state, work.id, local.charId);
+    if (mine) {
+      problems.push(...(await uninstallRecord(mine.workId, mine.charId, { repair })).problems);
+      local = new Local(tv);
+      state = readState(tv);
+    }
+    const { states } = await statesFor(local, state, work, picked);
 
-      const steps = [];
-      let skipped = 0;
-      for (const p of picked) {
-        const s = states.get(p.id);
-        if (s.state === 'missing' || s.state === 'same') skipped++;
-        else steps.push({ p, hit: s.hit ?? null });
-      }
-      if (!steps.length) {
-        if (mine) notify(mine.items.map(it => it.kind));
-        return { applied: 0, skipped, failed: [], record: null, problems };
-      }
+    const steps = [];
+    let skipped = 0;
+    for (const p of picked) {
+      const s = states.get(p.id);
+      if (s.state === 'missing' || s.state === 'same') skipped++;
+      else steps.push({ p, hit: s.hit ?? null });
+    }
+    if (!steps.length) {
+      if (mine) notify(mine.items.map(it => it.kind));
+      return { applied: 0, skipped, failed: [], record: null, problems };
+    }
 
-      const backups = [];
-      const record = {
-        workId: work.id,
-        title: work.title,
-        author: work.author,
-        version: work.version,
-        importedAt: Date.now(),
-        charId: local.charId,
-        charName: local.charName,
-        wbMode: work.wbMode,
-        book: null,
-        createdBook: false,
-        status: 'applying',
-        items: [],
-        failed: [],
-      };
+    const backups = [];
+    const record = {
+      workId: work.id,
+      title: work.title,
+      author: work.author,
+      version: work.version,
+      importedAt: Date.now(),
+      charId: local.charId,
+      charName: local.charName,
+      cardVer: await local.version(),
+      wbMode: work.wbMode,
+      book: null,
+      createdBook: false,
+      status: 'applying',
+      items: [],
+      failed: [],
+    };
       for (const s of steps) {
         const { p, hit } = s;
         const backup = hit ? randomHex(6) : null;
@@ -3306,6 +3453,53 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       }
       notify(record.items.map(it => it.kind).concat(mine ? mine.items.map(it => it.kind) : []));
       return { applied: record.items.length, skipped, failed, record: record.items.length ? { version: record.version } : null, problems };
+  }
+
+  async function importMany(input, progress = () => {}) {
+    return exclusive(async () => {
+      const list = Array.isArray(input?.list) ? input.list : [];
+      if (!list.length || list.length > MAX_BATCH) throw new EntryError(`Mỗi lần chỉ cài lại tối đa 1~${MAX_BATCH} tác phẩm`, 'bad-payload');
+      const preps = [];
+      const seen = new Set();
+      for (const one of list) {
+        const prep = await prepareImport(one);
+        if (seen.has(prep.work.id)) throw new EntryError('Cùng một tác phẩm xuất hiện hai lần', 'bad-payload');
+        seen.add(prep.work.id);
+        preps.push({ prep, repair: one?.repair === true });
+      }
+      const local = new Local(tv);
+      const state = readState(tv);
+      const ids = tv.charIds?.() ?? null;
+      const works = [];
+      for (const x of preps) {
+        const { mine, states } = await statesFor(local, state, x.prep.work, x.prep.picked);
+        const orphans = Array.isArray(ids) ? state.records.filter(r => r.workId === x.prep.work.id && r.charId !== local.charId && !ids.includes(r.charId)) : [];
+        works.push({
+          ...x,
+          orphans,
+          spec: {
+            work: x.prep.work,
+            book: bookOf(x.prep.work, local),
+            existing: mine ? { version: mine.version } : null,
+            repair: x.repair,
+            orphans: orphans.map(r => r.charName),
+            items: importItems(x.prep.picked, states),
+          },
+        });
+      }
+      const ok = await confirm({ type: 'batch', character: local.charName, works: works.map(w => w.spec) });
+      if (!ok) throw new EntryError('Đã hủy cài đặt lại trong Tửu Quán', 'cancelled');
+      progress('writing');
+      const results = [];
+      for (const w of works) {
+        const head = { workId: w.prep.work.id, title: w.prep.work.title, version: w.prep.work.version };
+        try {
+          results.push({ ...head, ok: true, ...(await applyImport(w.prep, { repair: w.repair, orphans: w.orphans })) });
+        } catch (err) {
+          results.push({ ...head, ok: false, error: err?.message || String(err) });
+        }
+      }
+      return { results };
     });
   }
 
@@ -3348,7 +3542,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     });
   }
 
-  return { hello, preflight, importWork, uninstall, records };
+  return { hello, preflight, importWork, importMany, uninstall, records, recordsHealth };
 }
 return { ENTRY_VERSION, KIND_LABEL, OP_LABEL, uuid, hashOf, createCore };
 })();
@@ -3450,6 +3644,12 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;b
 .chip{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--bad);color:var(--bad);font:600 11px/18px var(--serif);letter-spacing:.08em;vertical-align:1px}
 .chip.core{border-color:var(--warn);color:var(--warn)}
 .urls{grid-column:2;font:400 12px/1.5 var(--mono);color:var(--bad);word-break:break-all}
+.bw{margin:12px 0;border:1px solid var(--rule2)}
+.bw>summary{cursor:pointer;padding:10px 12px;font:15px/1.6 var(--serif);list-style-position:inside}
+.bw>summary .to{color:var(--ink3);font:13px var(--kai)}
+.bw>summary .chip{margin-left:6px}
+.bw>.note{margin:0 12px 8px}
+.bw>.items{border-width:1px 0 0}
 .dlg footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 22px;border-top:1px solid var(--rule2)}
 .dlg footer small{color:var(--ink3);font:13px var(--kai)}
 .dlg footer .btns{display:flex;gap:10px;margin-left:auto}
@@ -3486,6 +3686,55 @@ const fmtTime = t => {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+function itemRow(i, n) {
+  const skip = i.state === 'missing' || i.state === 'same';
+  const [label, tone] = STATE_TEXT[i.state] ?? STATE_TEXT.ready;
+  const red = i.code.flag !== 'none' && !skip;
+  const chip =
+    (i.code.flag === 'remote' ? '<span class="chip">Mã từ xa</span>' : i.code.flag === 'code' ? '<span class="chip">Có mã</span>' : '') +
+    (i.core ? '<span class="chip core">Script cốt lõi</span>' : '');
+  const urls = red && i.code.urls.length ? `<div class="urls">${i.code.urls.map(esc).join('<br>')}</div>` : '';
+  return `<div class="it${skip ? ' skip' : ''}${red ? ' red' : ''}" style="--i:${Math.min(n, 30)}">
+        <span class="k">${esc(KIND_LABEL[i.kind])}·${esc(OP_LABEL[i.op])}</span>
+        <span class="n"><b>${esc(i.name)}</b>${chip}${i.target ? ` <span class="to">→ Bản gốc "${esc(i.target)}"</span>` : ''}</span>
+        <span class="s ${tone}">${esc(i.note || label)}</span>${urls}</div>`;
+}
+
+function batchBody(spec) {
+  const live = i => !['missing', 'same'].includes(i.state);
+  const sum = { code: 0, remote: 0, core: 0, hidden: 0 };
+  const blocks = spec.works.map(w => {
+    const code = w.items.filter(i => i.code.flag !== 'none' && live(i));
+    const remote = code.filter(i => i.code.flag === 'remote');
+    const core = w.items.filter(i => i.core && live(i));
+    const hidden = w.items.filter(i => i.code.hiddenChars);
+    sum.code += code.length;
+    sum.remote += remote.length;
+    sum.core += core.length;
+    sum.hidden += hidden.length;
+    const writes = w.items.filter(live).length;
+    const how = w.existing ? (w.existing.version === w.work.version ? `Cài lại v${w.work.version}` : `v${w.existing.version} → v${w.work.version}`) : `Cài đặt v${w.work.version}`;
+    const flag = (code.length ? `<span class="chip">${remote.length ? 'Mã từ xa' : 'Có mã'}</span>` : '') + (core.length ? '<span class="chip core">Script cốt lõi</span>' : '');
+    return `<details class="bw"${code.length || core.length || hidden.length ? ' open' : ''}>
+        <summary><b>«${esc(w.work.title)}»</b>${flag} <span class="to">${esc(how)} · Ghi ${writes} mục${w.items.length > writes ? `, bỏ qua ${w.items.length - writes} mục` : ''}</span></summary>
+        ${w.repair ? '<p class="note">Các mục không còn sau khi cập nhật thẻ sẽ được cài lại trực tiếp, không khôi phục bản gốc cũ đè lên.</p>' : ''}
+        ${w.orphans?.length ? `<p class="note">Sẽ dọn bản ghi cũ còn sót lại trên nhân vật đã xóa (${w.orphans.map(esc).join(', ')}).</p>` : ''}
+        <div class="items">${w.items.map(itemRow).join('')}</div></details>`;
+  });
+  return `<header><span class="tag">Cài lại hàng loạt · Xác nhận ghi vào Tửu Quán</span>
+      <h3>${spec.works.length} tác phẩm</h3>
+      <p class="meta">Ghi vào nhân vật: <b>${esc(spec.character || '(Không rõ)')}</b></p></header>
+    <div class="body">
+      ${sum.code ? `<div class="note danger"><b>Tổng cộng ${sum.code} mục chứa mã</b> (bôi đỏ): sau khi nhập sẽ chạy trong Tửu Quán của bạn. Công Xưởng Sáng Tạo không kiểm duyệt tác phẩm, chỉ nên nhập khi bạn tin tưởng tác giả.${sum.remote ? ` Trong đó <b>${sum.remote} mục tải mã từ web ngoài</b>, địa chỉ được liệt kê bên dưới từng tác phẩm.` : ''}</div>` : ''}
+      ${sum.core ? `<div class="note warn"><b>Đã tác động tới ${sum.core} script cốt lõi</b>: biến số, mở đầu hoặc cửa sổ cốt truyện có thể hỏng hoàn toàn. Nếu gặp sự cố, chỉ cần gỡ tác phẩm tương ứng trong Lịch sử nhập để khôi phục.</div>` : ''}
+      ${sum.hidden ? `<div class="note danger"><b>${sum.hidden} mục chứa ký tự điều khiển hướng chữ ẩn</b>: nội dung hiển thị có thể khác thực tế, hãy hết sức thận trọng.</div>` : ''}
+      ${blocks.join('')}
+      <p class="note">Mỗi tác phẩm sẽ lưu một bản ghi nhập riêng để bạn gỡ cài đặt lẻ sau này; một tác phẩm thất bại sẽ không ảnh hưởng các tác phẩm khác.</p>
+    </div>
+    <footer><small>Khung xác nhận này do script "Công Xưởng Sáng Tạo Đấu La" trong thẻ bật lên, trang web không thể bấm vào nó.</small>
+      <span class="btns"><button class="btn" type="button" data-no>Hủy</button><button class="btn ${sum.remote ? 'danger' : 'primary'} arm" type="button" data-yes disabled>Xác nhận ghi ${spec.works.length} tác phẩm</button></span></footer>`;
+}
 
 function importBody(spec) {
   const { work, items } = spec;
@@ -3673,7 +3922,7 @@ function createOverlay(win, { siteOrigin, onClose }) {
       if (!shown) this.show();
       const layer = doc.createElement('div');
       layer.className = 'layer';
-      layer.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true">${spec.type === 'import' ? importBody(spec) : uninstallBody(spec)}</div>`;
+      layer.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true">${spec.type === 'import' ? importBody(spec) : spec.type === 'batch' ? batchBody(spec) : uninstallBody(spec)}</div>`;
       ov.appendChild(layer);
       const yes = layer.querySelector('[data-yes]');
       const no = layer.querySelector('[data-no]');
@@ -3754,6 +4003,8 @@ const BUTTON = 'Công xưởng sáng tạo';
 const LINK_TIMEOUT = 15_000;
 const CHECK_EVERY = 20 * 3_600_000;
 const WORK_ID = /^[a-z0-9]{6,20}$/;
+const REPAIR_NAG = 'dl-workshop-repair-nag';
+const NAG_EVERY = 3 * 24 * 3_600_000;
 
 function hostOrigin(win) {
   const raw = String(win?.location?.origin ?? '').trim();
@@ -3880,7 +4131,9 @@ function createEntry(scriptWindow) {
         },
         preflight: p => core.preflight(p),
         import: (p, progress) => core.importWork(p, progress),
+        importMany: (p, progress) => core.importMany(p, progress),
         records: () => core.records(),
+        recordsHealth: () => core.recordsHealth(),
         uninstall: (p, progress) => core.uninstall(p, progress),
         pendingSave: () => {
           const out = pendingSave;
@@ -3953,8 +4206,31 @@ function createEntry(scriptWindow) {
     toast('info', `${text}. Nhấn vào đây để xem`, { timeOut: 15_000, extendedTimeOut: 5_000, onclick: () => open('/me?tab=imports') });
   }
 
+  async function checkRepair() {
+    const r = await core.recordsHealth();
+    if (!r.character?.isTarget) return;
+    const hereIds = new Set(r.items.filter(x => x.here).map(x => x.workId));
+    const need = new Set(r.items.filter(x => (x.here && x.health?.stale) || (x.orphan && !hereIds.has(x.workId))).map(x => x.workId));
+    if (!need.size) return;
+    const sig = [...need].sort().join(',');
+    try {
+      const last = JSON.parse(storage?.getItem(REPAIR_NAG) || 'null');
+      if (last && last.sig === sig && Date.now() - last.at < NAG_EVERY) return;
+      storage?.setItem(REPAIR_NAG, JSON.stringify({ sig, at: Date.now() }));
+    } catch {
+    }
+    toast('warning', `Sau khi cập nhật thẻ, có ${need.size} tác phẩm Công Xưởng Sáng Tạo bạn đã cài không còn nữa. Nhấn vào đây để cài lại 1 chạm`, {
+      timeOut: 20_000,
+      extendedTimeOut: 8_000,
+      onclick: () => open('/me?tab=imports&repair=1'),
+    });
+  }
+
   events.on(tv.api('getButtonEvent')?.(BUTTON), () => open());
-  checkTimer = setTimeout(() => checkUpdates().catch(err => console.warn('[Công Xưởng Sáng Tạo Đấu La] Kiểm tra cập nhật thất bại', err)), 5_000);
+  checkTimer = setTimeout(async () => {
+    await checkRepair().catch(err => console.warn('[Công Xưởng Sáng Tạo Đấu La] Kiểm tra tác phẩm lỗi thời thất bại', err));
+    await checkUpdates().catch(err => console.warn('[Công Xưởng Sáng Tạo Đấu La] Kiểm tra cập nhật thất bại', err));
+  }, 5_000);
 
   return {
     open,
