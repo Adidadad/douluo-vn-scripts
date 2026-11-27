@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.1.0
+// DL-VN-REMOTE zod.js 1.2.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -691,6 +691,24 @@ const ALIAS = Object.freeze({
   "Trạng thái từ khóa": { "Kích hoạt": 'Đang hiệu lực', "Có hiệu lực": 'Đang hiệu lực', "Bật": 'Đang hiệu lực', "生效": 'Đang hiệu lực', "激活": 'Đang hiệu lực', "有效": 'Đang hiệu lực', "启用": 'Đang hiệu lực', "Bị áp chế": 'Áp chế', "Phong ấn": 'Áp chế', "Trấn áp": 'Áp chế', "压制": 'Áp chế', "被压制": 'Áp chế', "封印": 'Áp chế', "镇压": 'Áp chế' },
   "Triệu chứng": { "Chưa hiện ra": 'Chưa hiện', "Ẩn phục": 'Chưa hiện', "未显": 'Chưa hiện', "未现": 'Chưa hiện', "隐伏": 'Chưa hiện', "Sắp giáng lâm": 'Sắp tới', "Tới gần": 'Sắp tới', "将至": 'Sắp tới', "将临": 'Sắp tới', "逼近": 'Sắp tới', "Đã tới": 'Giáng lâm', "Cận kề": 'Giáng lâm', "临头": 'Giáng lâm', "临门": 'Giáng lâm', "降临": 'Giáng lâm', "已至": 'Giáng lâm' },
   "Nguồn gốc từ khóa": { "Ban đầu": 'Khai cuộc', "Bẩm sinh": 'Khai cuộc', "Mở đầu": 'Khai cuộc', "开局": 'Khai cuộc', "初始": 'Khai cuộc', "开局自带": 'Khai cuộc', "天生": 'Khai cuộc', "Tăng bậc": 'Tấn giai', "晋阶": 'Tấn giai', "Rút thưởng": 'Quay thưởng', "抽奖": 'Quay thưởng', "抽卡": 'Quay thưởng', "Ký danh": 'Điểm danh', "Check-in": 'Điểm danh', "Điểm danh": 'Điểm danh', "签到": 'Điểm danh', "打卡": 'Điểm danh', "Thưởng nhiệm vụ": 'Nhiệm vụ', "任务": 'Nhiệm vụ', "任务奖励": 'Nhiệm vụ', "Hồng bao": 'Lì xì', "红包": 'Lì xì', "Kỳ ngộ": 'Cơ duyên', "机缘": 'Cơ duyên', "奇遇": 'Cơ duyên' },
+  "Hình thức tổ chức": { "Tông phái": 'Tông môn', "Thế gia": 'Gia tộc', "Thị tộc": 'Gia tộc', "Nhà": 'Gia tộc', "Môn": 'Môn phái', "Bang phái": 'Môn phái', "Thư viện": 'Học viện', "Bầy thú": 'Thú tộc', "Tộc quần": 'Thú tộc', "宗门": 'Tông môn', "宗派": 'Tông môn', "家族": 'Gia tộc', "世家": 'Gia tộc', "氏族": 'Gia tộc', "家": 'Gia tộc', "门派": 'Môn phái', "门": 'Môn phái', "帮派": 'Môn phái', "学院": 'Học viện', "书院": 'Học viện', "兽族": 'Thú tộc', "兽群": 'Thú tộc', "族群": 'Thú tộc' },
+  "Nguồn gốc tông môn": { "Tay trắng": 'Tay trắng lập nghiệp', "Tự lập": 'Tay trắng lập nghiệp', "Kế thừa": 'Kế thừa gia tộc', "Gia tộc": 'Kế thừa gia tộc', "Nguyên tác": 'Tông môn nguyên tác', "Lập tông": 'Lập tông trong chính văn', "白手起家": 'Tay trắng lập nghiệp', "白手": 'Tay trắng lập nghiệp', "自创": 'Tay trắng lập nghiệp', "继承家族": 'Kế thừa gia tộc', "继承": 'Kế thừa gia tộc', "原作宗门": 'Tông môn nguyên tác', "原作": 'Tông môn nguyên tác', "正文立宗": 'Lập tông trong chính văn', "立宗": 'Lập tông trong chính văn' },
+  "Hưng suy": { "Sơ lập": 'Sơ khai', "Mới lập": 'Sơ khai', "Quật khởi": 'Hưng khởi', "Đi lên": 'Hưng khởi', "Toàn thịnh": 'Đỉnh thịnh', "Cực thịnh": 'Đỉnh thịnh', "Bình ổn": 'Thủ thành', "Ổn định": 'Thủ thành', "Trung lạc": 'Suy lạc', "Sa sút": 'Suy lạc', "Suy vi": 'Suy lạc', "Phục hưng": 'Trung hưng', "Chấn hưng": 'Trung hưng', "Diệt môn": 'Phúc diệt', "Diệt vong": 'Phúc diệt', "草创": 'Sơ khai', "初创": 'Sơ khai', "兴起": 'Hưng khởi', "崛起": 'Hưng khởi', "鼎盛": 'Đỉnh thịnh', "全盛": 'Đỉnh thịnh', "守成": 'Thủ thành', "衰落": 'Suy lạc', "中落": 'Suy lạc', "没落": 'Suy lạc', "中兴": 'Trung hưng', "覆灭": 'Phúc diệt', "灭门": 'Phúc diệt' },
+  "Trạng thái cơ sở": { "Vận hành": 'Bình thường', "Đang dùng": 'Bình thường', "Khởi dụng": 'Bình thường', "Tạm ngưng": 'Ngừng dùng', "Tạm dừng": 'Ngừng dùng', "Đóng cửa": 'Ngừng dùng', "Hủy hoại": 'Hư hại', "Bị hủy": 'Hư hại', "Phế tích": 'Hư hại', "正常": 'Bình thường', "运转": 'Bình thường', "停用": 'Ngừng dùng', "关闭": 'Ngừng dùng', "损毁": 'Hư hại', "毁坏": 'Hư hại' },
+  "Trạng thái sản nghiệp": { "Bình thường": 'Kinh doanh', "Doanh nghiệp": 'Kinh doanh', "Vận hành": 'Kinh doanh', "Suy thoái": 'Tiêu điều', "Thua lỗ": 'Tiêu điều', "Bị đoạt": 'Bị chiếm', "Chiếm giữ": 'Bị chiếm', "Đóng cửa": 'Ngừng hoạt động', "Đình nghiệp": 'Ngừng hoạt động', "Tạm nghỉ": 'Ngừng hoạt động', "经营": 'Kinh doanh', "正常": 'Kinh doanh', "萧条": 'Tiêu điều', "被占": 'Bị chiếm', "停业": 'Ngừng hoạt động' },
+  "Loại công trình": { "Xây dựng": 'Xây mới', "Hưng kiến": 'Xây mới', "Tạo mới": 'Xây mới', "Mở rộng": 'Nâng cấp', "Nâng cao": 'Nâng cấp', "Tái thiết": 'Tu sửa', "Tu bổ": 'Tu sửa', "Sửa chữa": 'Tu sửa', "新建": 'Xây mới', "建造": 'Xây mới', "升级": 'Nâng cấp', "修复": 'Tu sửa', "修缮": 'Tu sửa' },
+  "Trạng thái công trình": { "Thi công": 'Đang xây', "Đang tiến hành": 'Đang xây', "Tạm ngưng": 'Tạm dừng', "Ngừng thi công": 'Tạm dừng', "在建": 'Đang xây', "施工": 'Đang xây', "停工": 'Tạm dừng', "暂停": 'Tạm dừng' },
+  "Xuất thân môn nhân": { "Tộc nhân": 'Huyết thân', "Đích hệ": 'Huyết thân', "Bàng chi": 'Huyết thân', "Ngoại môn": 'Ngoại tính', "Đệ tử": 'Ngoại tính', "Hồn thú": 'Thú tộc', "血亲": 'Huyết thân', "外姓": 'Ngoại tính', "兽族": 'Thú tộc' },
+  "Trạng thái môn nhân": { "Tại thế": 'Còn sống', "Bế tử quan": 'Bế quan', "Xuất môn": 'Ra ngoài', "Du lịch": 'Ra ngoài', "Vẫn lạc": 'Ngã xuống', "Tử vong": 'Ngã xuống', "Thân vong": 'Ngã xuống', "Chiến tử": 'Ngã xuống', "Phản đào": 'Phản tông', "Phản bội": 'Phản tông', "Rời đi": 'Phản tông', "在世": 'Còn sống', "闭关": 'Bế quan', "外出": 'Ra ngoài', "陨落": 'Ngã xuống', "叛出": 'Phản tông' },
+  "Trạng thái lệnh": { "Chờ làm": 'Chờ xử lý', "Chưa làm": 'Chờ xử lý', "Hoàn thành": 'Đã quyết toán', "Đã hoàn thành": 'Đã quyết toán', "Quyết toán": 'Đã quyết toán', "Chiếu theo": 'Đã quyết toán', "Từ chối": 'Bác bỏ', "Phủ quyết": 'Bác bỏ', "待办": 'Chờ xử lý', "已结算": 'Đã quyết toán', "驳回": 'Bác bỏ' },
+  "Tông môn lệnh": { "Xây mới": 'Xây dựng', "Hưng kiến": 'Xây dựng', "Mở rộng": 'Nâng cấp', "Tu bổ": 'Tu sửa', "Phái người": 'Phái đi', "Chiêu mộ": 'Thu đồ', "Thu đệ tử": 'Thu đồ', "Kết minh": 'Ngoại giao', "Nội tình": 'Động dụng nội tình', "兴建": 'Xây dựng', "升级": 'Nâng cấp', "修复": 'Tu sửa', "开产业": 'Mở sản nghiệp', "派遣": 'Phái đi', "收徒": 'Thu đồ', "闭关": 'Bế quan', "外交": 'Ngoại giao', "动用底蕴": 'Động dụng nội tình', "其他": 'Khác' },
+  "Di truyền": { "Đích truyền": 'Đích hệ', "Huyết duyên": 'Huyết thân', "Phụ truyền": 'Phụ hệ', "Mẫu truyền": 'Mẫu hệ', "嫡系": 'Đích hệ', "血亲": 'Huyết thân', "父系": 'Phụ hệ', "母系": 'Mẫu hệ' },
+  "Hạng mục bảo vật": { "Mảnh Thần khí": 'Thần khí', "Hồn đạo": 'Hồn đạo khí', "Tiên phẩm": 'Tiên thảo', "Bí tịch": 'Điển tịch', "Công pháp": 'Điển tịch', "神器": 'Thần khí', "魂导器": 'Hồn đạo khí', "斗铠": 'Đấu khải', "魂骨": 'Hồn cốt', "仙草": 'Tiên thảo', "典籍": 'Điển tịch', "其他": 'Khác' },
+  "Đối bản tông": { "Đồng minh": 'Đồng minh', "Thân thiện": 'Hữu hảo', "Hòa hảo": 'Hữu hảo', "Địch ý": 'Địch thị', "Cừu địch": 'Tử địch', "Thế cừu": 'Tử địch', "盟友": 'Đồng minh', "同盟": 'Đồng minh', "友善": 'Hữu hảo', "友好": 'Hữu hảo', "中立": 'Trung lập', "敌视": 'Địch thị', "敌对": 'Địch thị', "死敌": 'Tử địch', "仇敌": 'Tử địch' },
+  "Nguồn vị": { "Bổn nguyên": 'Thủy Nguyên', "Thủy tổ": 'Thủy Nguyên', "Đích mạch": 'Đích Nguyên', "Vương huyết": 'Vương Mạch', "Thuần huyết": 'Chân Mạch', "Chân huyết": 'Chân Mạch', "Bàng chi": 'Chi Mạch', "Chi hệ": 'Chi Mạch', "Viễn chi": 'Dư Mạch', "Thưa thớt": 'Dư Mạch', "始源": 'Thủy Nguyên', "嫡源": 'Đích Nguyên', "王脉": 'Vương Mạch', "真脉": 'Chân Mạch', "支脉": 'Chi Mạch', "余脉": 'Dư Mạch' },
+  "Nguồn gốc huyết mạch": { "Bẩm sinh": 'Tiên thiên', "Di truyền": 'Tiên thiên', "Tổ truyền": 'Tiên thiên', "Thức tỉnh": 'Tiên thiên', "Phản cổ": 'Phản tổ', "Đột biến": 'Biến dị', "Hợp nhất": 'Dung hợp', "Ban cho": 'Thần tứ', "Ban huyết": 'Thần tứ', "Kỳ ngộ": 'Cơ duyên', "Khai cuộc": 'Thiết lập khai cuộc', "先天": 'Tiên thiên', '返祖': 'Phản tổ', '变异': 'Biến dị', '融合': 'Dung hợp', '神赐': 'Thần tứ', '机缘': 'Cơ duyên', '开局设定': 'Thiết lập khai cuộc' },
+  "Hạng mục cơ sở": { "Luyện công": 'Tu luyện', "Cảnh tu": 'Tu luyện', "Vườn dược": 'Dược viên', "Rèn": 'Rèn đúc', "Luyện khí": 'Rèn đúc', "Ẩn tàng kinh": 'Tàng kinh', "Kinh thư": 'Tàng kinh', "Thú": 'Thú viên', "Ở": 'Cư sở', "修炼": 'Tu luyện', "药园": 'Dược viên', "锻造": 'Rèn đúc', "魂导": 'Hồn đạo', "藏经": 'Tàng kinh', "护宗": 'Hộ tông', "兽园": 'Thú viên', "居所": 'Cư sở', "血脉": 'Huyết mạch', "祭祀": 'Tế tự', "其他": 'Khác' },
+  "Hạng mục sản nghiệp": { "药铺": 'Dược điếm', "丹坊": 'Đan phường', "锻造铺": 'Xưởng rèn', "拍卖行": 'Đấu giá hành', "矿脉": 'Quặng mạch', "商队": 'Thương đội', "魂导器厂": 'Xưởng hồn đạo khí', "斗铠工坊": 'Xưởng đấu khải', "机甲厂": 'Xưởng cơ giáp', "田庄": 'Điền trang', "酒楼": 'Tửu lâu', "航运": 'Hàng vận', "其他": 'Khác' },
 });
 
 function aliasOf(table, v) {
@@ -739,6 +757,1018 @@ function arrToRecord(v, keyNames) {
   });
   return out;
 }
+
+const SBC = {"Vị giai":[{"Tên gọi":"Thảo Mãng Vi Mạt","Điểm thực lực":0,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":5,"Trưởng lão":3,"Đệ tử cốt lõi":2,"Đệ tử":1}},{"Tên gọi":"Mạt Lưu Môn Hộ","Điểm thực lực":90,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":15,"Trưởng lão":10,"Đệ tử cốt lõi":5,"Đệ tử":2}},{"Tên gọi":"Địa Phương Hào Cường","Điểm thực lực":180,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":40,"Trưởng lão":25,"Đệ tử cốt lõi":12,"Đệ tử":5}},{"Tên gọi":"Nhất Phương Danh Môn","Điểm thực lực":320,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":100,"Trưởng lão":60,"Đệ tử cốt lõi":30,"Đệ tử":10}},{"Tên gọi":"Nhất Lưu Đại Tông","Điểm thực lực":480,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":250,"Trưởng lão":150,"Đệ tử cốt lõi":75,"Đệ tử":25}},{"Tên gọi":"Thiên Hạ Danh Tông","Điểm thực lực":680,"Chi phối cục diện":false,"Phần lệ":{"Tông chủ":600,"Trưởng lão":360,"Đệ tử cốt lõi":180,"Đệ tử":60}},{"Tên gọi":"Kình Thiên Cự Phách","Điểm thực lực":950,"Chi phối cục diện":true,"Phần lệ":{"Tông chủ":1500,"Trưởng lão":900,"Đệ tử cốt lõi":450,"Đệ tử":150}},{"Tên gọi":"Vạn Cổ Đạo Thống","Điểm thực lực":1350,"Chi phối cục diện":true,"Phần lệ":{"Tông chủ":3600,"Trưởng lão":2200,"Đệ tử cốt lõi":1000,"Đệ tử":300}}],"Khai cuộc cao nhất":{"Đấu 1":"Thiên Hạ Danh Tông","Đấu 2":"Thiên Hạ Danh Tông","Thần Giới":"Kình Thiên Cự Phách","Đấu 3":"Kình Thiên Cự Phách"},"Hưng suy đợt":[{"Tên gọi":"Đỉnh Thịnh Diên Tục","Tướng vị":"Đỉnh thịnh","Giải thích":"Trải qua vạn năm năm tháng, đời nào cũng có đại năng xuất hiện, thuận theo thời đại cách tân khí đạo và công pháp, sơn môn qua kiếp nạn vẫn sừng sững không đổ, uy chấn tân kỷ nguyên.","Chiết toán":{"Nội tình":0.85,"Công khố":0.35,"Cơ sở vật chất":"Giữ lại các cơ sở dùng chung và phù hợp thời đại của phần tiếp theo đồng thời giảm 1 cấp (tối thiểu cấp 1); cơ sở lỗi thời chuyển thành di tích hư hại cấp 1","Sản nghiệp":"Giữ lại các sản nghiệp phù hợp thời đại của phần tiếp theo đồng thời giảm 1 cấp (tối thiểu cấp 1); sản nghiệp lỗi thời tự động bán quy đổi vào Công khố","Võ Hồn":1,"Công pháp":0.9,"Trấn tông chi bảo":0.8,"Vị giai":"Sau khi tính lại Điểm thực lực, đảm bảo tối thiểu không thấp hơn Vị giai gốc giảm 1 bậc, bị giới hạn trần bởi Khai cuộc cao nhất của phần tiếp theo","Môn nhân":"Người có thủ đoạn trường tồn được lưu nhiệm làm Lão tổ, đồng thời tạo 6 đến 8 môn nhân cao giai và nòng cốt thế hệ mới theo quy mô môn đình đỉnh thịnh"}},{"Tên gọi":"Trung Hưng Tái Khởi","Tướng vị":"Trung hưng","Giải thích":"Trong vạn năm từng gặp biến cố lớn của thời đại mà có lúc trầm lắng, may nhờ mấy đời tiền bối kinh tài thuận thế cải chế, chấn hưng thanh uy tái khởi phong vân.","Chiết toán":{"Nội tình":0.65,"Công khố":0.25,"Cơ sở vật chất":"Giữ lại các cơ sở dùng chung và phù hợp thời đại của phần tiếp theo đồng thời giảm 2 cấp (tối thiểu cấp 1, loại vốn cấp 1–2 giữ lại một nửa), số còn lại chuyển thành di tích hư hại","Sản nghiệp":"Giữ lại một nửa số sản nghiệp phù hợp thời đại của phần tiếp theo đồng thời giảm 1 cấp (tối thiểu cấp 1), số còn lại xóa về 0","Võ Hồn":1,"Công pháp":0.8,"Trấn tông chi bảo":0.65,"Vị giai":"Tính lại Điểm thực lực theo gia sản sau chiết toán, tối đa không vượt quá Vị giai gốc giảm 1 bậc","Môn nhân":"Người có thủ đoạn trường tồn được lưu nhiệm làm Lão tổ, tạo 4 đến 6 môn nhân cốt cán thế hệ mới giàu chí tiến thủ"}},{"Tên gọi":"Thủ Thành","Tướng vị":"Thủ thành","Giải thích":"Giữa phong ba vạn năm vẫn cẩn trọng giữ gìn cơ nghiệp tiên tổ; tuy chưa xuất hiện thêm bậc kinh thế tuyệt diễm, nhưng vẫn chuyển tiếp êm đềm sang thời đại mới, căn cơ vẫn còn.","Chiết toán":{"Nội tình":0.55,"Công khố":0.2,"Cơ sở vật chất":"Giữ lại các cơ sở dùng chung giảm 2 cấp (tối thiểu cấp 1, giữ tối đa 4 tòa vận hành bình thường), số còn lại chuyển thành di tích hư hại cấp 1","Sản nghiệp":"Giữ lại tối đa 3 sản nghiệp phù hợp thời đại của phần tiếp theo đồng thời giáng xuống cấp 1 đến cấp 2","Võ Hồn":1,"Công pháp":0.75,"Trấn tông chi bảo":0.55,"Vị giai":"Tính lại Điểm thực lực theo gia sản sau chiết toán, thông thường giảm 1 đến 2 bậc so với Vị giai gốc","Môn nhân":"Người có thủ đoạn trường tồn được lưu nhiệm làm Lão tổ, tạo 3 đến 5 môn nhân thế hệ mới vững vàng thủ thành"}},{"Tên gọi":"Trung Lạc","Tướng vị":"Suy lạc","Giải thích":"Khư khư giữ nếp cũ không theo kịp biến đổi thời đại, lại trải qua mấy trận chiến loạn hao tổn, sản nghiệp ngoại vi ngày trước điêu tàn, môn đình dần bước vào suy vi.","Chiết toán":{"Nội tình":0.35,"Công khố":0.1,"Cơ sở vật chất":"Chỉ giữ lại 1 đến 2 cơ sở hạ tầng cấp 1 như Tổ từ hoặc Tàng Kinh Các vận hành bình thường, số còn lại giữ tối đa 2 di tích hư hại","Sản nghiệp":"Chỉ giữ lại tối đa 1 sản nghiệp cơ sở cấp 1, số còn lại thất tán toàn bộ","Võ Hồn":1,"Công pháp":0.55,"Trấn tông chi bảo":0.3,"Vị giai":"Tính lại Điểm thực lực theo gia sản sau chiết toán, thông thường rớt xuống Địa Phương Hào Cường hoặc Mạt Lưu Môn Hộ","Môn nhân":"Người có thủ đoạn trường tồn được lưu nhiệm làm Lão tổ bế tử quan, chỉ tạo 2 đến 3 môn nhân gượng gồng chống đỡ môn đình"}},{"Tên gọi":"Ẩn Thế","Tướng vị":"Thủ thành","Giải thích":"Để tránh đại họa diệt môn hoặc sự chèn ép của thời đại mà chủ động phong bế sơn môn, thoái ẩn bí cảnh; thanh thế và sinh kế bên ngoài tiêu tán hết nhưng nội uẩn vẫn còn.","Chiết toán":{"Nội tình":0.6,"Công khố":0.12,"Cơ sở vật chất":"Phong bế sơn môn giữ lại 2 đến 3 cơ sở thuộc loại hộ tông, tàng kinh hoặc huyết mạch (giảm 2 cấp, tối thiểu cấp 1), thanh thế đặt lại về 10","Sản nghiệp":"Toàn bộ sản nghiệp thế tục bên ngoài vứt bỏ xóa về 0 (Thú tộc chỉ giữ lại 1 sản nghiệp lãnh địa cộng sinh cấp 1)","Võ Hồn":1,"Công pháp":0.85,"Trấn tông chi bảo":0.7,"Vị giai":"Tính lại Điểm thực lực theo gia sản sau chiết toán, ẩn giấu không lộ ra ngoài","Môn nhân":"Người có thủ đoạn trường tồn được lưu nhiệm làm Lão tổ, tạo 2 đến 4 môn nhân huyết thân tinh nhuệ tiềm tu tránh đời"}},{"Tên gọi":"Phúc Diệt Trọng Kiến","Tướng vị":"Phúc diệt","Giải thích":"Trong đại kiếp vạn năm, sơn môn bị phá, điển tịch bị thiêu rụi, chỉ còn một nhánh hậu duệ mang tín vật ẩn danh mai tích, dựng lại từ hai bàn tay trắng ở thời đại mới.","Chiết toán":{"Nội tình":0.15,"Công khố":0.03,"Cơ sở vật chất":"Cơ sở vốn có bị hủy hết, chỉ giữ lại 1 di tích hư hại cấp 1 chờ ngày sau tu sửa, kèm thêm 1 cơ sở tiềm tu cơ bản cấp 1","Sản nghiệp":"Toàn bộ xóa về 0","Võ Hồn":0.8,"Công pháp":0.35,"Trấn tông chi bảo":0.15,"Vị giai":"Tính lại thành Thảo Mãng Vi Mạt hoặc Mạt Lưu Môn Hộ, thanh thế đặt lại về 5","Môn nhân":"Người có thủ đoạn trường tồn bị trọng thương ngủ say hoặc mất liên lạc, chỉ còn 0 đến 1 đồng môn sót lại nương tựa lẫn nhau"}}],"Gieo xúc xắc":{"Trọng số cơ bản":{"Đỉnh Thịnh Diên Tục":8,"Trung Hưng Tái Khởi":14,"Thủ Thành":26,"Trung Lạc":25,"Ẩn Thế":15,"Phúc Diệt Trọng Kiến":12},"Điều chỉnh":[{"Điều kiện":{"Lão tổ":true},"Cộng":{"Đỉnh Thịnh Diên Tục":15,"Trung Hưng Tái Khởi":8,"Thủ Thành":5,"Trung Lạc":-8,"Ẩn Thế":2,"Phúc Diệt Trọng Kiến":-8}},{"Điều kiện":{"Tướng vị":["Đỉnh thịnh","Trung hưng"]},"Cộng":{"Đỉnh Thịnh Diên Tục":8,"Thủ Thành":5,"Trung Lạc":-5,"Phúc Diệt Trọng Kiến":-4}},{"Điều kiện":{"Tướng vị":["Suy lạc","Phúc diệt"]},"Cộng":{"Đỉnh Thịnh Diên Tục":-6,"Trung Lạc":8,"Ẩn Thế":5,"Phúc Diệt Trọng Kiến":10}},{"Điều kiện":{"Vị giai tối thiểu":"Thiên Hạ Danh Tông"},"Cộng":{"Đỉnh Thịnh Diên Tục":8,"Trung Hưng Tái Khởi":5,"Thủ Thành":4,"Phúc Diệt Trọng Kiến":-5}},{"Điều kiện":{"Vị giai tối thiểu":"Kình Thiên Cự Phách"},"Cộng":{"Đỉnh Thịnh Diên Tục":10,"Thủ Thành":5,"Trung Lạc":-5,"Phúc Diệt Trọng Kiến":-4}},{"Điều kiện":{"Nội tình tối thiểu":1000},"Cộng":{"Đỉnh Thịnh Diên Tục":6,"Trung Hưng Tái Khởi":6,"Ẩn Thế":4,"Phúc Diệt Trọng Kiến":-5}},{"Điều kiện":{"Nội tình tối thiểu":3000},"Cộng":{"Đỉnh Thịnh Diên Tục":8,"Thủ Thành":5,"Trung Lạc":-6,"Phúc Diệt Trọng Kiến":-4}},{"Điều kiện":{"Võ Hồn truyền thừa tối thiểu":1},"Cộng":{"Thủ Thành":5,"Ẩn Thế":5,"Phúc Diệt Trọng Kiến":-3}},{"Điều kiện":{"Phần tiếp theo":"Đấu 2"},"Cộng":{"Trung Lạc":8,"Ẩn Thế":6,"Đỉnh Thịnh Diên Tục":-4}},{"Điều kiện":{"Phần tiếp theo":"Đấu 3"},"Cộng":{"Trung Lạc":10,"Ẩn Thế":8,"Đỉnh Thịnh Diên Tục":-5}}]},"Trị giá tiền":{"Đấu 1":{"Kim Hồn Tệ":1},"Đấu 2":{"Kim Hồn Tệ":1},"Đấu 3":{"Liên Bang Tệ":1000,"Tinh La Tệ":3000}},"Nguồn vị":["Thủy Nguyên","Đích Nguyên","Vương Mạch","Chân Mạch","Chi Mạch","Dư Mạch"],"Di truyền":{"Võ Hồn":{"Cùng Võ Hồn":[{"Kết quả":"Theo cha","Xác suất":0.47},{"Kết quả":"Theo mẹ","Xác suất":0.47},{"Kết quả":"Biến dị","Xác suất":0.04},{"Kết quả":"Phế Võ Hồn","Xác suất":0.02}],"Khác Võ Hồn":[{"Kết quả":"Theo cha","Xác suất":0.42},{"Kết quả":"Theo mẹ","Xác suất":0.42},{"Kết quả":"Song sinh","Xác suất":0.03},{"Kết quả":"Biến dị","Xác suất":0.08},{"Kết quả":"Phế Võ Hồn","Xác suất":0.04},{"Kết quả":"Không Võ Hồn","Xác suất":0.01}],"Một bên Phế hoặc Không":[{"Kết quả":"Theo cha","Xác suất":0.32},{"Kết quả":"Theo mẹ","Xác suất":0.32},{"Kết quả":"Biến dị","Xác suất":0.1},{"Kết quả":"Phế Võ Hồn","Xác suất":0.18},{"Kết quả":"Không Võ Hồn","Xác suất":0.08}],"Một bên Song sinh":[{"Kết quả":"Theo cha","Xác suất":0.38},{"Kết quả":"Theo mẹ","Xác suất":0.38},{"Kết quả":"Song sinh","Xác suất":0.1},{"Kết quả":"Biến dị","Xác suất":0.1},{"Kết quả":"Phế Võ Hồn","Xác suất":0.03},{"Kết quả":"Không Võ Hồn","Xác suất":0.01}],"Một bên Thần tứ":[{"Kết quả":"Theo cha","Xác suất":0.45},{"Kết quả":"Theo mẹ","Xác suất":0.45},{"Kết quả":"Song sinh","Xác suất":0.04},{"Kết quả":"Biến dị","Xác suất":0.05},{"Kết quả":"Phế Võ Hồn","Xác suất":0.01}]},"Huyết mạch":{"Hệ số mỗi nghìn năm":0.88,"Điều chỉnh":[{"Điều kiện":"Tông môn có cơ sở vật chất hệ huyết mạch","Hệ số":0.96},{"Điều kiện":"Hưng suy đợt là Đỉnh Thịnh Diên Tục","Hệ số":0.95},{"Điều kiện":"Hưng suy đợt là Thủ Thành hoặc Trung Hưng Tái Khởi","Hệ số":0.92},{"Điều kiện":"Có Lão tổ cùng hệ huyết mạch tọa trấn","Hệ số":0.97}]}},"Thần tứ Võ Hồn":["Lục Dực Thiên Sứ","Hải Thần"],"Tiến hóa Thần cấp":[{"Võ Hồn":"Thời Không Chi Long","Từ":["Quang Long Chủy","Ảnh Long Chủy"]}],"Vị giai nguyên tác":{"Hạo Thiên Tông":"Thiên Hạ Danh Tông","Thất Bảo Lưu Ly Tông":"Thiên Hạ Danh Tông","Lam Điện Bá Vương Long Gia Tộc":"Thiên Hạ Danh Tông","Đường Môn":"Nhất Phương Danh Môn","Lực Chi Nhất Tộc":"Nhất Phương Danh Môn","Ngự Chi Nhất Tộc":"Nhất Phương Danh Môn","Mẫn Chi Nhất Tộc":"Địa Phương Hào Cường","Phá Chi Nhất Tộc":"Nhất Phương Danh Môn","Tượng Giáp Tông":"Nhất Lưu Đại Tông","Võ Hồn Điện Thiên Gia":"Thiên Hạ Danh Tông","Hải Thần Đảo":"Thiên Hạ Danh Tông","Bản Thể Tông":"Thiên Hạ Danh Tông","Hạo Thiên Bảo":"Thiên Hạ Danh Tông","Cửu Bảo Lưu Ly Tông":"Thiên Hạ Danh Tông","Bạch Hổ Công Tước Phủ":"Nhất Lưu Đại Tông","Địa Long Môn":"Nhất Phương Danh Môn","Tịch Thủy Minh":"Nhất Lưu Đại Tông","Thánh Linh Giáo":"Thiên Hạ Danh Tông","Băng Hỏa Ma Trù Môn":"Thiên Hạ Danh Tông","Đông Long Bát Tông":"Kình Thiên Cự Phách","Thiên Cổ Gia Tộc":"Kình Thiên Cự Phách","Nguyên Ân Gia Tộc":"Thiên Hạ Danh Tông","Tinh La Đới Gia":"Thiên Hạ Danh Tông","Băng Tộc":"Nhất Phương Danh Môn"},"Danh hiệu":[{"Tên gọi":"Sơ Thiệp Hồn Đồ","Điểm số":0},{"Tên gọi":"Phong Mang Sơ Thí","Điểm số":50},{"Tên gọi":"Phong Vân Nhập Cục","Điểm số":150},{"Tên gọi":"Danh Động Sơn Hải","Điểm số":300},{"Tên gọi":"Chấp Kỳ Phá Mệnh","Điểm số":600},{"Tên gọi":"Trấn Thế Vô Song","Điểm số":1000},{"Tên gọi":"Vạn Tải Lưu Ngân","Điểm số":1600},{"Tên gọi":"Chư Giới Cộng Tôn","Điểm số":2400}],"Quy tắc đổi đời":{"Vạn Niên Hắc Mạc":"- Đặt lại theo người: Cốt lõi tự sự.Quan tâm → 0, Kết cục → null; Manh mối hắc mạc chỉ giữ lại các mục mật lục đã nhập vào Tông môn.Truyền thừa tông môn.Tổ huấn (số còn lại đặt []); Nước cờ Thần Vương gỡ bỏ các mục Đang ấp ủ / Đang hiệu lực chỉ nhắm vào nhân vật chính cũ; script tính lại Chế độ, Trạng thái liếc nhìn, Bậc quan tâm.\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi, Uy hiếp (script tính lại Bậc uy hiếp, Đường Tam ghi khắc món nợ cũ của nhánh tông môn này), Đối sách hiện tại (đạt trăm thì lùi về Bố cục diệt sát) và các Nước cờ Thần Vương đã định cục.\n- Hiệu chỉnh lượt đầu: Script căn cứ vào Nhân vật chính.Thân phận nguyên tác của truyền nhân và Thời không.Phần hiện tại để tính lại Chế độ, Trạng thái liếc nhìn; lượt đầu căn cứ mốc trung khu và Uy hiếp để hiệu chỉnh Quan tâm (Uy hiếp ≥ 60 bảo đảm tối thiểu 30, Đấu 3 đóng băng) và căn chỉnh Đối sách hiện tại.","Toàn Viên Gia Hào":"- Đặt lại theo người: Cốt lõi tự sự.Độ hot → 10 (script tính lại Bậc độ hot), Danh hiệu giang hồ → \"Vô danh tiểu tốt\", Kết cục → null; Chuyện bẽ mặt xóa sạch các pha lật xe thông thường của nhân vật chính cũ (xuyên phần tối đa giữ lại 1 vết nhơ cũ của tông môn mà cả thiên hạ đều biết).\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi, Lục danh trường diện (khoảnh khắc tỏa sáng của tiên tổ hóa thành giai thoại truyền đời của tông môn); Bài diện chiết giữ theo dư âm của tiên tổ là max(20, round(giá trị cũ × 0.4)) (script tính lại Bậc bài diện).\n- Hiệu chỉnh lượt đầu: Lượt đầu căn cứ quy mô người vây xem khi truyền nhân xuất hiện để đặt lại Độ hot (mật thất hoặc hoang dã 5–18, chủ lôi đài đại điển 45–69); nếu truyền nhân là nhân vật nguyên tác thành danh hoặc thiếu chủ hiển hách, đồng bộ hiệu chỉnh Bài diện ban đầu cùng Danh hiệu giang hồ không quá 10 chữ.","Thần Giới Ô Nhiễm":"- Đặt lại theo người: Cốt lõi tự sự.Lý trí → 100, Ô nhiễm → 0, Cái giá dị hóa → [] (dị hóa thân xác cũ không truyền cho đời sau), Kết cục → null; script tính lại Bậc lý trí, Bậc ô nhiễm, Tầng nhìn thấu.\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi; Mảnh ghép chân tướng được lưu lại làm mật lục tông môn (mục vốn là Nhìn thấu hạ xuống thành Suy luận, tránh truyền nhân bậc thấp chưa trải đã hóa điên, đợi tự mình chứng thực nâng lại lên Nhìn thấu rồi mới kết ô nhiễm nhận thức).\n- Hiệu chỉnh lượt đầu: Lượt đầu căn cứ vào Nhân vật chính.Cấp bậc Hồn lực, niên hạn tu vi, hồn hoàn hồn cốt và thần vị của truyền nhân để hiệu chỉnh Ô nhiễm và Lý trí (chưa hấp thụ hoàn 0/100, bốn đến sáu hoàn 18–30/92–100; mang hoàn cốt vượt hạn hoặc thần vị thì ghi bổ sung Cái giá dị hóa).","Tố Giảm Cầu Không":"- Đặt lại theo người: Cốt lõi tự sự.Độ Không → 0, Trần duyên → 100, Vật đã trảm → [], Tàn chấp tâm chướng → [], Kết cục → null; script tính lại Bậc Độ Không, Bậc trần duyên và Trạng thái đạo tâm (\"Phàm tâm chưa mài\").\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi; những thứ đời trước đã chém thuộc về bản thân nhân vật chính cũ (ai lưu nhiệm làm Lão tổ thì giữ nguyên tàn hoàn không cốt đạo quả của mình), chiến kỹ tự sáng và di huấn ngưng tụ được lưu trong Tông môn.Truyền thừa tông môn và Tông môn.Tổ phổ.\n- Hiệu chỉnh lượt đầu: Truyền nhân mặc định Độ Không 0, Trần duyên 100; lượt đầu nghiêm cấm tự ý chém bỏ hồn hoàn, hồn cốt, huyết mạch hoặc tình duyên sẵn có; chỉ khi truyền nhân thuộc kiểu nhân vật nguyên tác kiếm thương cô tuyệt hoặc ký ức đứt gãy mới vi chỉnh Độ Không 18–30, Trần duyên 65–80.","Chư Thần Vây Xem":"- Đặt lại theo người: Cốt lõi tự sự.Thần quyến → 50, Chú mục → cùng phần giảm một nửa bảo đảm tối thiểu 15, xuyên phần đặt 10–20 (Đấu 3 trần tối đa 35), Thần mệnh hiện tại gỡ bỏ chiếu lệnh Đang tiến hành của nhân vật chính cũ, Kết cục → null; script tính lại Trạng thái quan sát, Bậc chú mục, Bậc thần quyến.\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi, Ghi chép thần thưởng (thần ân qua các đời ghi vào thiên kính); Chư thần tại tọa giữ lại nếu cùng phần và Thái độ × 0.5 thừa hưởng dư trạch môn đệ, xuyên phần chỉ giữ lại thần chỉ phù hợp thời đại phần mới hoặc Linh thức vị diện.\n- Hiệu chỉnh lượt đầu: Script căn cứ Thời không.Phần hiện tại, Ngày giới ngoại và thần vị của truyền nhân để tính lại Trạng thái quan sát; lượt đầu giữ nghiêm thần tịch thời đại (Đấu 3 chỉ thường trú Linh thức vị diện), căn cứ thiên tư môn đệ bổ sung 1–3 vị Chư thần tại tọa và vi chỉnh Chú mục.","Y Quan Tu La":"- Đặt lại theo người: Cốt lõi tự sự.Thâm trầm → 30, Sổ đen lợi ích → [], Ám cục gỡ bỏ các ván cờ nhắm vào cá nhân nhân vật chính cũ (xuyên phần đặt []), Kết cục → null; script tính lại Trạng thái thế đạo, Bậc nhòm ngó, Bậc thâm trầm.\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi; Nhòm ngó chiết giữ theo lòng tham của người đời đối với gia sản tông môn (cùng phần giá trị cũ × 0.8 bảo đảm tối thiểu 15, xuyên phần lấy max(15, round(giá trị cũ × 0.5))), cùng phần giữ lại các Ám cục chưa kết thúc hướng về toàn tông.\n- Hiệu chỉnh lượt đầu: Script căn cứ Thời không.Phần hiện tại tính lại Trạng thái thế đạo; lượt đầu căn cứ từng trải, quân bài của truyền nhân cùng Tông môn.Vị giai hiệu chỉnh Thâm trầm (mới vào đời 25–35, lão luyện 45–65) và Nhòm ngó, ghi 1–3 mục Sổ đen lợi ích của nhân vật trọng yếu bên cạnh.","Chư Thiên Liệp Trường":"- Đặt lại theo người: Cốt lõi tự sự.Bản nguyên → 0, Nhiệm vụ liệp trường → [], Kết cục → null; script căn cứ vào Nhân vật chính.Lai lịch của truyền nhân (mặc định người bản địa tức \"Bản địa trong cuộc\") và Thời không.Phần hiện tại để tính lại Định vị thân phận, Bậc liệp trường, Bậc bản nguyên, Bậc khóa định.\n- Giữ lại theo thế giới: Cốt lõi tự sự.Cốt lõi, Chiến lợi công chứng; cùng phần giữ lại Luân hồi giả tiềm phục (quân cờ ngầm đối với truyền nhân đặt Trạng thái vạch trần: \"Chưa vạch trần\"), xuyên phần dọn sạch vật chủ cũ chưa thành thần (giữ lại kẻ \"Đã xóa tên\" và kẻ vượt giới cao giai) rồi chiết tính Khóa định.\n- Hiệu chỉnh lượt đầu: Nếu số Luân hồi giả tiềm phục còn sống ít hơn 2 người, lượt đầu ngẫu nhiên thả ngầm 2–4 kẻ hợp với Bậc liệp trường (Trạng thái vạch trần đặt \"Chưa vạch trần\"), căn cứ Định vị thân phận phát \"Nguy cơ dị số\" hoặc \"Nhiệm vụ chính tuyến\" ban đầu và hiệu chỉnh Khóa định.","Mô Phỏng Tương Lai":"- Đặt lại theo người: Bàn tay vàng.Suy diễn.Báo cáo → null (suy diễn của nhân vật chính cũ chấm dứt), Suy diễn.Còn lại → 1, Suy diễn.Lần tiếp tế trước → Ngày đổi đời Thời không.Ngày giới ngoại; Bàn tay vàng.Nhiệm vụ gỡ bỏ mục \"Đang tiến hành\" (hủy miễn phạt); Nhắc nhở → \"\".\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình, Khẩu vị, Nhật ký nhập sổ cùng các mục Chờ nhập sổ chưa quyết toán.\n- Hiệu chỉnh lượt đầu: Lượt đầu xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị tuyên bố trình mô phỏng nhận chủ mới và mở khóa Khí vận tri tình; căn cứ hoàn cảnh truyền nhân phát 1 Nhiệm vụ mới, Chờ nhập sổ còn sót lại được thực thi hạ cánh theo giới hạn trần của phần hiện tại và cấp bậc tương đương.","Thâm Lam Cộng Điểm":"- Đặt lại theo người: Bàn tay vàng.Cộng điểm.Bảng dựng lại theo truyền nhân (Hồn lực lấy theo Nhân vật chính.Cấp bậc Hồn lực, phần còn lại đặt Tầng bậc: \"Nhập môn\", Tiến độ: 0, Đã đầu tư: 0); Cộng điểm.Khả dụng → min(30, floor(giá trị cũ × 0.3)); gỡ bỏ mục Nhiệm vụ \"Đang tiến hành\" và các mục Chờ nhập sổ có nguồn gốc \"Cộng điểm\"; Nhắc nhở → \"\".\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình, Khẩu vị, Cộng điểm.Tích lũy, Nhật ký nhập sổ và các mục Chờ nhập sổ không xuất phát từ Cộng điểm.\n- Hiệu chỉnh lượt đầu: Lượt đầu xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị hiện bảng nhận chủ mới; đưa các công pháp, hồn kỹ hoặc kỹ nghệ trong Tông môn.Truyền thừa tông môn mà truyền nhân đã học xong vào Cộng điểm.Bảng theo Hạng mục (Tu vi/Thể phách/Tinh thần/Hồn kỹ/Kỹ nghệ, ≤ 24 mục).","Chư Thiên Đánh Thuê":"- Đặt lại theo người: Bàn tay vàng.Đánh thuê.Yêu cầu → null, Đánh thuê.Đang nhập thân → null, các mục Đánh thuê.Hồi chiêu đến đã xuyên phần hoặc đã hết hạn → null; Bàn tay vàng.Nhiệm vụ gỡ bỏ mục \"Đang tiến hành\" (hủy miễn phạt); Nhắc nhở → \"\"; Đánh thuê.Giới hạn chịu tải do script tính lại.\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình, Khẩu vị, Nhật ký nhập sổ, Chờ nhập sổ; Đánh thuê.Lá bài tẩy (mỗi ván một lần, đã dùng thì khóa vĩnh viễn \"Đã dùng\"), Đánh thuê.Cộng thêm, Đánh thuê.Lịch sử và Hồi chiêu đến chưa hết hạn trong cùng phần.\n- Hiệu chỉnh lượt đầu: Script tính lại Đánh thuê.Giới hạn chịu tải theo Cấp bậc tương đương trạng thái thường + 20 của truyền nhân (không vượt đại tầng bậc); lượt đầu Tinh Môn Vạn Giới xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị để nhận chủ mới, cảm ngộ đánh thuê còn sót trong Chờ nhập sổ hạ cánh theo thước đo của truyền nhân.","Điểm Danh Check-in":"- Đặt lại theo người: Bàn tay vàng.Điểm danh.Liên tiếp → 0, Điểm danh.Lần trước → null, Điểm danh.Hôm nay → \"Chưa điểm danh\" (truyền nhân tích lại mốc điểm danh liên tiếp); Bàn tay vàng.Nhiệm vụ gỡ bỏ mục \"Đang tiến hành\" (hủy miễn phạt); Nhắc nhở → \"\".\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình, Khẩu vị, Nhật ký nhập sổ, Chờ nhập sổ; Điểm danh.Tích lũy và Điểm danh.Lần đầu (địa điểm điểm danh mà tiên tổ đã đóng ấn sẽ không phát lại đại thưởng lần đầu, danh địa của phần mới có thể điểm danh lần đầu).\n- Hiệu chỉnh lượt đầu: Lượt đầu xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị để đồng ấn nhận chủ mới, ghi chuẩn Thời không.Địa điểm mà truyền nhân có thể nhận diện ở mở đầu; Chờ nhập sổ còn sót lại quyết toán theo tiền tệ phần hiện tại và giới hạn trần cấp bậc tương đương, cấm tự ý sửa tay mục Điểm danh.","Quay Thưởng":"- Đặt lại theo người: Bàn tay vàng.Quay thưởng.Lần miễn phí trước → Ngày đổi đời Thời không.Ngày giới ngoại (neo lại mốc khởi đầu cấp vé miễn phí ở thời đại mới); Bàn tay vàng.Nhiệm vụ gỡ bỏ mục \"Đang tiến hành\" (hủy miễn phạt); Nhắc nhở → \"\".\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình, Khẩu vị, Nhật ký nhập sổ, Chờ nhập sổ; Quay thưởng.Vé (vé dư giao lại cho truyền nhân), Quay thưởng.Tích lũy, Quay thưởng.Còn đến bảo hiểm Đỏ, Quay thưởng.Còn đến bảo hiểm Kim, Quay thưởng.Chưa ra Thải, Quay thưởng.Gần đây.\n- Hiệu chỉnh lượt đầu: Lượt đầu xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị bàn giao bể thưởng và số vé dư, script gieo xúc xắc theo phân đoạn cường độ Cấp bậc tương đương trạng thái thường của truyền nhân; Chờ nhập sổ còn sót lại đối chiếu hai chiều theo tiền tệ phần hiện tại và giới hạn trần cấp bậc tương đương để hạ cánh.","Nhóm Chat Xuyên Thời Đại":"- Đặt lại theo người: Bàn tay vàng.Nhóm chat.Biệt danh và Nhóm chat.Thiết lập cập nhật theo thiết lập mới ở trang đổi đời; Nhóm chat.Uy vọng → max(20, round(giá trị cũ × 0.6)) (script tính lại Mức uy vọng); Bàn tay vàng.Nhiệm vụ gỡ bỏ mục \"Đang tiến hành\"; Nhắc nhở → \"\".\n- Giữ lại theo thế giới: Bàn tay vàng.Loại hình, Khí vận tri tình (luôn false), Khẩu vị, Nhật ký nhập sổ, Chờ nhập sổ; Nhóm chat.Tên nhóm, Nhóm chat.Bạn nhóm (tiến độ dị thời không được giữ lại, xuyên phần kéo thêm 1 người mới tối đa 8 người), Nhóm chat.Tiết lộ.\n- Hiệu chỉnh lượt đầu: Lượt đầu bot chủ nhóm xuất <system>(Hạng mục｜Nhắc nhở) theo Bàn tay vàng.Khẩu vị thông báo truyền đời, có thể dùng <group_msg> viết lời thăm dò của bạn nhóm; truyền nhân bản địa phát ngôn dựa theo kiến văn và mật lục Tông môn.Truyền thừa tông môn.Tổ huấn, cấm nói tên mục từ."},"Cơ sở vật chất":{"Phòng Minh Tưởng Tụ Linh":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân cấp Hồn lực dưới 40 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.15 tháng tiến độ tu luyện.","Xây dựng":1000,"Thời hạn":15,"Bảo trì":40,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Môn nhân cấp Hồn lực dưới 50 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.25 tháng tiến độ tu luyện.","Xây dựng":2500,"Thời hạn":30,"Bảo trì":90,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Môn nhân cấp Hồn lực dưới 60 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.35 tháng tiến độ, tốc độ minh tưởng hồi phục Hồn lực nhanh hơn 20%.","Xây dựng":5500,"Thời hạn":50,"Bảo trì":180,"Tích lũy":3},{"Cấp":4,"Hiệu quả":"Môn nhân cấp Hồn lực dưới 70 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.5 tháng tiến độ, giảm nhẹ nguy cơ tâm ma khi hấp thụ Hồn hoàn.","Xây dựng":11000,"Thời hạn":75,"Bảo trì":350,"Tích lũy":5},{"Cấp":5,"Hiệu quả":"Môn nhân cấp Hồn lực dưới 80 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.65 tháng tiến độ, tỷ lệ thành công ngưng tụ Hồn Hạch của Hồn Thánh tăng 10%.","Xây dựng":22000,"Thời hạn":110,"Bảo trì":680,"Tích lũy":8}]},"Khu Tu Luyện Mô Phỏng · Băng Hỏa Cực Cảnh":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân thuộc tính Băng, Hỏa (cấp Hồn lực dưới 50) bế quan 1 tháng ngoại giới quy đổi thành 1.3 tháng tiến độ, người khác tôi thể hồi phục khí huyết nhanh hơn 10%.","Xây dựng":4000,"Thời hạn":35,"Bảo trì":160,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân thuộc tính Băng, Hỏa (cấp Hồn lực dưới 60) bế quan 1 tháng ngoại giới quy đổi thành 1.45 tháng tiến độ, thể phách kháng hàn kháng hỏa tăng nhẹ.","Xây dựng":8500,"Thời hạn":60,"Bảo trì":320,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Môn nhân thuộc tính Băng, Hỏa (cấp Hồn lực dưới 70) bế quan 1 tháng ngoại giới quy đổi thành 1.6 tháng tiến độ, nguy cơ nổ thể khi hấp thụ Hồn hoàn trong giới hạn niên hạn giảm 15%.","Xây dựng":18000,"Thời hạn":90,"Bảo trì":620,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Môn nhân thuộc tính Băng, Hỏa (cấp Hồn lực dưới 80) bế quan 1 tháng ngoại giới quy đổi thành 1.8 tháng tiến độ, tỷ lệ hấp thụ dược lực khi dùng Tiên thảo tăng 15%.","Xây dựng":36000,"Thời hạn":130,"Bảo trì":1150,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Môn nhân thuộc tính Băng, Hỏa (cấp Hồn lực dưới 90) bế quan 1 tháng ngoại giới quy đổi thành 2.0 tháng tiến độ, độ ổn định khi xung kích Song Hồn Hạch tăng 15%.","Xây dựng":70000,"Thời hạn":180,"Bảo trì":2100,"Tích lũy":14}]},"Khu Tu Luyện Mô Phỏng · Phòng Trọng Lực Thiên Quân":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":1},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Trọng lực gấp 2 lần: môn nhân hệ Cường Công, Phòng Ngự và Bản Thể Võ Hồn cấp Hồn lực dưới 45 bế quan 1 tháng quy đổi thành 1.25 tháng tiến độ.","Xây dựng":2800,"Thời hạn":25,"Bảo trì":110,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Trọng lực gấp 4 lần: môn nhân tương ứng cấp Hồn lực dưới 55 bế quan 1 tháng quy đổi thành 1.4 tháng tiến độ, nguy cơ xung kích khi hấp thụ Hồn hoàn thứ nhất và thứ hai giảm 10%.","Xây dựng":6000,"Thời hạn":45,"Bảo trì":220,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Trọng lực gấp 6 lần: môn nhân tương ứng cấp Hồn lực dưới 70 bế quan 1 tháng quy đổi thành 1.55 tháng tiến độ, độ bền dẻo dai chống chịu đòn đánh của thể phách tăng rõ rệt.","Xây dựng":13000,"Thời hạn":75,"Bảo trì":450,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Trọng lực gấp 10 lần: môn nhân tương ứng cấp Hồn lực dưới 80 bế quan 1 tháng quy đổi thành 1.75 tháng tiến độ, sức kháng xung kích nhục thân và độ ăn ý khi hấp thụ Hồn hoàn cao giai tăng 15%.","Xây dựng":26000,"Thời hạn":110,"Bảo trì":880,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Trọng lực gấp 15 lần: môn nhân tương ứng cấp Hồn lực dưới 90 bế quan 1 tháng quy đổi thành 1.95 tháng tiến độ, cơ duyên nhị thứ thức tỉnh của Bản Thể Võ Hồn tăng nhẹ.","Xây dựng":50000,"Thời hạn":150,"Bảo trì":1650,"Tích lũy":12}]},"Khu Tu Luyện Mô Phỏng · Hồ Trọng Áp Thâm Hải":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân thuộc tính Thủy và Hải Hồn Sư (cấp Hồn lực dưới 50) bế quan 1 tháng quy đổi thành 1.3 tháng tiến độ.","Xây dựng":3200,"Thời hạn":30,"Bảo trì":120,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân thuộc tính Thủy (cấp Hồn lực dưới 60) bế quan 1 tháng quy đổi thành 1.45 tháng tiến độ, khả năng kháng đình trệ khi vận chuyển Hồn lực tăng lên.","Xây dựng":6800,"Thời hạn":50,"Bảo trì":250,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Môn nhân thuộc tính Thủy (cấp Hồn lực dưới 70) bế quan 1 tháng quy đổi thành 1.6 tháng tiến độ, tiêu hao Hồn lực khi tác chiến liên tục giảm 5%.","Xây dựng":14500,"Thời hạn":80,"Bảo trì":500,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Môn nhân thuộc tính Thủy (cấp Hồn lực dưới 80) bế quan 1 tháng quy đổi thành 1.75 tháng tiến độ, năng lực chống chịu sóng xung kích và trọng áp tăng cường.","Xây dựng":29000,"Thời hạn":115,"Bảo trì":960,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Môn nhân thuộc tính Thủy (cấp Hồn lực dưới 90) bế quan 1 tháng quy đổi thành 1.95 tháng tiến độ, hiệu suất lĩnh ngộ chiến kỹ tự sáng tạo hệ Thủy tăng 20%.","Xây dựng":56000,"Thời hạn":160,"Bảo trì":1800,"Tích lũy":12}]},"Khu Tu Luyện Mô Phỏng · Vách Lôi Đình Cửu Tiêu":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân thuộc tính Lôi (cấp Hồn lực dưới 50) bế quan 1 tháng quy đổi thành 1.3 tháng tiến độ, người không phải hệ Lôi thận trọng khi vào để tránh thương tích do sét.","Xây dựng":3600,"Thời hạn":30,"Bảo trì":140,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân thuộc tính Lôi (cấp Hồn lực dưới 60) bế quan 1 tháng quy đổi thành 1.45 tháng tiến độ, kháng tê liệt tăng nhẹ.","Xây dựng":7600,"Thời hạn":55,"Bảo trì":280,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Môn nhân thuộc tính Lôi (cấp Hồn lực dưới 70) bế quan 1 tháng quy đổi thành 1.6 tháng tiến độ, lực bộc phát của Hồn kỹ công kích hệ Lôi tăng nhẹ.","Xây dựng":16000,"Thời hạn":85,"Bảo trì":560,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Môn nhân thuộc tính Lôi (cấp Hồn lực dưới 80) bế quan 1 tháng quy đổi thành 1.8 tháng tiến độ, tôi thể bằng lôi đình giúp độ dẻo dai kháng thương của nhục thân tăng vững chắc.","Xây dựng":32000,"Thời hạn":120,"Bảo trì":1050,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Môn nhân thuộc tính Lôi (cấp Hồn lực dưới 90) bế quan 1 tháng quy đổi thành 2.0 tháng tiến độ, cơ duyên xung kích thuộc tính Hủy Diệt hoặc Lôi cực chí tăng nhẹ.","Xây dựng":62000,"Thời hạn":170,"Bảo trì":1950,"Tích lũy":13}]},"Khu Tu Luyện Mô Phỏng · Hang Huyền Băng Cực Bắc":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân thuộc tính Băng (cấp Hồn lực dưới 50) bế quan 1 tháng quy đổi thành 1.3 tháng tiến độ, bình ổn tâm tình nóng nảy.","Xây dựng":3400,"Thời hạn":30,"Bảo trì":130,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân thuộc tính Băng (cấp Hồn lực dưới 60) bế quan 1 tháng quy đổi thành 1.45 tháng tiến độ, giảm nhiễu loạn tạp niệm tinh thần.","Xây dựng":7200,"Thời hạn":50,"Bảo trì":260,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Môn nhân thuộc tính Băng (cấp Hồn lực dưới 70) bế quan 1 tháng quy đổi thành 1.6 tháng tiến độ, xác suất hàn độc phản phệ giảm 15%.","Xây dựng":15000,"Thời hạn":80,"Bảo trì":520,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Môn nhân thuộc tính Băng (cấp Hồn lực dưới 80) bế quan 1 tháng quy đổi thành 1.8 tháng tiến độ, độ ăn ý khi hấp thụ Hồn hoàn và Hồn linh hệ Băng tăng lên.","Xây dựng":30000,"Thời hạn":115,"Bảo trì":980,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Môn nhân thuộc tính Băng (cấp Hồn lực dưới 90) bế quan 1 tháng quy đổi thành 1.95 tháng tiến độ, môn nhân Cực Chí Chi Băng cũng được hưởng tốc độ tu luyện gấp 1.4 lần.","Xây dựng":58000,"Thời hạn":160,"Bảo trì":1850,"Tích lũy":12}]},"Khu Tu Luyện Mô Phỏng · Hang Dung Nham Liệt Dương":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Phòng Minh Tưởng Tụ Linh","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân thuộc tính Hỏa và Chí Dương (cấp Hồn lực dưới 50) bế quan 1 tháng quy đổi thành 1.3 tháng tiến độ.","Xây dựng":3400,"Thời hạn":30,"Bảo trì":130,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân thuộc tính Hỏa và Chí Dương (cấp Hồn lực dưới 60) bế quan 1 tháng quy đổi thành 1.45 tháng tiến độ, khu trừ ám thương âm hàn trong cơ thể.","Xây dựng":7200,"Thời hạn":50,"Bảo trì":260,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Môn nhân thuộc tính Hỏa và Chí Dương (cấp Hồn lực dưới 70) bế quan 1 tháng quy đổi thành 1.6 tháng tiến độ, hiệu quả áp chế tà hỏa bạo động rõ rệt.","Xây dựng":15000,"Thời hạn":80,"Bảo trì":520,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Môn nhân thuộc tính Hỏa và Chí Dương (cấp Hồn lực dưới 80) bế quan 1 tháng quy đổi thành 1.8 tháng tiến độ, thợ rèn mượn địa hỏa tại đây sẽ tiết kiệm Hồn lực hơn.","Xây dựng":30000,"Thời hạn":115,"Bảo trì":980,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Môn nhân thuộc tính Hỏa và Chí Dương (cấp Hồn lực dưới 90) bế quan 1 tháng quy đổi thành 1.95 tháng tiến độ, môn nhân Cực Chí Chi Hỏa cũng được hưởng tiến độ gấp 1.4 lần.","Xây dựng":58000,"Thời hạn":160,"Bảo trì":1850,"Tích lũy":12}]},"Tháp Thí Luyện Cửu Trọng":{"Hạng mục":"Tu luyện","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":7,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Mở 2 tầng đầu (thí luyện cấp Đại Hồn Sư): môn nhân dưới cấp 30 thực chiến rèn luyện giúp tốc độ tăng độ thuần thục Hồn kỹ nhanh hơn 15%.","Xây dựng":4500,"Thời hạn":40,"Bảo trì":150,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Mở tầng 3 (thí luyện cấp Hồn Tôn): môn nhân dưới cấp 40 diễn luyện nối tiếp Hồn kỹ đạt hiệu suất tăng 20%, đột phá tiểu bình cảnh suôn sẻ hơn.","Xây dựng":9000,"Thời hạn":60,"Bảo trì":300,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Mở tầng 4 (thí luyện cấp Hồn Tông): môn nhân dưới cấp 50 phối hợp đồng đội ăn ý hơn, thời gian mài giũa kỹ năng tổ hợp rút ngắn 20%.","Xây dựng":16000,"Thời hạn":85,"Bảo trì":520,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Mở tầng 5 (thí luyện cấp Hồn Vương): môn nhân dưới cấp 60 diễn luyện kháng áp vượt cấp, tỷ lệ dao động tâm thần khi thực chiến giảm xuống.","Xây dựng":28000,"Thời hạn":115,"Bảo trì":880,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Mở tầng 6 (thí luyện cấp Hồn Đế): môn nhân dưới cấp 70 trau dồi cảm ngộ tiền đề cho Võ Hồn Chân Thân, tốc độ cảm ngộ cửa ải cấp 70 nhanh hơn 15%.","Xây dựng":46000,"Thời hạn":150,"Bảo trì":1400,"Tích lũy":11},{"Cấp":6,"Hiệu quả":"Mở tầng 7 đến 8 (thí luyện Hồn Thánh - Hồn Đấu La): môn nhân dưới cấp 90 mô phỏng áp bức từ cường địch, độ ăn ý của Võ Hồn Dung Hợp Kỹ dễ tinh tiến hơn.","Xây dựng":75000,"Thời hạn":200,"Bảo trì":2200,"Tích lũy":15},{"Cấp":7,"Hiệu quả":"Mở toàn bộ chín tầng (huyễn trận cấp Phong Hào): môn nhân dưới cấp 95 kiểm chứng Lĩnh vực và tuyệt học, tỷ lệ thành công qua cửa ải tâm cảnh khi xung kích Phong Hào Đấu La tăng 15%.","Xây dựng":120000,"Thời hạn":260,"Bảo trì":3500,"Tích lũy":20}]},"Mắt Linh Tuyền Địa Mạch":{"Hạng mục":"Tu luyện","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Hồn thú trong tộc dưới nghìn năm cư ngụ tại đây 1 năm ngoại giới quy đổi thành 1.3 năm tăng trưởng niên hạn tu vi.","Xây dựng":1200,"Thời hạn":20,"Bảo trì":45,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Hồn thú trong tộc dưới vạn năm cư ngụ 1 năm ngoại giới quy đổi thành 1.45 năm tăng trưởng niên hạn tu vi, vết thương nhẹ tự lành nhanh hơn.","Xây dựng":3000,"Thời hạn":40,"Bảo trì":110,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Hồn thú trong tộc dưới năm vạn năm cư ngụ 1 năm ngoại giới quy đổi thành 1.6 năm tăng trưởng niên hạn tu vi, hồi phục hao hụt khí huyết nhanh hơn 25%.","Xây dựng":7000,"Thời hạn":70,"Bảo trì":240,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Hồn thú trong tộc dưới mười vạn năm cư ngụ 1 năm ngoại giới quy đổi thành 1.8 năm tăng trưởng niên hạn tu vi, độ ổn định khi xung kích cửa ải vạn năm tăng lên.","Xây dựng":16000,"Thời hạn":110,"Bảo trì":520,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Hung thú mười vạn năm trở lên cũng có thể mượn suối ôn dưỡng bản nguyên, mức độ sung mãn nguyên khí trước khi toàn tộc độ thiên kiếp mười vạn năm tăng 15%.","Xây dựng":36000,"Thời hạn":160,"Bảo trì":1100,"Tích lũy":13}]},"Cốc Thí Luyện Vạn Thú":{"Hạng mục":"Tu luyện","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Mắt Linh Tuyền Địa Mạch","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thú trong tộc từ trăm năm đến nghìn năm vào cốc chém giết rèn giũa, độ thuần thục kỹ năng Hồn thú và hung tính vồ đánh tăng 15%.","Xây dựng":2600,"Thời hạn":30,"Bảo trì":90,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Thú trong tộc dưới vạn năm vào cốc tôi luyện lân giáp gân cốt, khả năng chống chịu đòn vật lý và kháng ăn mòn thuộc tính tăng nhẹ.","Xây dựng":5800,"Thời hạn":55,"Bảo trì":200,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Thú trong tộc dưới năm vạn năm mô phỏng chém giết trong tuyệt cảnh, xác suất kích phát tiềm năng khi cận kề cái chết tăng nhẹ, đột phá bình cảnh vạn năm vững chắc hơn.","Xây dựng":13000,"Thời hạn":85,"Bảo trì":420,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Dẫn dư âm kiếp lôi tôi thể, thú trong tộc sắp đến đại hạn mười vạn năm chuẩn bị độ kiếp tại đây có thể giảm 10% tỷ lệ trọng thương do thiên kiếp.","Xây dựng":28000,"Thời hạn":125,"Bảo trì":880,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Uy áp Hung thú hòa quyện cùng thiên lôi, sinh cơ chống đỡ cứng khi thú trong tộc độ thiên kiếp mười vạn năm và hai mươi vạn năm tăng 15% (không miễn trừ thiên kiếp).","Xây dựng":58000,"Thời hạn":175,"Bảo trì":1750,"Tích lũy":14}]},"Vườn Linh Dược Bách Thảo":{"Hạng mục":"Dược viên","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể bồi dưỡng linh thảo dược linh mười năm, rút ngắn 15% thời gian tĩnh dưỡng vết thương nhẹ hằng ngày của môn nhân, cung ứng dược liệu cơ bản cho đan phường.","Xây dựng":1200,"Thời hạn":20,"Bảo trì":45,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Có thể bồi dưỡng linh thảo dược linh trăm năm, thang thuốc tắm của tông môn dồi dào, tốc độ tu luyện cố bản của môn nhân dưới cấp 30 tăng nhẹ.","Xây dựng":2800,"Thời hạn":35,"Bảo trì":100,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Có thể bồi dưỡng linh thảo thượng hạng dược linh năm trăm năm, tốc độ hồi phục của môn nhân trọng thương điều dưỡng tại cứ điểm tăng 25%.","Xây dựng":6200,"Thời hạn":60,"Bảo trì":210,"Tích lũy":4},{"Cấp":4,"Hiệu quả":"Có thể bồi dưỡng linh thảo trân quý dược linh nghìn năm, phẩm chất thành đan khi luyện chế đan dược bồi nguyên cố hồn nâng cao thêm một phần mười.","Xây dựng":13500,"Thời hạn":90,"Bảo trì":440,"Tích lũy":6},{"Cấp":5,"Hiệu quả":"Đất linh màu mỡ có thể ôn dưỡng dược vương gần vạn năm, mỗi năm có xác suất nhỏ thúc chín một gốc kỳ thảo dược linh cao nhập vào vật tư công khố.","Xây dựng":28000,"Thời hạn":130,"Bảo trì":880,"Tích lũy":9}]},"Vườn Dược Tiên Thảo":{"Hạng mục":"Dược viên","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Vườn Linh Dược Bách Thảo","Cấp độ":3},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Khóa giữ dược tính Tiên phẩm được di thực không bị thất thoát, kỳ thảo dược linh nghìn năm tại đây 1 năm ngoại giới quy đổi thành 2 năm sinh trưởng dược linh.","Xây dựng":8000,"Thời hạn":50,"Bảo trì":300,"Tích lũy":4},{"Cấp":2,"Hiệu quả":"Linh thảo tiên miêu dưới vạn năm 1 năm ngoại giới quy đổi thành 3 năm sinh trưởng dược linh, hái nhập dược giữ lại trên chín phần mười tinh hoa.","Xây dựng":18000,"Thời hạn":85,"Bảo trì":650,"Tích lũy":7},{"Cấp":3,"Hiệu quả":"Có thể đồng thời ôn dưỡng nhiều gốc Tiên phẩm dược thảo vạn năm, môn nhân dùng Tiên thảo tẩy tủy cải thiện Hồn lực tiên thiên hoặc thể phách càng thêm ổn thỏa.","Xây dựng":38000,"Thời hạn":130,"Bảo trì":1300,"Tích lũy":11},{"Cấp":4,"Hiệu quả":"Tiên phẩm vạn năm 1 năm ngoại giới quy đổi thành 5 năm sinh trưởng dược linh, có thể ươm mầm hạt giống nhánh tách của Tiên thảo lưu giữ nội tình tông môn.","Xây dựng":75000,"Thời hạn":190,"Bảo trì":2500,"Tích lũy":16},{"Cấp":5,"Hiệu quả":"Tiên thảo mười vạn năm cũng có thể bén rễ vững vàng sinh ra linh trí mà không tán bản nguyên, người bế quan bên cạnh Tiên thảo tăng 30% tốc độ tu luyện.","Xây dựng":140000,"Thời hạn":260,"Bảo trì":4500,"Tích lũy":22}]},"Vườn Tụ Linh Cổ Thụ":{"Hạng mục":"Dược viên","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Tụ hợp sinh cơ giữa rừng, rút ngắn 20% kỳ chín của linh quả chu quả trăm năm trong lãnh địa, thể chất thú non tăng nhẹ.","Xây dựng":1400,"Thời hạn":20,"Bảo trì":50,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Tỷ lệ sống sót của linh thực cộng sinh nghìn năm tăng mạnh, tốc độ tăng trưởng niên hạn tu vi của thú trong tộc hệ Thực Vật và ăn cỏ nhanh hơn 15%.","Xây dựng":3200,"Thời hạn":40,"Bảo trì":115,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Cổ thụ rủ xuống sinh mệnh lộ hoa, thú trong tộc trọng thương hấp hối tĩnh dưỡng dưới gốc cây hồi phục khí huyết nhanh hơn 35%.","Xây dựng":7200,"Thời hạn":70,"Bảo trì":250,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Có thể thai nghén thiên tài địa bảo dược linh vạn năm, tỷ lệ thành công của Hồn thú hệ Thực Vật khi xung kích bình cảnh mười vạn năm tại đây tăng 10%.","Xây dựng":16500,"Thời hạn":110,"Bảo trì":540,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Tán cổ thụ che phủ mười dặm sinh cơ như biển, hao tổn thọ nguyên của toàn tộc Hồn thú chậm lại đôi chút, phẩm chất kỳ trân cộng sinh nhảy vọt.","Xây dựng":38000,"Thời hạn":160,"Bảo trì":1150,"Tích lũy":13}]},"Xưởng Rèn Bách Luyện":{"Hạng mục":"Rèn đúc","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể tinh luyện phàm thiết đúc binh khí tiêu chuẩn, hiệu suất luyện búa hằng ngày của môn nhân thợ rèn cấp Sư từ 1 đến 2 tăng 15%.","Xây dựng":1200,"Thời hạn":20,"Bảo trì":50,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Nhiệt độ lò ổn định hỗ trợ bách rèn thượng phẩm, tỷ lệ thành công khi môn nhân xung kích cấp 3 Đại Sư cấp (chuẩn nhập thiên rèn) tăng 10%.","Xây dựng":2800,"Thời hạn":35,"Bảo trì":110,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Trang bị bệ rèn kim loại hiếm, xác suất thợ rèn cấp 3 đến 4 đánh ra thiên rèn có linh (nhất phẩm) tăng 15%.","Xây dựng":6500,"Thời hạn":60,"Bảo trì":240,"Tích lũy":4},{"Cấp":4,"Hiệu quả":"Dẫn chân hỏa địa tâm vào lò, hao hụt khi môn nhân cấp 5 đến 6 Tông Tượng tiến hành linh rèn và dung rèn song kim loại giảm 20%.","Xây dựng":14000,"Thời hạn":90,"Bảo trì":500,"Tích lũy":6},{"Cấp":5,"Hiệu quả":"Công xưởng hạng nặng cấp Tông Tượng - Thánh Tượng, tỷ lệ thành công hồn rèn của Thánh Tượng cấp 7 tăng 10%, phẩm chất rèn đúc thần binh lợi khí ổn định.","Xây dựng":30000,"Thời hạn":130,"Bảo trì":1000,"Tích lũy":10}]},"Xưởng Ám Khí Cơ Quát":{"Hạng mục":"Rèn đúc","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Rèn Bách Luyện","Cấp độ":1},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể rèn hàng loạt các loại ám khí thủ pháp như Tụ Tiễn, Phi Hoàng Thạch và Liễu Diệp Đao, hao hụt khi môn nhân diễn luyện ám khí giảm một nửa.","Xây dựng":2000,"Thời hạn":25,"Bảo trì":80,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Đạt độ chính xác gia công Bản Tinh Phát Kim, có thể lắp ráp Vô Thanh Tụ Tiễn, Khẩn Bối Hoa Trang Nỗ và hộp tên cơ quát cơ bản.","Xây dựng":4500,"Thời hạn":45,"Bảo trì":180,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Chế tác dây chuyền tinh xảo các linh kiện Gia Cát Thần Nỗ và Bức Dực Luân Hồi, môn nhân dưới cấp 30 đeo nỏ tăng mạnh khả năng tự vệ vượt cấp khi thực chiến.","Xây dựng":10000,"Thời hạn":75,"Bảo trì":380,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Có thể nghiên cứu chế tạo ám khí cơ quát độ chính xác cao cấp Tử Mẫu Truy Hồn Đoạt Mệnh Đảm, Khổng Tước Linh, độ chính xác phá phòng của thành phẩm tăng 15%.","Xây dựng":22000,"Thời hạn":110,"Bảo trì":780,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Bí phường đỉnh cao của ám khí, hỗ trợ gia công tinh xảo linh kiện tuyệt thế ám khí cấp Phật Nộ Đường Liên hoặc Bạo Vũ Lê Hoa Châm (cần đầy đủ bản vẽ và vật liệu).","Xây dựng":46000,"Thời hạn":155,"Bảo trì":1550,"Tích lũy":12}]},"Xưởng Đấu Khải":{"Hạng mục":"Rèn đúc","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Rèn Bách Luyện","Cấp độ":3},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Hỗ trợ thiết kế, chế tạo và sửa chữa Đấu khải nhất tự (toàn thiên rèn), độ ăn ý khởi điểm của bộ Đấu khải nhất tự đầu tiên của môn nhân tăng 5%.","Xây dựng":6000,"Thời hạn":45,"Bảo trì":240,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Hỗ trợ khắc ấn linh kiện Đấu khải nhất tự dạng dung hợp thiên rèn nhất phẩm có linh và Đấu khải nhị tự (toàn linh rèn), tỷ lệ phế phẩm giảm 15%.","Xây dựng":13500,"Thời hạn":75,"Bảo trì":520,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Hỗ trợ lắp ráp trọn bộ Đấu khải nhị tự và tinh sửa tổn hại chiến đấu, tốc độ ôn dưỡng Đấu khải để tăng độ ăn ý của môn nhân nhanh hơn 20%.","Xây dựng":28000,"Thời hạn":110,"Bảo trì":1050,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Trang bị bệ khắc ấn cấp Thánh Tượng, hỗ trợ chế tạo Đấu khải tam tự (toàn hồn rèn), độ ổn định khi kích phát Lĩnh vực Đấu khải tăng lên.","Xây dựng":56000,"Thời hạn":155,"Bảo trì":2000,"Tích lũy":12},{"Cấp":5,"Hiệu quả":"Trận đài phụ trợ cấp Thần Tượng, hỗ trợ tạo hình phôi Đấu khải tứ tự (thiên rèn hoặc thần rèn) và pháp trận khắc lại từ tam tự thăng cấp lên tứ tự.","Xây dựng":105000,"Thời hạn":210,"Bảo trì":3600,"Tích lũy":17}]},"Lò Dung Rèn Thần Tượng":{"Hạng mục":"Rèn đúc","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Đấu Khải","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Phụ trợ dung rèn song kim loại, độ dung hợp khi môn nhân cấp 5 đến 6 Tông Tượng dung rèn tăng trung bình từ 3% đến 5%.","Xây dựng":8000,"Thời hạn":50,"Bảo trì":320,"Tích lũy":4},{"Cấp":2,"Hiệu quả":"Phụ trợ dung rèn tam kim loại và sáng sinh linh rèn, tỷ lệ thành hình hợp kim có linh tăng 15%.","Xây dựng":18000,"Thời hạn":85,"Bảo trì":700,"Tích lũy":6},{"Cấp":3,"Hiệu quả":"Hỗ trợ Thánh Tượng cấp 7 đến 8 tiến hành dung rèn tầng bậc hồn rèn, giảm mạnh nguy cơ nổ lò hư hại kim loại hiếm.","Xây dựng":38000,"Thời hạn":130,"Bảo trì":1450,"Tích lũy":10},{"Cấp":4,"Hiệu quả":"Dẫn động cộng hưởng nguyên tố thiên địa, khí huyết phản phệ và kỳ nghỉ dưỡng khi Thần Tượng cấp 9 thi triển thiên rèn hoặc thần rèn tại đây rút ngắn 25%.","Xây dựng":78000,"Thời hạn":185,"Bảo trì":2800,"Tích lũy":15},{"Cấp":5,"Hiệu quả":"Có thể gánh chịu dung rèn thánh phẩm đa nguyên kim loại hiếm, cung cấp mẫu tài cốt lõi cho Đấu khải cao giai tầng đỉnh và binh giáp cấp Chuẩn Thần.","Xây dựng":145000,"Thời hạn":250,"Bảo trì":5000,"Tích lũy":21}]},"Xưởng Hồn Đạo":{"Hạng mục":"Hồn đạo","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể chế thử Hồn đạo khí cận chiến, tầm xa cấp 1 đến 2, hao tổn vật liệu khi môn nhân luyện tập khắc pháp trận cốt lõi cơ bản giảm 15%.","Xây dựng":2600,"Thời hạn":25,"Bảo trì":100,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Có thể nghiên cứu chế tạo Hồn đạo khí cấp 3 đến 4 (bao gồm Hồn đạo khí phi hành và trữ vật cơ bản), tỷ lệ đỗ khảo hạch Hồn Đạo Sư tăng 15%.","Xây dựng":6000,"Thời hạn":45,"Bảo trì":230,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Có thể nghiên cứu chế tạo Hồn đạo khí công kích, phòng ngự cấp 5 đến 6, tiêu hao Tinh thần lực khi môn nhân khắc pháp trận phức hợp giảm 10%.","Xây dựng":13500,"Thời hạn":75,"Bảo trì":500,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Có thể nghiên cứu chế tạo Hồn đạo khí hạng nặng cấp 7 và Hộ tráo vô địch cao giai, độ an toàn khi thử nghiệm liên động tăng mạnh.","Xây dựng":28000,"Thời hạn":115,"Bảo trì":1050,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Phòng thí nghiệm cao giai cấp Minh Đức Đường, hỗ trợ nghiên cứu phát triển Hồn đạo khí cấp Phong Hào từ cấp 8 đến 9 (cần Hồn Đạo Sư có tu vi tương ứng chủ trì).","Xây dựng":58000,"Thời hạn":165,"Bảo trì":2100,"Tích lũy":13},{"Cấp":6,"Hiệu quả":"Phòng khu cơ Hồn đạo đỉnh cao, phụ trợ Đại Tông Sư trên cấp 95 tham khảo nghiên cứu Hồn đạo khí bản mệnh cấp mười hoặc lõi nguyên tuyền tuần hoàn thuận chiều.","Xây dựng":110000,"Thời hạn":230,"Bảo trì":4000,"Tích lũy":19}]},"Bãi Thử Nghiệm Hồn Đạo Định Trang":{"Hạng mục":"Hồn đạo","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":3},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Bắn thử an toàn đạn pháo Hồn đạo định trang cấp 1 đến 3 và Pháo Gia Cát Thần Nỗ, nguy cơ nổ nòng gây thương vong cho môn nhân giảm 50%.","Xây dựng":5500,"Thời hạn":40,"Bảo trì":220,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Có thể thử nghiệm đạn pháo định trang cấp 4 đến 5 và đạn nhiễu định trang, độ chính xác hiệu chỉnh quỹ đạo đạn tầm xa tăng 15%.","Xây dựng":12500,"Thời hạn":70,"Bảo trì":480,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Kết giới giảm chấn hạng nặng có thể chịu được thử nổ đạn pháo Hồn đạo định trang cấp 6 đến 7, hiệu suất nạp đạn của giá phóng định trang tăng lên.","Xây dựng":27000,"Thời hạn":110,"Bảo trì":1000,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Trường bắn tầng sâu tuyệt mật, hỗ trợ định hình đạn pháo Hồn đạo định trang cấp 8 và đạn pháo cơ quát cao giai Tử Mẫu Truy Hồn.","Xây dựng":56000,"Thời hạn":160,"Bảo trì":2050,"Tích lũy":12},{"Cấp":5,"Hiệu quả":"Khu thử nghiệm chống nổ cấp chiến lược, có thể nghiên cứu chế tạo và hiệu chuẩn an toàn pháp trận cốt lõi cùng ngòi nổ đạn pháo Hồn đạo định trang cao giai cấp 9.","Xây dựng":115000,"Thời hạn":220,"Bảo trì":4200,"Tích lũy":18}]},"Xưởng Cơ Giáp":{"Hạng mục":"Hồn đạo","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể chỉnh bị bảo dưỡng Cơ giáp luyện tập cấp Bạch và Cơ giáp tiêu chuẩn cấp Hoàng, chu kỳ nhập môn điều khiển Cơ giáp cơ bản của môn nhân rút ngắn 20%.","Xây dựng":5000,"Thời hạn":40,"Bảo trì":200,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Có thể cải tạo chế tạo riêng Cơ giáp chuyên dụng cấp Tử theo Võ Hồn của môn nhân, chi phí công đại tu tổn hại chiến đấu của Cơ giáp giảm 25%.","Xây dựng":12000,"Thời hạn":70,"Bảo trì":460,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Hỗ trợ môn nhân từ Hồn Đế Linh Hải Cảnh trở lên điều chỉnh siêu cấp Cơ giáp cấp Hắc, tỷ lệ hiệp đồng giữa Hồn linh và trung khu Cơ giáp tăng 15%.","Xây dựng":26000,"Thời hạn":105,"Bảo trì":980,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Kho cơ giáp hạng nặng cấp Đại Sư, phụ trợ môn nhân tám hoàn trở lên tự tay rèn khắc linh kiện Cơ giáp cấp Hồng (Thần cấp) và trang bị phụ trợ Song Giáp Lưu.","Xây dựng":55000,"Thời hạn":155,"Bảo trì":2000,"Tích lũy":13},{"Cấp":5,"Hiệu quả":"Trung khu nghiên cứu phát triển Cơ giáp đỉnh cao, sức chịu quá tải lõi Cơ giáp cấp Hồng (Thần cấp) và tỷ lệ hiệp đồng dung hợp Hồn linh tăng 15%.","Xây dựng":108000,"Thời hạn":215,"Bảo trì":3900,"Tích lũy":18}]},"Khoang Chiến Võng Ảo":{"Hạng mục":"Hồn đạo","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":1},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Khoang mô phỏng cơ bản: môn nhân tỷ thí Hồn kỹ và điều khiển Cơ giáp không thương vong nhục thân, kinh nghiệm ứng biến thực chiến tăng trưởng vững chắc.","Xây dựng":3800,"Thời hạn":25,"Bảo trì":150,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Cảm giác đau mô phỏng chân thực 30%: tái hiện các loại địa hình và tập tính Hồn thú, kỹ năng ứng biến và né tránh khi đối địch vượt cấp của môn nhân được nâng cao.","Xây dựng":8200,"Thời hạn":45,"Bảo trì":320,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Phòng chiến thuật liên máy nhiều khoang: hỗ trợ chiến đội 7 người hợp luyện trận hình và kỹ năng tổ hợp, hiệu suất mài giũa chiến thuật đồng đội tăng 30%.","Xây dựng":17500,"Thời hạn":75,"Bảo trì":660,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Kết nối tinh thần độ chính xác cao: tôi luyện vi thao khống chế Tinh thần lực của môn nhân từ Linh Thông đến Linh Hải Cảnh (thua cuộc bị loại chỉ hao tổn nhẹ tinh thần).","Xây dựng":36000,"Thời hạn":115,"Bảo trì":1350,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Trận liệt chủ não toàn tức: có thể suy diễn chân thực đoàn chiến cấp Phong Hào, biên đội trăm cỗ Cơ giáp hiệp đồng và chiến thuật công thủ quy mô lớn.","Xây dựng":72000,"Thời hạn":160,"Bảo trì":2600,"Tích lũy":14}]},"Tàng Kinh Các":{"Hạng mục":"Tàng kinh","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thu thập đồ giám Hồn thú thường gặp, độ phù hợp khi môn nhân săn giết hoặc chọn lựa Hồn hoàn thứ nhất và thứ hai nâng cao, tốc độ sơ học công pháp tăng 10%.","Xây dựng":1500,"Thời hạn":25,"Bảo trì":50,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Hoàn thiện hồ sơ lý luận tu luyện mô phỏng Võ Hồn, tốc độ thăng tiến độ thuần thục khi môn nhân tu tập công pháp tông môn tăng 20%.","Xây dựng":3600,"Thời hạn":45,"Bảo trì":120,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Thiết lập phòng bí quyển nội các, Trưởng lão và môn nhân cốt cán bế quan tham khảo nghiên cứu mỗi năm có thể bổ sung hoàn chỉnh 2 đến 5 điểm độ hoàn thiện cho công pháp tông môn còn khuyết thiếu.","Xây dựng":8000,"Thời hạn":75,"Bảo trì":260,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Đầy đủ thủ trát của các đời Phong Hào, hiệu suất lĩnh ngộ Võ Hồn Chân Thân của Hồn Thánh và chiến kỹ tự sáng tạo của môn nhân tăng 25%.","Xây dựng":18000,"Thời hạn":110,"Bảo trì":550,"Tích lũy":10},{"Cấp":5,"Hiệu quả":"Bí tàng ngọc giản Hồn đạo, tỷ lệ thất lạc hao hụt truyền thừa công pháp tông môn khi tổng kết vạn năm xuyên phần giảm thêm 15%.","Xây dựng":38000,"Thời hạn":155,"Bảo trì":1150,"Tích lũy":15},{"Cấp":6,"Hiệu quả":"Vạn Quyển Uyên Tẩu Các, ngưỡng cửa để môn nhân tu công pháp tới Tinh Thông và Nhập Vi giảm xuống, mỗi năm bồi đắp ổn định lượng lớn nội tình tông môn.","Xây dựng":76000,"Thời hạn":210,"Bảo trì":2300,"Tích lũy":22}]},"Đài Quan Tinh Suy Diễn":{"Hạng mục":"Tàng kinh","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Tàng Kinh Các","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân Linh Thông Cảnh (Tinh thần lực dưới 500 điểm) đêm ngắm sao minh tưởng, tốc độ tăng trưởng điểm Tinh thần lực hằng ngày nhanh hơn 15%.","Xây dựng":3000,"Thời hạn":30,"Bảo trì":110,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân Linh Hải Cảnh (dưới 5000 điểm) ngưng luyện biển tinh thần nhanh hơn 20%, môn nhân Võ Hồn thuộc tính Tinh thần tăng thêm 5%.","Xây dựng":6800,"Thời hạn":55,"Bảo trì":240,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Hai người hoặc nhiều người hợp diễn khí cơ Võ Hồn bổ trợ lẫn nhau trên đài, tốc độ trau dồi độ ăn ý của Võ Hồn Dung Hợp Kỹ tăng 25%.","Xây dựng":15000,"Thời hạn":85,"Bảo trì":500,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Phụ trợ môn nhân xung kích cửa ải Linh Uyên Cảnh (5000 điểm), chống đỡ huyễn cảnh phản phệ và hồi phục chấn động tinh thần nhanh hơn 30%.","Xây dựng":32000,"Thời hạn":125,"Bảo trì":1020,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Tinh Huy Dẫn Hồn Đại Trận, cơ duyên cảm ngộ Lĩnh vực tinh thần tự sinh của Linh Vực Cảnh (20000 điểm) tăng nhẹ, suy diễn tuyệt học làm ít công to.","Xây dựng":65000,"Thời hạn":175,"Bảo trì":2000,"Tích lũy":14}]},"Kho Đồ Phổ Hồn Đạo":{"Hạng mục":"Tàng kinh","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Tàng Kinh Các","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thu thập đồ phổ pháp trận tiêu chuẩn cấp 1 đến 3, thời gian nhập môn khi môn nhân kiêm tu Hồn Đạo Sư hoặc Thiết Kế Sư rút ngắn 20%.","Xây dựng":2800,"Thời hạn":25,"Bảo trì":100,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Thu thập pháp trận phức hợp cấp 4 đến 6 và bảng phối tỷ lệ kim loại hiếm, chi phí thử sai khi nghiên cứu chế tạo Hồn đạo khí kiểu mới giảm 15%.","Xây dựng":6500,"Thời hạn":50,"Bảo trì":230,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Thu thập đồ phổ pháp trận cốt lõi liên động cao giai cấp 7, hiệu suất môn nhân nghiên cứu chế tạo Hồn đạo khí công kích và hộ thân cao giai tăng 20%.","Xây dựng":14500,"Thời hạn":80,"Bảo trì":480,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Trân tàng bí quyển mạch cổ pháp cấp 8 đến 9 và tỷ lệ phối chế hợp kim tinh mật, tỷ lệ lưu giữ đồ phổ công nghệ khi tổng kết xuyên phần tăng thêm 15%.","Xây dựng":31000,"Thời hạn":120,"Bảo trì":980,"Tích lũy":10},{"Cấp":5,"Hiệu quả":"Kho mật hồ sơ kỹ thuật cao nhất của tông môn, hỗ trợ môn nhân tháo giải ngược Hồn đạo trọng khí thu được để chuyển hóa thành đồ phổ tự nghiên cứu.","Xây dựng":64000,"Thời hạn":165,"Bảo trì":1950,"Tích lũy":15}]},"Trận Cảnh Giới Sơn Môn":{"Hạng mục":"Hộ tông","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Trạm gác ngầm tuần phòng ngoại vi, có thể phát hiện sớm kẻ lẻn vào dưới cấp Hồn Tôn, ngăn chặn hiệu quả đạo tặc thông thường tập kích ban đêm.","Xây dựng":800,"Thời hạn":15,"Bảo trì":30,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Bố trí cạm bẫy cơ quát và chướng khí mê hoặc độc hại, kẻ dưới Hồn Vương cưỡng ép xông vào sơn môn sẽ bị thương nhẹ và trì trệ.","Xây dựng":2000,"Thời hạn":30,"Bảo trì":75,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Liên động truyền tin phong hỏa và trận văn trắc hồn, kẻ ẩn nấp lẻn vào dưới cấp Hồn Đế có sáu phần xác suất bị vạch trần ngay tại chỗ.","Xây dựng":4800,"Thời hạn":50,"Bảo trì":170,"Tích lũy":3},{"Cấp":4,"Hiệu quả":"Xích sắt thiên hiểm khóa đường, môn nhân thủ sơn dựa vào địa thế hiểm yếu của sơn môn sẽ chiếm điều kiện vượt cấp “Địa lợi” trước kẻ địch cấp Hồn Thánh.","Xây dựng":10500,"Thời hạn":80,"Bảo trì":360,"Tích lũy":5},{"Cấp":5,"Hiệu quả":"Ám tiếu tầng tầng khóa chặt núi non, kẻ dưới Hồn Đấu La khó lòng lén vào không một tiếng động, khi gặp tập kích có thể tranh thủ thời gian rút lui ung dung.","Xây dựng":22000,"Thời hạn":115,"Bảo trì":720,"Tích lũy":7}]},"Hộ Tông Đại Trận":{"Hạng mục":"Hộ tông","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":7,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Mở màn trận chống đỡ cường công cấp Hồn Đế, tiêu hao Hồn lực của môn nhân thủ sơn tác chiến liên tục trong trận giảm 10%.","Xây dựng":5000,"Thời hạn":45,"Bảo trì":200,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Màn sáng địa mạch khép lại có thể chống đỡ vây công cấp Hồn Thánh, kẻ địch xâm phạm bên trong trận bị hạn chế tốc độ thân pháp và cảm tri.","Xây dựng":11000,"Thời hạn":70,"Bảo trì":420,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Có thể đối đầu trực diện cường công của Hồn Đấu La, phe thủ sơn tự động chiếm điều kiện vượt cấp “Địa lợi”.","Xây dựng":22000,"Thời hạn":100,"Bảo trì":820,"Tích lũy":7},{"Cấp":4,"Hiệu quả":"Có thể ngăn cản Phong Hào Đấu La mới nhập cảnh (cấp 91 đến 94) trong nhất thời, vận dụng nội tình thúc động có thể phản chấn trọng thương kẻ địch.","Xây dựng":42000,"Thời hạn":140,"Bảo trì":1500,"Tích lũy":10},{"Cấp":5,"Hiệu quả":"Có thể chống đỡ đòn đánh mãnh liệt của Siêu Cấp Đấu La cấp 95, cấp bậc tương đương hiện tại của quân thủ thành trong trận coi như tạm thời +3 (không vượt quá 99).","Xây dựng":75000,"Thời hạn":190,"Bảo trì":2600,"Tích lũy":14},{"Cấp":6,"Hiệu quả":"Khi nhiều vị Phong Hào Đấu La chủ trì mắt trận, vách sáng đại trận có thể chính diện chống lại oanh kích dữ dội của Cực Hạn Đấu La cấp 99.","Xây dựng":130000,"Thời hạn":250,"Bảo trì":4400,"Tích lũy":19},{"Cấp":7,"Hiệu quả":"Bích lũy phủ núi cấp Chuẩn Thần, tiêu hao nội tình vận hành quá tải có thể đỡ cứng một kích toàn lực tầng bậc Chuẩn Thần mà không vỡ sơn môn.","Xây dựng":210000,"Thời hạn":320,"Bảo trì":7000,"Tích lũy":25}]},"Phòng Tuyến Pháo Đài Hồn Đạo":{"Hạng mục":"Hộ tông","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Cụm tháp tia Hồn đạo cấp 3 bắn chéo đồng loạt, chính diện áp chế đợt xung phong tập trung của địch quân dưới cấp Hồn Tông.","Xây dựng":4500,"Thời hạn":35,"Bảo trì":180,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Trang bị trận pháo Gia Cát Thần Nỗ cải tiến, có thể bắn dồn dập uy hiếp cường địch cấp Hồn Đế và Hồn Đạo Sư phi hành tầm thấp.","Xây dựng":10000,"Thời hạn":60,"Bảo trì":400,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Pháo Hồn đạo năng lượng cao cấp 6 phối hợp hộ tráo liên động phòng thủ thành, chặn đứng đột kích của cường địch cấp Hồn Thánh và san sẻ sát thương oanh kích.","Xây dựng":22000,"Thời hạn":95,"Bảo trì":850,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Trọng pháo tầm xa cấp 7 bao phủ khu vực phòng ngự năm ki-lô-mét, trọng thương Hồn Đấu La và biên đội Hồn Đạo Sư phi hành cao giai.","Xây dựng":46000,"Thời hạn":135,"Bảo trì":1700,"Tích lũy":10},{"Cấp":5,"Hiệu quả":"Giếng phóng định trang cấp 8 liên động cùng trung khu hộ tráo cấp chín, có thể chính diện uy hiếp và ngăn cản mũi nhọn của Phong Hào Đấu La.","Xây dựng":92000,"Thời hạn":190,"Bảo trì":3300,"Tích lũy":15},{"Cấp":6,"Hiệu quả":"Pháo chủ lực cấp 9 trấn giữ (đạn pháo cao giai chuẩn bị riêng), uy lực bắn đồng loạt toàn lực sánh ngang Siêu Cấp đến Cực Hạn Đấu La ra tay.","Xây dựng":170000,"Thời hạn":250,"Bảo trì":6000,"Tích lũy":21}]},"Kết Giới Thủ Hộ Lãnh Địa":{"Hạng mục":"Hộ tông","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Sương mù dày đặc mê hoặc che mắt, tiểu đội săn hồn nhân loại dưới cấp Hồn Tôn lỡ bước vào lãnh địa mười phần thì tám chín phần lạc đường quay ra.","Xây dựng":1000,"Thời hạn":20,"Bảo trì":40,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Độc chướng hoặc hàn sương lan tỏa ăn mòn, đoàn săn hồn dưới cấp Hồn Vương xông vào mỗi khắc liên tục hao tổn Hồn lực và thể lực.","Xây dựng":2600,"Thời hạn":40,"Bảo trì":100,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Khí cơ bầy thú cộng hưởng báo động, kẻ dưới Hồn Thánh đặt chân vào lãnh địa lập tức bị bại lộ và chịu áp chế “Địa lợi”.","Xây dựng":6200,"Thời hạn":70,"Bảo trì":230,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Huyễn trận uy áp mười vạn năm bao phủ, Phong Hào Đấu La mới nhập cảnh đơn độc xông vào cũng khó lòng khóa định phương vị chủ sào cốt lõi.","Xây dựng":14500,"Thời hạn":105,"Bảo trì":500,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Ấn ký bản nguyên Hung thú hộ trì, cách tuyệt dò xét tầm xa, chính diện hiệp trợ thú trong tộc chống đỡ cuộc săn giết cấp Siêu Cấp Đấu La.","Xây dựng":32000,"Thời hạn":150,"Bảo trì":1050,"Tích lũy":12},{"Cấp":6,"Hiệu quả":"Bích lũy cấm khu cấp lõi sinh mệnh, tiêu hao nội tình có thể dẫn động thủy triều vạn thú phản kích cường địch Cực Hạn Đấu La cấp 99.","Xây dựng":68000,"Thời hạn":210,"Bảo trì":2200,"Tích lũy":18}]},"Vườn Hồn Thú":{"Hạng mục":"Thú viên","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Nuôi nhốt Hồn thú thường gặp cấp mười năm, hiệu suất huấn luyện nhi đồng mới nhập môn nhận biết nhược điểm Hồn thú và rèn can đảm thực chiến tăng 15%.","Xây dựng":2200,"Thời hạn":30,"Bảo trì":90,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Nuôi nhốt Hồn thú cấp trăm năm, cung cấp liên tục nguyên liệu dược thiện huyết nhục Hồn thú, hồi phục khí huyết hằng ngày của môn nhân tăng nhẹ (không cấp trực tiếp Hồn hoàn).","Xây dựng":5000,"Thời hạn":55,"Bảo trì":200,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Nơi cư ngụ của Hồn thú á chủng trân quý cấp nghìn năm, môn nhân Thú Võ Hồn quan sát hình thần Hồn thú đồng nguyên giúp lĩnh ngộ Hồn kỹ nhanh hơn 20%.","Xây dựng":11500,"Thời hạn":85,"Bảo trì":440,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Hệ sinh thái vững chắc có thể nuôi dưỡng dị thú gần vạn năm, khi đối đãi chăm sóc tử tế lâu dài thỉnh thoảng có Hồn thú hết thọ tự nguyện ký kết khế ước với môn nhân.","Xây dựng":25000,"Thời hạn":125,"Bảo trì":920,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Bí uyển sinh thái cấp tiểu vị diện, Hồn thú nguy cấp sinh sôi cư ngụ, nâng cao xác suất tông môn kết giao hữu hảo với thế lực Hồn thú phái tự nhiên.","Xây dựng":52000,"Thời hạn":175,"Bảo trì":1850,"Tích lũy":12}]},"Tháp Hồn Linh":{"Hạng mục":"Thú viên","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Có thể ôn dưỡng tàn hồn Hồn linh mười năm màu trắng và trăm năm màu vàng không tan, độ ăn ý khi môn nhân dung hợp Hồn linh thấp giai tăng 10%.","Xây dựng":5000,"Thời hạn":40,"Bảo trì":200,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Có thể ôn dưỡng Hồn linh nghìn năm màu tím, phản ứng bài xích Tinh thần lực khi môn nhân Linh Thông Cảnh dung hợp Hồn linh giảm 15%.","Xây dựng":11500,"Thời hạn":70,"Bảo trì":440,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Có thể ký dưỡng lâu dài Hồn linh vạn năm màu đen, tốc độ hồi phục trong tháp khi Hồn linh của môn nhân bị tổn thương ngủ say nhanh hơn 30%.","Xây dựng":25000,"Thời hạn":105,"Bảo trì":920,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Pháp trận truyền linh cao giai: tỷ lệ thành công ký kết Hồn linh giữa Hồn thú tự nguyện khế ước và môn nhân tăng 20% (vẫn tuân theo giới hạn dung lượng Tinh thần lực).","Xây dựng":52000,"Thời hạn":150,"Bảo trì":1850,"Tích lũy":12},{"Cấp":5,"Hiệu quả":"Hồ uẩn dưỡng thăng linh mô phỏng: Hồn linh trăm năm và nghìn năm trong tháp mỗi năm có thể tăng trưởng chậm một lượng nhỏ niên hạn tu vi (không vượt qua vạn năm).","Xây dựng":98000,"Thời hạn":205,"Bảo trì":3400,"Tích lũy":17},{"Cấp":6,"Hiệu quả":"Có thể an ổn cung phụng Hồn linh hoàn đỏ mười vạn năm hoặc cam kim Hung thú cư trú làm Linh Tôn hộ tông, đời đời bảo vệ truyền thừa tông môn.","Xây dựng":168000,"Thời hạn":270,"Bảo trì":5600,"Tích lũy":23}]},"Bãi Thuần Hóa Ngự Thú":{"Hạng mục":"Thú viên","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":4,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thuần dưỡng bồ câu đưa thư, linh chuẩn và ngựa thồ, thời gian di chuyển khi môn nhân ra ngoài làm công vụ rút ngắn 10%, hộ vệ thương đội vững vàng hơn.","Xây dựng":900,"Thời hạn":15,"Bảo trì":35,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Thuần dưỡng lân mã trăm năm và chó săn tuần sơn, cảnh báo dị động trong phạm vi trăm dặm quanh cứ điểm sớm hơn, hiệu suất sai phái công việc tăng 15%.","Xây dựng":2200,"Thời hạn":30,"Bảo trì":80,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Thuần dưỡng đội kỵ á long phi hành thấp giai hoặc tật phong ma lang, năng lực truy tung tìm kiếm nơi hoang dã của môn nhân hệ Mẫn Công và trinh sát tăng mạnh.","Xây dựng":5200,"Thời hạn":55,"Bảo trì":190,"Tích lũy":4},{"Cấp":4,"Hiệu quả":"Doanh trại tọa kỵ linh cầm dị thú thành quy chế, tốc độ hành quân khi tông môn thiên di quy mô lớn hoặc chi viện sản nghiệp bị tập kích tăng 30%.","Xây dựng":11500,"Thời hạn":85,"Bảo trì":400,"Tích lũy":6}]},"Tinh Xá Môn Nhân":{"Hạng mục":"Cư sở","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Che mưa chắn gió an cư gia quyến, hồi phục tự nhiên tinh thần và khí huyết hằng ngày của môn nhân nhanh hơn 10%, phòng chống hàn thử dịch bệnh.","Xây dựng":800,"Thời hạn":15,"Bảo trì":30,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Bên trong bố trí hồ tắm dược liệu và tiểu viện diễn võ, lòng quy thuộc của môn nhân vững chắc, biên độ sụt giảm nhân tâm do việc vặt ngẫu nhiên giảm nhẹ.","Xây dựng":2000,"Thời hạn":30,"Bảo trì":75,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Nội ngoại viện đích thứ ngăn nắp trật tự, chiêu mộ nhân tài ngoại họ nhập môn dễ dàng hơn, tỷ lệ chết yểu khi còn nhỏ của môn nhân mới sinh giảm xuống.","Xây dựng":4600,"Thời hạn":50,"Bảo trì":165,"Tích lũy":3},{"Cấp":4,"Hiệu quả":"Vườn tược thanh tĩnh phối hợp hương xông an thần, thời gian tĩnh dưỡng hồi phục sau khi môn nhân tẩu hỏa nhập ma hoặc bị tổn thương tinh thần rút ngắn 25%.","Xây dựng":10000,"Thời hạn":80,"Bảo trì":350,"Tích lũy":5},{"Cấp":5,"Hiệu quả":"Khí tượng phủ đệ thế gia chung minh đỉnh thực, thanh thế tông môn tự nhiên hiển hách, khách khanh và cung phụng cao giai càng nguyện ý lưu trú lâu dài.","Xây dựng":21000,"Thời hạn":115,"Bảo trì":700,"Tích lũy":8}]},"Đỉnh Tĩnh Tu Trưởng Lão":{"Hạng mục":"Cư sở","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thanh tĩnh không quấy nhiễu, Trưởng lão trên cấp 70 bế quan tại đây 1 tháng ngoại giới quy đổi thành 1.15 tháng tiến độ, ám thương lâu năm khó tái phát.","Xây dựng":4000,"Thời hạn":35,"Bảo trì":150,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Trưởng lão trên cấp 80 bế quan 1 tháng ngoại giới quy đổi thành 1.25 tháng tiến độ, suy bại khí huyết của môn nhân cao tuổi chậm lại đôi chút.","Xây dựng":9000,"Thời hạn":60,"Bảo trì":330,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Hiệu suất Phong Hào Đấu La trên cấp 90 tham ngộ chí lý thiên địa tăng 20%, cơ duyên xung kích ranh giới phân thủy Siêu Cấp Đấu La cấp 95 tăng nhẹ.","Xây dựng":20000,"Thời hạn":95,"Bảo trì":720,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Tụ hợp sinh cơ nồng đậm ôn dưỡng tâm mạch, Trưởng lão Phong Hào cao tuổi chưa thành thần có thể kéo dài thêm vài năm tuổi thọ tọa trấn (không đổi đại hạn xuyên phần).","Xây dựng":42000,"Thời hạn":140,"Bảo trì":1480,"Tích lũy":12},{"Cấp":5,"Hiệu quả":"Cấm địa thanh tu cấp Cung Phụng Điện và Hải Thần Các, cường giả trên cấp 95 xung kích Cực Hạn Đấu La cấp 99 hoặc ngưng tụ Hồn Hạch thứ hai càng thêm ổn định.","Xây dựng":85000,"Thời hạn":200,"Bảo trì":2900,"Tích lũy":18}]},"Tổ Sào Vạn Thú":{"Hạng mục":"Cư sở","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Củng cố căn cơ cư ngụ của tộc quần, tỷ lệ sống sót khi Hồn thú non phá vỏ hoặc sinh nở tăng 15%, hồi phục thương thế nhanh hơn 10%.","Xây dựng":900,"Thời hạn":15,"Bảo trì":35,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Sào huyệt ấm áp tàng phong tụ khí, Hồn thú trong tộc ngưng tụ nhân tâm vững vàng hơn, thu nạp Hồn thú đồng tộc lưu lạc đầu quân dễ dàng hơn.","Xây dựng":2200,"Thời hạn":35,"Bảo trì":85,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Bên trong mở động đá ngủ say, thú trong tộc trọng thương hoặc bế quan ngủ say trị thương nhanh hơn 25%, thể phách tiên thiên của thú non cường tráng hơn.","Xây dựng":5200,"Thời hạn":60,"Bảo trì":190,"Tích lũy":5},{"Cấp":4,"Hiệu quả":"Khí tượng vương đình sơ thành, tộc quần Hồn thú thấp giai xung quanh kính sợ thần phục, thanh thế và sức hiệu triệu của lãnh địa tăng rõ rệt.","Xây dựng":12000,"Thời hạn":95,"Bảo trì":420,"Tích lũy":8},{"Cấp":5,"Hiệu quả":"Chủ sào Vạn Thú Vương Đình cấp bá chủ, tộc lão mười vạn năm và Hung thú ngủ say điều dưỡng có thể khóa giữ mạnh mẽ bản nguyên khí huyết không bị tiết lộ.","Xây dựng":27000,"Thời hạn":140,"Bảo trì":920,"Tích lũy":12}]},"Tổ Địa Huyết Mạch":{"Hạng mục":"Huyết mạch","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Khi chuyển giao vạn năm xuyên phần, hệ số pha loãng huyết mạch mỗi nghìn năm được hiệu chỉnh lên 0.93; nồng độ lúc mới sinh của môn nhân huyết thân sơ sinh tăng nhẹ 2 điểm.","Xây dựng":6000,"Thời hạn":45,"Bảo trì":220,"Tích lũy":4},{"Cấp":2,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.95; môn nhân vào tổ địa tĩnh tư đánh thức thức tỉnh tầng thứ 1 dễ dàng hơn.","Xây dựng":13500,"Thời hạn":75,"Bảo trì":480,"Tích lũy":6},{"Cấp":3,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.96; giá trị nồng độ khuyến nghị lúc mới sinh của môn nhân huyết thân sơ sinh tăng thêm 5 điểm.","Xây dựng":28000,"Thời hạn":115,"Bảo trì":980,"Tích lũy":10},{"Cấp":4,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.97; ngưỡng cơ duyên cần thiết để môn nhân bế quan kích phát huyết mạch phản tổ giảm xuống.","Xây dựng":58000,"Thời hạn":160,"Bảo trì":1950,"Tích lũy":14},{"Cấp":5,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.98; khí huyết phản phệ khi môn nhân huyết mạch dạng phong ấn xung kích phong ấn giảm nhẹ 15%.","Xây dựng":110000,"Thời hạn":215,"Bảo trì":3600,"Tích lũy":19},{"Cấp":6,"Hiệu quả":"Uy áp bản nguyên trường tồn, hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm đạt 0.99, gần như khóa giữ huyết thống dòng đích trải qua vạn năm không suy.","Xây dựng":190000,"Thời hạn":280,"Bảo trì":6200,"Tích lũy":26}]},"Linh Trì Tôi Huyết":{"Hạng mục":"Huyết mạch","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Vườn Linh Dược Bách Thảo","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Môn nhân có huyết mạch nồng độ dưới 30 mỗi năm tắm thuốc 1 lần có thể tinh lọc nồng độ thêm 1 điểm, môn nhân không có huyết mạch cũng có thể cường kiện khí huyết.","Xây dựng":3500,"Thời hạn":30,"Bảo trì":140,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Môn nhân có huyết mạch nồng độ dưới 45 mỗi năm tắm thuốc có thể tinh lọc nồng độ thêm 1 đến 2 điểm, xoa dịu xung đột bạo động của huyết mạch.","Xây dựng":7800,"Thời hạn":55,"Bảo trì":300,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Môn nhân có huyết mạch nồng độ dưới 60 tắm thuốc có thể tinh lọc nồng độ thêm 2 điểm, hồi phục tiêu hao khí huyết của Hồn hoàn kỹ huyết mạch nhanh hơn 20%.","Xây dựng":16500,"Thời hạn":85,"Bảo trì":620,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Môn nhân có huyết mạch nồng độ dưới 75 tắm thuốc có thể tinh lọc ổn định thêm 2 đến 3 điểm (tuân theo giới hạn một lượt), pha loãng xuyên phần chậm lại đôi chút.","Xây dựng":35000,"Thời hạn":125,"Bảo trì":1250,"Tích lũy":10},{"Cấp":5,"Hiệu quả":"Bí dục cấp hồ Long Lực: môn nhân nồng độ dưới 85 cũng có thể mượn bảo dược tinh huyết tinh lọc nồng độ, tỷ lệ thành công xung kích huyết mạch phản tổ tăng 15%.","Xây dựng":72000,"Thời hạn":175,"Bảo trì":2450,"Tích lũy":15}]},"Thánh Trì Huyết Mạch":{"Hạng mục":"Huyết mạch","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Tổ Sào Vạn Thú","Cấp độ":2},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.94; thú non mới sinh ngâm hồ tẩy lễ tăng nhẹ 3 điểm nồng độ lúc mới sinh.","Xây dựng":4500,"Thời hạn":35,"Bảo trì":170,"Tích lũy":3},{"Cấp":2,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.95; thú trong tộc nồng độ dưới 50 ngâm hồ mỗi năm có thể tinh lọc thêm 1 đến 2 điểm.","Xây dựng":10000,"Thời hạn":65,"Bảo trì":380,"Tích lũy":5},{"Cấp":3,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.96; thú trong tộc á chủng hạ vị ngâm hồ có tỷ lệ kích phát biến dị hoặc phản tổ huyết mạch tăng nhẹ.","Xây dựng":22000,"Thời hạn":100,"Bảo trì":800,"Tích lũy":8},{"Cấp":4,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.97; thú trong tộc nồng độ dưới 75 ngâm hồ nâng cao hiệu suất tinh lọc, khí huyết tăng vọt.","Xây dựng":46000,"Thời hạn":145,"Bảo trì":1600,"Tích lũy":13},{"Cấp":5,"Hiệu quả":"Hệ số pha loãng huyết mạch mỗi nghìn năm xuyên phần vạn năm hiệu chỉnh lên 0.98; phản phệ khi thú trong tộc thức tỉnh kỹ năng Hồn thú thiên phú thượng vị giảm mạnh.","Xây dựng":92000,"Thời hạn":200,"Bảo trì":3100,"Tích lũy":18},{"Cấp":6,"Hiệu quả":"Hồ hóa sinh bản nguyên Thần thú, hệ số pha loãng mỗi nghìn năm xuyên phần vạn năm đạt 0.99, hậu duệ vương tộc xác suất cao kế thừa chân huyết nồng độ cao.","Xây dựng":165000,"Thời hạn":265,"Bảo trì":5400,"Tích lũy":25}]},"Tổ Từ Tông Môn":{"Hạng mục":"Tế tự","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Tế tự tiên tổ theo mùa trong năm, xác suất môn nhân phản bội giảm nhẹ, mỗi tháng tích lũy ổn định 2 điểm nội tình tông môn.","Xây dựng":1000,"Thời hạn":20,"Bảo trì":30,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Khắc ghi tổ huấn gia phong, khi đại nạn ập đến tốc độ trượt dốc nhân tâm chậm lại 20%, mỗi tháng tích lũy 4 điểm nội tình.","Xây dựng":2500,"Thời hạn":40,"Bảo trì":75,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Ân trạch tiên tổ rạng rỡ, khi chuyển giao thế hệ truyền nhân mới nhận được hảo cảm ban đầu từ trưởng bối tông môn cao hơn, mỗi tháng tích lũy 7 điểm nội tình.","Xây dựng":6000,"Thời hạn":65,"Bảo trì":180,"Tích lũy":7},{"Cấp":4,"Hiệu quả":"Hương hỏa trăm năm bất tuyệt, khi vận dụng nội tình hộ tông hiệu lực phát huy của mỗi trăm điểm nội tình tăng 15%, mỗi tháng tích lũy 11 điểm nội tình.","Xây dựng":14000,"Thời hạn":100,"Bảo trì":400,"Tích lũy":11},{"Cấp":5,"Hiệu quả":"Khí tượng tông từ vạn thế, dẫu gặp cảnh diệt môn rồi tái lập cũng có thể tụ hợp lại lòng người cựu bộ nhanh hơn, mỗi tháng tích lũy 16 điểm nội tình.","Xây dựng":30000,"Thời hạn":145,"Bảo trì":850,"Tích lũy":16}]},"Đàn Kỳ Nguyện Thần Chỉ":{"Hạng mục":"Tế tự","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Nhất Lưu Đại Tông"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Ngưng tụ niệm lực cầu nguyện của môn nhân, mỗi tháng tích lũy 4 điểm nội tình; khi có lão tổ phi thăng cảm ứng truyền tin xuống hạ giới rõ ràng hơn.","Xây dựng":8000,"Thời hạn":50,"Bảo trì":260,"Tích lũy":4},{"Cấp":2,"Hiệu quả":"Thánh quang tẩy lễ tâm thần, năng lực môn nhân chống đỡ oán linh tà hồn sư xâm thực tăng cường, mỗi tháng tích lũy 7 điểm nội tình.","Xây dựng":18000,"Thời hạn":85,"Bảo trì":580,"Tích lũy":7},{"Cấp":3,"Hiệu quả":"Khi gia tộc Võ Hồn Thần Tứ làm nghi thức thức tỉnh tại đây Hồn lực tiên thiên dễ tiệm cận mức cao hơn, mỗi tháng tích lũy 11 điểm nội tình.","Xây dựng":38000,"Thời hạn":130,"Bảo trì":1200,"Tích lũy":11},{"Cấp":4,"Hiệu quả":"Nếu nhân vật chính ở Thần Giới hoặc phần anh hùng, hao tổn khi giáng lâm hình chiếu xuống hạ giới tại lệnh tông môn giảm nhẹ, mỗi tháng tích lũy 16 điểm nội tình (giai đoạn mất liên lạc với Thần Giới ở Đấu 3 chỉ còn dư trạch).","Xây dựng":76000,"Thời hạn":185,"Bảo trì":2400,"Tích lũy":16},{"Cấp":5,"Hiệu quả":"Thần ân nhuần thấm vạn năm (tuyệt đối không cấp trực tiếp Thần vị hay Thần khảo), khi đặt Thần khí trấn tông trên đàn uy thế răn đe hộ tông tăng mạnh, mỗi tháng tích lũy 23 điểm nội tình.","Xây dựng":150000,"Thời hạn":250,"Bảo trì":4600,"Tích lũy":23}]},"Đàn Thú Cốt Tiên Tổ":{"Hạng mục":"Tế tự","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Cung phụng di cốt tiên tổ, sức gắn kết của Hồn thú trong tộc vững chắc, mỗi tháng tích lũy 2 điểm nội tình tông môn.","Xây dựng":1000,"Thời hạn":20,"Bảo trì":30,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Cốt đàn tỏa ra chiến ý bất khuất, tỷ lệ thú trong tộc sợ hãi lùi bước khi đối mặt cường địch giảm xuống, mỗi tháng tích lũy 4 điểm nội tình.","Xây dựng":2600,"Thời hạn":40,"Bảo trì":80,"Tích lũy":4},{"Cấp":3,"Hiệu quả":"Thú non quán tưởng chân hình tiên tổ trước cốt đàn giúp lĩnh ngộ kỹ năng Hồn thú truyền thừa bản tộc nhanh hơn, mỗi tháng tích lũy 7 điểm nội tình.","Xây dựng":6200,"Thời hạn":70,"Bảo trì":190,"Tích lũy":7},{"Cấp":4,"Hiệu quả":"Dư uy di hài trấn áp khí vận, khi vận dụng nội tình thỉnh hư ảnh chiến hồn tiên tổ bảo hộ lãnh địa uy lực tăng 15%, mỗi tháng tích lũy 11 điểm nội tình.","Xây dựng":14500,"Thời hạn":105,"Bảo trì":420,"Tích lũy":11},{"Cấp":5,"Hiệu quả":"Thánh đàn đồ đằng cấp Vạn Cổ Long Mộ, nguy cơ diệt tộc khi tổng kết vạn năm xuyên phần giảm xuống, mỗi tháng tích lũy 17 điểm nội tình.","Xây dựng":32000,"Thời hạn":150,"Bảo trì":900,"Tích lũy":17}]},"Kho Trân Tàng Giám Bảo":{"Hạng mục":"Khác","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Cấp độ":[{"Cấp":1,"Hiệu quả":"Gia cố hầm ngầm khóa kín, xác suất vật tư công khố bị kẻ gian trộm cắp giảm 30%, dược liệu và kim loại được chống ẩm bảo quản tươi tốt.","Xây dựng":2000,"Thời hạn":25,"Bảo trì":70,"Tích lũy":2},{"Cấp":2,"Hiệu quả":"Trang bị bàn giám định cho Giám Bảo Sư, xác suất vạch trần đồ giả và nhận rõ giá trị ẩn giấu khi môn nhân thu mua hoặc thu giữ cổ vật không rõ lai lịch tăng 25%.","Xây dựng":4800,"Thời hạn":45,"Bảo trì":160,"Tích lũy":3},{"Cấp":3,"Hiệu quả":"Hộp ngọc niêm phong chì ngăn khí tức Hồn cốt và Tiên thảo lọt ra ngoài, giảm nguy cơ chuốc lấy cường địch dòm ngó vì mang ngọc có tội.","Xây dựng":11000,"Thời hạn":75,"Bảo trì":350,"Tích lũy":6},{"Cấp":4,"Hiệu quả":"Đầy đủ đá đoạn long và cơ quan tự hủy phong cửa, ngay cả khi sơn môn bị phá vẫn giữ được một nửa vật tư cốt lõi và bảo vật trấn tông không mất.","Xây dựng":24000,"Thời hạn":115,"Bảo trì":750,"Tích lũy":9},{"Cấp":5,"Hiệu quả":"Bảo khố cấp bán vị diện hoặc khu cơ trữ vật, tỷ lệ lưu giữ bảo vật trấn tông khi tổng kết hưng suy vạn năm xuyên phần tăng thêm 15%.","Xây dựng":52000,"Thời hạn":165,"Bảo trì":1550,"Tích lũy":14}]},"Đường Tình Báo Truyền Tín":{"Hạng mục":"Khác","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Cấp độ":[{"Cấp":1,"Hiệu quả":"Thu thập tin đồn ở các thành trì xung quanh, khi sản nghiệp ngoại địa bị chèn ép hoặc đạo tặc dòm ngó có thể truyền cảnh báo về trước.","Xây dựng":1200,"Thời hạn":20,"Bảo trì":50,"Tích lũy":1},{"Cấp":2,"Hiệu quả":"Trải rộng tai mắt khắp hành tỉnh, hiệu suất dò tìm tung tích Hồn thú hoang dã hoặc tin tức kỳ trân ở hội đấu giá tăng 20%.","Xây dựng":3000,"Thời hạn":35,"Bảo trì":120,"Tích lũy":2},{"Cấp":3,"Hiệu quả":"Thiết lập ám tiếu chuyên trách cấp Mẫn Đường, nắm thế chủ động khi giao thiệp ngoại giao và dò xét hư thực thế lực đối địch, tỷ lệ rủi ro sản nghiệp giảm 15%.","Xây dựng":7000,"Thời hạn":60,"Bảo trì":270,"Tích lũy":4},{"Cấp":4,"Hiệu quả":"Mạng lưới tình báo nghiêm mật liên vùng, trước khi Tà Hồn Sư quấy nhiễu, kỳ tập săn hồn hoặc đại quân áp sát tất yếu nhận được cảnh báo đi trước một bước.","Xây dựng":16000,"Thời hạn":95,"Bảo trì":580,"Tích lũy":7},{"Cấp":5,"Hiệu quả":"Tai mắt phủ khắp tầng lớp cao tầng các đại đế quốc hoặc liên bang, lan truyền dư luận để nâng cao thanh thế tông môn trong một lượt dễ dàng hơn, phòng gian phản gián nghiêm ngặt.","Xây dựng":35000,"Thời hạn":140,"Bảo trì":1200,"Tích lũy":11}]}},"Sản nghiệp":{"Dược Đường Linh Thảo":{"Hạng mục":"Dược điếm","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Dược thương bản địa liên thủ ép giá cắt nguồn cung dược liệu, hoặc bị Tà Hồn Sư trọng thương đột nhập cướp thuốc ban đêm.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":220,"Vật tư":[{"Tên gọi":"Kim Sang Chỉ Huyết Tán","Số lượng":2}]},"Xây dựng":1800,"Thời hạn":15,"Bảo trì":35},{"Cấp":2,"Sản lượng tháng":{"Trị giá":480,"Vật tư":[{"Tên gọi":"Kim Sang Chỉ Huyết Tán","Số lượng":4}]},"Xây dựng":4000,"Thời hạn":30,"Bảo trì":75},{"Cấp":3,"Sản lượng tháng":{"Trị giá":980,"Vật tư":[{"Tên gọi":"Bách Niên Cố Bản Thảo","Số lượng":1}]},"Xây dựng":8500,"Thời hạn":50,"Bảo trì":150},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1950,"Vật tư":[{"Tên gọi":"Bách Niên Cố Bản Thảo","Số lượng":2}]},"Xây dựng":17500,"Thời hạn":80,"Bảo trì":300},{"Cấp":5,"Sản lượng tháng":{"Trị giá":3800,"Vật tư":[{"Tên gọi":"Ngũ Bách Niên Linh Sâm","Số lượng":1}]},"Xây dựng":35000,"Thời hạn":115,"Bảo trì":580}]},"Các Tiên Dược Kỳ Trân":{"Hạng mục":"Dược điếm","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Vườn Linh Dược Bách Thảo","Cấp độ":2},"Rủi ro":"Tin tức linh thảo trân quý bị lộ dễ dẫn dụ Phong Hào cường hoành dòm ngó ép mua, hoặc bị cuốn vào vụ quyền quý hạ độc vu oan.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":550,"Vật tư":[{"Tên gọi":"Bách Niên Uẩn Hồn Thảo","Số lượng":1}]},"Xây dựng":4800,"Thời hạn":30,"Bảo trì":90},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1180,"Vật tư":[{"Tên gọi":"Bách Niên Uẩn Hồn Thảo","Số lượng":2}]},"Xây dựng":10500,"Thời hạn":55,"Bảo trì":190},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2400,"Vật tư":[{"Tên gọi":"Thiên Niên Tẩy Tủy Chi","Số lượng":1}]},"Xây dựng":22000,"Thời hạn":85,"Bảo trì":400},{"Cấp":4,"Sản lượng tháng":{"Trị giá":4800,"Vật tư":[{"Tên gọi":"Thiên Niên Tẩy Tủy Chi","Số lượng":2}]},"Xây dựng":45000,"Thời hạn":120,"Bảo trì":820},{"Cấp":5,"Sản lượng tháng":{"Trị giá":9200,"Vật tư":[{"Tên gọi":"Tam Thiên Niên Kỳ Nhung Dược Lộ","Số lượng":1}]},"Xây dựng":88000,"Thời hạn":165,"Bảo trì":1600}]},"Đan Phường Bồi Nguyên":{"Hạng mục":"Đan phường","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Vườn Linh Dược Bách Thảo","Cấp độ":1},"Rủi ro":"Đan sư bị tông môn đối địch bỏ tiền lớn câu kéo đánh cắp phương thuốc, hoặc mất kiểm soát hỏa hầu làm nổ lò thiêu rụi dược liệu.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":320,"Vật tư":[{"Tên gọi":"Hồi Hồn Bồi Nguyên Hoàn","Số lượng":2}]},"Xây dựng":2800,"Thời hạn":20,"Bảo trì":55},{"Cấp":2,"Sản lượng tháng":{"Trị giá":680,"Vật tư":[{"Tên gọi":"Hồi Hồn Bồi Nguyên Hoàn","Số lượng":4}]},"Xây dựng":6000,"Thời hạn":40,"Bảo trì":120},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1400,"Vật tư":[{"Tên gọi":"Thanh Tâm Ninh Thần Đan","Số lượng":2}]},"Xây dựng":12800,"Thời hạn":65,"Bảo trì":250},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2850,"Vật tư":[{"Tên gọi":"Huyền Thủy Tẩy Tủy Hoàn","Số lượng":1}]},"Xây dựng":26000,"Thời hạn":95,"Bảo trì":500},{"Cấp":5,"Sản lượng tháng":{"Trị giá":5600,"Vật tư":[{"Tên gọi":"Huyền Thủy Tẩy Tủy Hoàn","Số lượng":2}]},"Xây dựng":52000,"Thời hạn":135,"Bảo trì":980}]},"Phường Linh Cao Bí Truyền":{"Hạng mục":"Đan phường","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Rủi ro":"Nguồn cung cốt tủy Hồn thú đầu nguồn bị đứt đoạn dẫn tới tắt lò, hoặc hàng giả kém chất lượng tràn ra thị trường làm tổn hại thanh thế.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":620,"Vật tư":[{"Tên gọi":"Tráng Cốt Khí Huyết Cao","Số lượng":2}]},"Xây dựng":5500,"Thời hạn":35,"Bảo trì":110},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1320,"Vật tư":[{"Tên gọi":"Tráng Cốt Khí Huyết Cao","Số lượng":3}]},"Xây dựng":12000,"Thời hạn":60,"Bảo trì":240},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2700,"Vật tư":[{"Tên gọi":"Ngưng Thần Uẩn Mạch Cao","Số lượng":2}]},"Xây dựng":25000,"Thời hạn":90,"Bảo trì":480},{"Cấp":4,"Sản lượng tháng":{"Trị giá":5400,"Vật tư":[{"Tên gọi":"Vạn Niên Thú Tủy Linh Cao","Số lượng":1}]},"Xây dựng":50000,"Thời hạn":130,"Bảo trì":950},{"Cấp":5,"Sản lượng tháng":{"Trị giá":10500,"Vật tư":[{"Tên gọi":"Vạn Niên Thú Tủy Linh Cao","Số lượng":2}]},"Xây dựng":98000,"Thời hạn":180,"Bảo trì":1850}]},"Tiệm Binh Giáp Tinh Thiết":{"Hạng mục":"Xưởng rèn","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Thời chiến loạn dễ bị quan quân đế quốc cưỡng chế trưng dụng thợ rèn và quân giới, hoặc bị Hiệp Hội Thợ Rèn bài xích.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":240,"Vật tư":[{"Tên gọi":"Thỏi Tinh Thiết Bách Rèn","Số lượng":2}]},"Xây dựng":2000,"Thời hạn":15,"Bảo trì":40},{"Cấp":2,"Sản lượng tháng":{"Trị giá":520,"Vật tư":[{"Tên gọi":"Thỏi Tinh Thiết Bách Rèn","Số lượng":4}]},"Xây dựng":4400,"Thời hạn":30,"Bảo trì":85},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1080,"Vật tư":[{"Tên gọi":"Hàn Tâm Thiết Tinh","Số lượng":1}]},"Xây dựng":9200,"Thời hạn":55,"Bảo trì":180},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2200,"Vật tư":[{"Tên gọi":"Hàn Tâm Thiết Tinh","Số lượng":2}]},"Xây dựng":19000,"Thời hạn":85,"Bảo trì":360},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4300,"Vật tư":[{"Tên gọi":"Phôi Thâm Hải Trầm Ngân","Số lượng":1}]},"Xây dựng":38000,"Thời hạn":120,"Bảo trì":700}]},"Hành Ám Khí Cơ Quát":{"Hạng mục":"Xưởng rèn","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Ám Khí Cơ Quát","Cấp độ":1},"Rủi ro":"Mật thám Võ Hồn Điện hoặc nước địch lẻn vào đánh cắp bản vẽ cơ quát, hoặc vì hướng lưu thông quân hỏa mà rước lấy sự nghi kỵ của triều đình.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":420,"Vật tư":[{"Tên gọi":"Hộp Tên Nỏ Tinh Thiết","Số lượng":2}]},"Xây dựng":3600,"Thời hạn":25,"Bảo trì":70},{"Cấp":2,"Sản lượng tháng":{"Trị giá":900,"Vật tư":[{"Tên gọi":"Vô Thanh Tụ Tiễn","Số lượng":2}]},"Xây dựng":7800,"Thời hạn":45,"Bảo trì":150},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1880,"Vật tư":[{"Tên gọi":"Gia Cát Thần Nỗ","Số lượng":1}]},"Xây dựng":16500,"Thời hạn":75,"Bảo trì":320},{"Cấp":4,"Sản lượng tháng":{"Trị giá":3800,"Vật tư":[{"Tên gọi":"Gia Cát Thần Nỗ","Số lượng":2}]},"Xây dựng":34000,"Thời hạn":110,"Bảo trì":650},{"Cấp":5,"Sản lượng tháng":{"Trị giá":7500,"Vật tư":[{"Tên gọi":"Tử Mẫu Truy Hồn Đoạt Mệnh Đảm","Số lượng":1}]},"Xây dựng":68000,"Thời hạn":150,"Bảo trì":1300}]},"Hành Kim Loại Thiên Rèn":{"Hạng mục":"Xưởng rèn","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Xưởng Rèn Bách Luyện","Cấp độ":2},"Rủi ro":"Hiệp Hội Thợ Rèn kiểm tra nghiêm ngặt chứng nhận phẩm cấp, hoặc giá quặng nguyên liệu hiếm tăng vọt bóp nghẹt lợi nhuận gia công.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":380,"Vật tư":[{"Tên gọi":"Khối Trầm Ngân Bách Rèn","Số lượng":2}]},"Xây dựng":3200,"Thời hạn":20,"Bảo trì":65},{"Cấp":2,"Sản lượng tháng":{"Trị giá":820,"Vật tư":[{"Tên gọi":"Ô Cương Thiên Rèn","Số lượng":1}]},"Xây dựng":7000,"Thời hạn":40,"Bảo trì":140},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1700,"Vật tư":[{"Tên gọi":"Trầm Ngân Thiên Rèn","Số lượng":1}]},"Xây dựng":15000,"Thời hạn":65,"Bảo trì":300},{"Cấp":4,"Sản lượng tháng":{"Trị giá":3500,"Vật tư":[{"Tên gọi":"Kim Loại Thiên Rèn Nhất Phẩm Có Linh","Số lượng":1}]},"Xây dựng":31000,"Thời hạn":95,"Bảo trì":620},{"Cấp":5,"Sản lượng tháng":{"Trị giá":7000,"Vật tư":[{"Tên gọi":"Hợp Kim Hiếm Linh Rèn","Số lượng":1}]},"Xây dựng":64000,"Thời hạn":135,"Bảo trì":1250},{"Cấp":6,"Sản lượng tháng":{"Trị giá":13500,"Vật tư":[{"Tên gọi":"Phôi Kim Loại Hồn Rèn","Số lượng":1}]},"Xây dựng":125000,"Thời hạn":185,"Bảo trì":2400}]},"Đấu Giá Trường Kỳ Trân":{"Hạng mục":"Đấu giá hành","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Rủi ro":"Trọng bảo áp trục xuất thế dễ dẫn dụ băng cướp hoặc cường giả Phong Hào chặn đường giết người mua, xông phá trường đấu giá.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":780,"Vật tư":[]},"Xây dựng":7000,"Thời hạn":40,"Bảo trì":150},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1680,"Vật tư":[]},"Xây dựng":15000,"Thời hạn":70,"Bảo trì":320},{"Cấp":3,"Sản lượng tháng":{"Trị giá":3500,"Vật tư":[{"Tên gọi":"Hộp Kỳ Trân Trăm Năm","Số lượng":1}]},"Xây dựng":32000,"Thời hạn":105,"Bảo trì":680},{"Cấp":4,"Sản lượng tháng":{"Trị giá":7200,"Vật tư":[{"Tên gọi":"Hộp Kỳ Trân Nghìn Năm","Số lượng":1}]},"Xây dựng":66000,"Thời hạn":150,"Bảo trì":1400},{"Cấp":5,"Sản lượng tháng":{"Trị giá":14200,"Vật tư":[{"Tên gọi":"Tinh Túy Kim Loại Hiếm","Số lượng":1}]},"Xây dựng":130000,"Thời hạn":200,"Bảo trì":2800},{"Cấp":6,"Sản lượng tháng":{"Trị giá":26500,"Vật tư":[{"Tên gọi":"Bảo Tài Áp Trục Vạn Niên","Số lượng":1}]},"Xây dựng":240000,"Thời hạn":260,"Bảo trì":5200}]},"Hội Đấu Giá Ngầm Chợ Đen":{"Hạng mục":"Đấu giá hành","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Rủi ro":"Rất dễ bị quân cảnh đế quốc hoặc đội chấp pháp vây quét niêm phong, cũng thường bị Tà Hồn Sư nuốt đen lẫn nhau tắm máu.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":560,"Vật tư":[]},"Xây dựng":4500,"Thời hạn":25,"Bảo trì":90},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1220,"Vật tư":[]},"Xây dựng":9800,"Thời hạn":45,"Bảo trì":200},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2550,"Vật tư":[{"Tên gọi":"Túi Bí Bảo Chợ Đen","Số lượng":1}]},"Xây dựng":21000,"Thời hạn":75,"Bảo trì":420},{"Cấp":4,"Sản lượng tháng":{"Trị giá":5200,"Vật tư":[{"Tên gọi":"Lõi Định Trang Cấm Lưu Hành","Số lượng":1}]},"Xây dựng":44000,"Thời hạn":115,"Bảo trì":880},{"Cấp":5,"Sản lượng tháng":{"Trị giá":10200,"Vật tư":[{"Tên gọi":"Cổ Tàn Quyển Bí Tàng","Số lượng":1}]},"Xây dựng":88000,"Thời hạn":160,"Bảo trì":1750}]},"Mỏ Quặng Tinh Thiết":{"Hạng mục":"Quặng mạch","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Đường hầm dưới đất sập lở thấm nước làm thợ mỏ thương vong, hoặc đào thông hang ngầm đánh thức Hồn thú sống dưới đất nghìn năm đang ẩn náu.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":260,"Vật tư":[{"Tên gọi":"Quặng Thô Tinh Thiết","Số lượng":5}]},"Xây dựng":2200,"Thời hạn":20,"Bảo trì":45},{"Cấp":2,"Sản lượng tháng":{"Trị giá":560,"Vật tư":[{"Tên gọi":"Quặng Thô Tinh Thiết","Số lượng":10}]},"Xây dựng":4800,"Thời hạn":40,"Bảo trì":95},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1180,"Vật tư":[{"Tên gọi":"Quặng Cộng Sinh Bản Tinh","Số lượng":2}]},"Xây dựng":10200,"Thời hạn":65,"Bảo trì":200},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2400,"Vật tư":[{"Tên gọi":"Quặng Mẫu Ô Cương","Số lượng":2}]},"Xây dựng":21500,"Thời hạn":95,"Bảo trì":420},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4700,"Vật tư":[{"Tên gọi":"Quặng Tủy Hàn Thiết","Số lượng":2}]},"Xây dựng":43000,"Thời hạn":135,"Bảo trì":820}]},"Mạch Quặng Kim Loại Hiếm":{"Hạng mục":"Quặng mạch","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Rủi ro":"Rất dễ bị hoàng thất Nhật Nguyệt, tài phiệt quân công Liên bang hoặc đại tông đối địch cướp đoạt khéo léo và xâm chiếm vũ trang.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":650,"Vật tư":[{"Tên gọi":"Quặng Thô Trầm Ngân","Số lượng":2}]},"Xây dựng":6000,"Thời hạn":35,"Bảo trì":120},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1400,"Vật tư":[{"Tên gọi":"Quặng Thô Tinh Ngân","Số lượng":2}]},"Xây dựng":13000,"Thời hạn":60,"Bảo trì":260},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2950,"Vật tư":[{"Tên gọi":"Quặng Thủy Tinh Ngân","Số lượng":2}]},"Xây dựng":27500,"Thời hạn":95,"Bảo trì":550},{"Cấp":4,"Sản lượng tháng":{"Trị giá":6000,"Vật tư":[{"Tên gọi":"Quặng Tinh Bí Ngân","Số lượng":2}]},"Xây dựng":56000,"Thời hạn":135,"Bảo trì":1100},{"Cấp":5,"Sản lượng tháng":{"Trị giá":12000,"Vật tư":[{"Tên gọi":"Quặng Cộng Sinh Kim Tinh","Số lượng":1}]},"Xây dựng":110000,"Thời hạn":185,"Bảo trì":2200},{"Cấp":6,"Sản lượng tháng":{"Trị giá":22500,"Vật tư":[{"Tên gọi":"Tinh Túy Thiên Tinh Thiết","Số lượng":1}]},"Xây dựng":205000,"Thời hạn":245,"Bảo trì":4200}]},"Hang Quặng Linh Tinh Cộng Sinh":{"Hạng mục":"Quặng mạch","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Đoàn thợ săn tìm quặng cao giai của nhân loại lần theo dao động linh khí lẻn vào khai thác trộm, hoặc Hồn thú dị chủng dưới lòng đất tranh giành hang ổ.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":240,"Vật tư":[{"Tên gọi":"Linh Thạch Địa Mạch","Số lượng":2}]},"Xây dựng":1800,"Thời hạn":20,"Bảo trì":35},{"Cấp":2,"Sản lượng tháng":{"Trị giá":520,"Vật tư":[{"Tên gọi":"Linh Thạch Địa Mạch","Số lượng":4}]},"Xây dựng":4000,"Thời hạn":35,"Bảo trì":75},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1120,"Vật tư":[{"Tên gọi":"Ngọc Hàn Tủy Nghìn Năm","Số lượng":1}]},"Xây dựng":8800,"Thời hạn":60,"Bảo trì":165},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2300,"Vật tư":[{"Tên gọi":"Ngọc Hàn Tủy Nghìn Năm","Số lượng":2}]},"Xây dựng":18500,"Thời hạn":95,"Bảo trì":340},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4600,"Vật tư":[{"Tên gọi":"Tinh Tủy Địa Tâm Vạn Năm","Số lượng":1}]},"Xây dựng":38000,"Thời hạn":135,"Bảo trì":700}]},"Thương Đội Đường Bộ Hành Tỉnh":{"Hạng mục":"Thương đội","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Đi qua núi hoang dễ bị lang đạo, mã tặc hoặc Hồn Sư sa đọa cướp tiêu, khi hai nước giao chiến cửa ải bị phong tỏa cắt đứt đường đi.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":230,"Vật tư":[]},"Xây dựng":1800,"Thời hạn":15,"Bảo trì":40},{"Cấp":2,"Sản lượng tháng":{"Trị giá":500,"Vật tư":[]},"Xây dựng":4000,"Thời hạn":30,"Bảo trì":85},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1050,"Vật tư":[{"Tên gọi":"Hộp Lễ Đặc Sản Dị Vực","Số lượng":1}]},"Xây dựng":8600,"Thời hạn":50,"Bảo trì":180},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2150,"Vật tư":[{"Tên gọi":"Hộp Lễ Đặc Sản Dị Vực","Số lượng":2}]},"Xây dựng":18000,"Thời hạn":80,"Bảo trì":370},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4200,"Vật tư":[{"Tên gọi":"Rương Khoáng Dược Trân Quý Xuyên Quốc","Số lượng":1}]},"Xây dựng":36000,"Thời hạn":115,"Bảo trì":720}]},"Tuyến Vận Tải Hồn Đạo Liệt Xa":{"Hạng mục":"Thương đội","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Rủi ro":"Tà Hồn Sư tập kích khủng bố đánh sập đường ray cướp tàu (như Thánh Linh Giáo tập kích tàu), hoặc chính quyền Liên bang kiểm tra gắt gao tịch thu hàng.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":420,"Vật tư":[]},"Xây dựng":3500,"Thời hạn":25,"Bảo trì":75},{"Cấp":2,"Sản lượng tháng":{"Trị giá":920,"Vật tư":[]},"Xây dựng":7600,"Thời hạn":45,"Bảo trì":160},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1950,"Vật tư":[{"Tên gọi":"Phụ Kiện Công Nghiệp Hồn Đạo","Số lượng":2}]},"Xây dựng":16500,"Thời hạn":75,"Bảo trì":340},{"Cấp":4,"Sản lượng tháng":{"Trị giá":4000,"Vật tư":[{"Tên gọi":"Rương Kim Loại Hiếm Thuần Khiết Cao","Số lượng":1}]},"Xây dựng":34000,"Thời hạn":110,"Bảo trì":700},{"Cấp":5,"Sản lượng tháng":{"Trị giá":7800,"Vật tư":[{"Tên gọi":"Rương Kim Loại Hiếm Thuần Khiết Cao","Số lượng":2}]},"Xây dựng":68000,"Thời hạn":150,"Bảo trì":1400}]},"Xưởng Hồn Đạo Khí Dân Dụng":{"Hạng mục":"Xưởng hồn đạo khí","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":1},"Rủi ro":"Các đại gia cùng ngành phát động kiện tụng bản quyền và chiến tranh phá giá bán tháo, hoặc kỹ sư khắc ấn cốt lõi bị trả lương cao câu mất.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":360,"Vật tư":[{"Tên gọi":"Trận Bàn Hồn Đạo Dân Dụng","Số lượng":2}]},"Xây dựng":3000,"Thời hạn":25,"Bảo trì":65},{"Cấp":2,"Sản lượng tháng":{"Trị giá":780,"Vật tư":[{"Tên gọi":"Máy Truyền Tin Hồn Đạo","Số lượng":2}]},"Xây dựng":6600,"Thời hạn":45,"Bảo trì":140},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1650,"Vật tư":[{"Tên gọi":"Nhẫn Trữ Vật Một Khối","Số lượng":1}]},"Xây dựng":14200,"Thời hạn":70,"Bảo trì":300},{"Cấp":4,"Sản lượng tháng":{"Trị giá":3400,"Vật tư":[{"Tên gọi":"Lõi Xe Hơi Hồn Đạo Dân Dụng","Số lượng":1}]},"Xây dựng":29500,"Thời hạn":105,"Bảo trì":620},{"Cấp":5,"Sản lượng tháng":{"Trị giá":6800,"Vật tư":[{"Tên gọi":"Vòng Tay Trữ Vật Cao Giai Mười Khối","Số lượng":1}]},"Xây dựng":60000,"Thời hạn":145,"Bảo trì":1250}]},"Xưởng Quân Công Binh Khí Hồn Đạo":{"Hạng mục":"Xưởng hồn đạo khí","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 2","Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Xưởng Hồn Đạo","Cấp độ":3},"Rủi ro":"Kho đạn dược định trang một khi bốc cháy hoặc bị tập kích sẽ gây nổ hủy diệt, lại chịu sự giám sát nghiêm ngặt của bộ quân sự đế quốc hoặc Liên bang.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":720,"Vật tư":[{"Tên gọi":"Súng Tia Hồn Đạo Cấp 3","Số lượng":1}]},"Xây dựng":6500,"Thời hạn":40,"Bảo trì":140},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1550,"Vật tư":[{"Tên gọi":"Hộ Tráo Hồn Đạo Hộ Thân Cấp 4","Số lượng":1}]},"Xây dựng":14000,"Thời hạn":65,"Bảo trì":300},{"Cấp":3,"Sản lượng tháng":{"Trị giá":3250,"Vật tư":[{"Tên gọi":"Đạn Pháo Hồn Đạo Định Trang Cấp 4","Số lượng":1}]},"Xây dựng":30000,"Thời hạn":100,"Bảo trì":640},{"Cấp":4,"Sản lượng tháng":{"Trị giá":6600,"Vật tư":[{"Tên gọi":"Đạn Pháo Hồn Đạo Định Trang Cấp 5","Số lượng":1}]},"Xây dựng":62000,"Thời hạn":140,"Bảo trì":1300},{"Cấp":5,"Sản lượng tháng":{"Trị giá":13200,"Vật tư":[{"Tên gọi":"Đạn Pháo Hồn Đạo Định Trang Cấp 6","Số lượng":1}]},"Xây dựng":122000,"Thời hạn":195,"Bảo trì":2600},{"Cấp":6,"Sản lượng tháng":{"Trị giá":24800,"Vật tư":[{"Tên gọi":"Đạn Pháo Hồn Đạo Định Trang Cấp 7","Số lượng":1}]},"Xây dựng":230000,"Thời hạn":255,"Bảo trì":4900}]},"Xưởng Đấu Khải Chế Tác Riêng":{"Hạng mục":"Xưởng đấu khải","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Xưởng Đấu Khải","Cấp độ":2},"Rủi ro":"Linh kiện chế tác riêng cho khách hàng cao giai nếu khắc ấn thất bại phải bồi thường tiền vi phạm hợp đồng giá trên trời, hoặc bị Truyền Linh Tháp và đồng nghiệp phong sát.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":800,"Vật tư":[]},"Xây dựng":7200,"Thời hạn":40,"Bảo trì":160},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1750,"Vật tư":[{"Tên gọi":"Linh Kiện Sửa Chữa Đấu Khải Thiên Rèn","Số lượng":1}]},"Xây dựng":15500,"Thời hạn":70,"Bảo trì":340},{"Cấp":3,"Sản lượng tháng":{"Trị giá":3650,"Vật tư":[{"Tên gọi":"Phôi Tiêu Chuẩn Đấu Khải Nhất Tự","Số lượng":1}]},"Xây dựng":33000,"Thời hạn":105,"Bảo trì":720},{"Cấp":4,"Sản lượng tháng":{"Trị giá":7400,"Vật tư":[{"Tên gọi":"Linh Kiện Sửa Chữa Đấu Khải Linh Rèn","Số lượng":1}]},"Xây dựng":68000,"Thời hạn":145,"Bảo trì":1480},{"Cấp":5,"Sản lượng tháng":{"Trị giá":14800,"Vật tư":[{"Tên gọi":"Phôi Cốt Lõi Đấu Khải Nhị Tự","Số lượng":1}]},"Xây dựng":135000,"Thời hạn":200,"Bảo trì":2900},{"Cấp":6,"Sản lượng tháng":{"Trị giá":27500,"Vật tư":[{"Tên gọi":"Hộp Tinh Sửa Đấu Khải Hồn Rèn","Số lượng":1}]},"Xây dựng":250000,"Thời hạn":265,"Bảo trì":5400}]},"Xưởng Chế Tạo Cơ Giáp Tiêu Chuẩn":{"Hạng mục":"Xưởng cơ giáp","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Cơ sở vật chất":"Xưởng Cơ Giáp","Cấp độ":2},"Rủi ro":"Quân đội Liên bang cắt giảm đơn đặt hàng thu mua gây ứ đọng năng suất, hoặc Hiệp Hội Cơ Giáp Sư kiểm tra đột xuất phát hiện khuyết tật lò động lực.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":700,"Vật tư":[{"Tên gọi":"Phụ Kiện Dự Phòng Cơ Giáp Cấp Bạch","Số lượng":2}]},"Xây dựng":6200,"Thời hạn":35,"Bảo trì":140},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1520,"Vật tư":[{"Tên gọi":"Lõi Động Lực Cơ Giáp Cấp Hoàng","Số lượng":1}]},"Xây dựng":13500,"Thời hạn":65,"Bảo trì":300},{"Cấp":3,"Sản lượng tháng":{"Trị giá":3200,"Vật tư":[{"Tên gọi":"Nguyên Cỗ Cơ Giáp Tiêu Chuẩn Cấp Hoàng","Số lượng":1}]},"Xây dựng":29000,"Thời hạn":100,"Bảo trì":640},{"Cấp":4,"Sản lượng tháng":{"Trị giá":6500,"Vật tư":[{"Tên gọi":"Bộ Linh Kiện Cải Tạo Cơ Giáp Cấp Tử","Số lượng":1}]},"Xây dựng":60000,"Thời hạn":140,"Bảo trì":1300},{"Cấp":5,"Sản lượng tháng":{"Trị giá":13000,"Vật tư":[{"Tên gọi":"Bộ Khung Cơ Giáp Chuyên Dụng Cấp Tử","Số lượng":1}]},"Xây dựng":120000,"Thời hạn":195,"Bảo trì":2600},{"Cấp":6,"Sản lượng tháng":{"Trị giá":24500,"Vật tư":[{"Tên gọi":"Gói Giáp Hợp Kim Cơ Giáp Cấp Hắc","Số lượng":1}]},"Xây dựng":225000,"Thời hạn":255,"Bảo trì":4800}]},"Nông Trang Linh Cốc":{"Hạng mục":"Điền trang","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Hạn hán lũ lụt nạn châu chấu khiến vụ mùa thất bát tiêu điều, hoặc Hồn thú lưu lạc giẫm đạp hoa màu làm kinh động tá điền.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":130,"Vật tư":[{"Tên gọi":"Linh Mễ Trắng Tinh","Số lượng":5}]},"Xây dựng":900,"Thời hạn":15,"Bảo trì":20},{"Cấp":2,"Sản lượng tháng":{"Trị giá":280,"Vật tư":[{"Tên gọi":"Linh Mễ Trắng Tinh","Số lượng":10}]},"Xây dựng":2000,"Thời hạn":25,"Bảo trì":40},{"Cấp":3,"Sản lượng tháng":{"Trị giá":580,"Vật tư":[{"Tên gọi":"Thịt Khô Thú Huyết Ấm","Số lượng":4}]},"Xây dựng":4300,"Thời hạn":45,"Bảo trì":85},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1180,"Vật tư":[{"Tên gọi":"Gạo Bông Linh Trăm Năm","Số lượng":2}]},"Xây dựng":9000,"Thời hạn":70,"Bảo trì":175},{"Cấp":5,"Sản lượng tháng":{"Trị giá":2350,"Vật tư":[{"Tên gọi":"Gạo Bông Linh Trăm Năm","Số lượng":5}]},"Xây dựng":18500,"Thời hạn":100,"Bảo trì":350}]},"Vườn Linh Mộc Bách Quả":{"Hạng mục":"Điền trang","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Đợt rét đậm sương muối làm hư hại kỳ hoa của linh mộc, hoặc đàn Hồn thú loài chim kéo đến mổ ăn linh quả sắp chín.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":150,"Vật tư":[{"Tên gọi":"Rượu Linh Bách Hoa","Số lượng":2}]},"Xây dựng":1100,"Thời hạn":15,"Bảo trì":25},{"Cấp":2,"Sản lượng tháng":{"Trị giá":330,"Vật tư":[{"Tên gọi":"Rượu Linh Bách Hoa","Số lượng":4}]},"Xây dựng":2400,"Thời hạn":30,"Bảo trì":50},{"Cấp":3,"Sản lượng tháng":{"Trị giá":680,"Vật tư":[{"Tên gọi":"Chu Quả Ngọc Tủy","Số lượng":2}]},"Xây dựng":5200,"Thời hạn":50,"Bảo trì":105},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1400,"Vật tư":[{"Tên gọi":"Hầu Nhi Linh Tửu Trăm Năm","Số lượng":2}]},"Xây dựng":10800,"Thời hạn":75,"Bảo trì":215},{"Cấp":5,"Sản lượng tháng":{"Trị giá":2800,"Vật tư":[{"Tên gọi":"Lõi Linh Mộc Nghìn Năm","Số lượng":1}]},"Xây dựng":22000,"Thời hạn":110,"Bảo trì":420}]},"Linh Cốc Thiên Tài Địa Bảo":{"Hạng mục":"Điền trang","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Hương thơm kỳ dị bay xa rất dễ dẫn dụ Hồn thú cường đại ở lãnh địa lân cận vượt ranh giới tranh ăn, hoặc người hái thuốc nhân loại mạo hiểm lẻn vào.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":210,"Vật tư":[{"Tên gọi":"Xích Dương Quả Trăm Năm","Số lượng":2}]},"Xây dựng":1600,"Thời hạn":20,"Bảo trì":30},{"Cấp":2,"Sản lượng tháng":{"Trị giá":460,"Vật tư":[{"Tên gọi":"Xích Dương Quả Trăm Năm","Số lượng":4}]},"Xây dựng":3600,"Thời hạn":35,"Bảo trì":65},{"Cấp":3,"Sản lượng tháng":{"Trị giá":980,"Vật tư":[{"Tên gọi":"Tử Chi Nghìn Năm","Số lượng":1}]},"Xây dựng":7800,"Thời hạn":60,"Bảo trì":145},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2050,"Vật tư":[{"Tên gọi":"Long Huyết Quả Nghìn Năm","Số lượng":1}]},"Xây dựng":16500,"Thời hạn":90,"Bảo trì":300},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4100,"Vật tư":[{"Tên gọi":"Địa Linh Bảo Sâm Năm Nghìn Năm","Số lượng":1}]},"Xây dựng":34000,"Thời hạn":130,"Bảo trì":620}]},"Lầu Dược Thiện Trân Tu":{"Hạng mục":"Tửu lâu","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Hồn Sư cao giai say rượu đánh nhau đập phá trong lầu, hoặc quyền quý công tử ăn quỵt mượn cớ gây sự.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":190,"Vật tư":[{"Tên gọi":"Hộp Dược Thiện Khí Huyết","Số lượng":2}]},"Xây dựng":1500,"Thời hạn":15,"Bảo trì":30},{"Cấp":2,"Sản lượng tháng":{"Trị giá":410,"Vật tư":[{"Tên gọi":"Hộp Dược Thiện Khí Huyết","Số lượng":4}]},"Xây dựng":3300,"Thời hạn":30,"Bảo trì":65},{"Cấp":3,"Sản lượng tháng":{"Trị giá":860,"Vật tư":[{"Tên gọi":"Canh Thú Tủy Trăm Năm","Số lượng":2}]},"Xây dựng":7200,"Thời hạn":50,"Bảo trì":140},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1780,"Vật tư":[{"Tên gọi":"Phiếu Yến Tiệc Trân Tu Nghìn Năm","Số lượng":1}]},"Xây dựng":15000,"Thời hạn":80,"Bảo trì":290},{"Cấp":5,"Sản lượng tháng":{"Trị giá":3500,"Vật tư":[{"Tên gọi":"Phiếu Yến Tiệc Trân Tu Nghìn Năm","Số lượng":2}]},"Xây dựng":31000,"Thời hạn":115,"Bảo trì":580}]},"Trà Quán Hồn Sư":{"Hạng mục":"Tửu lâu","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":4,"Tiền đề":null,"Rủi ro":"Thành phần phức tạp tam giáo cửu lưu tụ tập dễ thành nơi ẩn náu của tội phạm truy nã có thưởng, liên lụy trà quán bị quân phòng thành kiểm tra đình chỉ kinh doanh.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":120,"Vật tư":[{"Tên gọi":"Vụ Trà Thanh Tâm","Số lượng":2}]},"Xây dựng":850,"Thời hạn":12,"Bảo trì":18},{"Cấp":2,"Sản lượng tháng":{"Trị giá":260,"Vật tư":[{"Tên gọi":"Vụ Trà Thanh Tâm","Số lượng":4}]},"Xây dựng":1900,"Thời hạn":25,"Bảo trì":40},{"Cấp":3,"Sản lượng tháng":{"Trị giá":540,"Vật tư":[{"Tên gọi":"Bánh Trà Tỉnh Thần Trăm Năm","Số lượng":1}]},"Xây dựng":4100,"Thời hạn":45,"Bảo trì":85},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1100,"Vật tư":[{"Tên gọi":"Bánh Trà Tỉnh Thần Trăm Năm","Số lượng":2}]},"Xây dựng":8600,"Thời hạn":70,"Bảo trì":175}]},"Đội Thuyền Hải Thương Viễn Dương":{"Hạng mục":"Hàng vận","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Địa Phương Hào Cường"},"Rủi ro":"Bão tố viễn dương và đàn Hải Hồn Thú vạn năm (như Tà Ma Hổ Kình) tập kích làm lật chìm thuyền, hoặc bị hạm đội hải tặc cướp bóc.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":480,"Vật tư":[{"Tên gọi":"Ngọc Trai Hãn Hải","Số lượng":2}]},"Xây dựng":4200,"Thời hạn":35,"Bảo trì":95},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1050,"Vật tư":[{"Tên gọi":"Ngọc San Hô Thâm Hải","Số lượng":2}]},"Xây dựng":9200,"Thời hạn":60,"Bảo trì":210},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2250,"Vật tư":[{"Tên gọi":"Đá Thô Thâm Hải Trầm Ngân","Số lượng":1}]},"Xây dựng":20000,"Thời hạn":90,"Bảo trì":450},{"Cấp":4,"Sản lượng tháng":{"Trị giá":4650,"Vật tư":[{"Tên gọi":"Đá Thô Thâm Hải Trầm Ngân","Số lượng":2}]},"Xây dựng":42000,"Thời hạn":130,"Bảo trì":940},{"Cấp":5,"Sản lượng tháng":{"Trị giá":9200,"Vật tư":[{"Tên gọi":"Kỳ Trân Hải Hồn Vạn Niên","Số lượng":1}]},"Xây dựng":85000,"Thời hạn":175,"Bảo trì":1850}]},"Lãnh Hải Tuần Liệp Thâm Hải":{"Hạng mục":"Hàng vận","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Xung đột huyết chiến giành lãnh hải với bá chủ như Tà Ma Hổ Kình hoặc Thâm Hải Ma Kình, hoặc bị hạm đội viễn dương nhân loại dùng sóng âm vây săn.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":250,"Vật tư":[{"Tên gọi":"Châu Linh Bối Thâm Hải","Số lượng":2}]},"Xây dựng":1900,"Thời hạn":20,"Bảo trì":40},{"Cấp":2,"Sản lượng tháng":{"Trị giá":550,"Vật tư":[{"Tên gọi":"Châu Linh Bối Thâm Hải","Số lượng":4}]},"Xây dựng":4200,"Thời hạn":40,"Bảo trì":85},{"Cấp":3,"Sản lượng tháng":{"Trị giá":1180,"Vật tư":[{"Tên gọi":"Khối Trầm Ngân Đáy Biển","Số lượng":1}]},"Xây dựng":9200,"Thời hạn":65,"Bảo trì":180},{"Cấp":4,"Sản lượng tháng":{"Trị giá":2450,"Vật tư":[{"Tên gọi":"Tinh Hải Hồn Nghìn Năm","Số lượng":1}]},"Xây dựng":19500,"Thời hạn":100,"Bảo trì":380},{"Cấp":5,"Sản lượng tháng":{"Trị giá":4900,"Vật tư":[{"Tên gọi":"Kỳ Trân Thâm Hải Vạn Niên","Số lượng":1}]},"Xây dựng":40000,"Thời hạn":140,"Bảo trì":760}]},"Tiền Trang Thương Minh Cửu Bảo":{"Hạng mục":"Khác","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 1","Đấu 2","Thần Giới"],"Cấp tối đa":5,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Rủi ro":"Đế quốc thay triều đổi đại hoặc đại chiến bùng nổ gây ra hoảng loạn rút tiền hàng loạt, hoặc chưởng quỹ chi nhánh tự giữ tự trộm ôm tiền bỏ trốn.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":580,"Vật tư":[]},"Xây dựng":5200,"Thời hạn":35,"Bảo trì":110},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1280,"Vật tư":[]},"Xây dựng":11500,"Thời hạn":60,"Bảo trì":240},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2700,"Vật tư":[]},"Xây dựng":24500,"Thời hạn":90,"Bảo trì":500},{"Cấp":4,"Sản lượng tháng":{"Trị giá":5600,"Vật tư":[{"Tên gọi":"Hộp Bảo Thạch Mắt Mèo","Số lượng":1}]},"Xây dựng":50000,"Thời hạn":130,"Bảo trì":1020},{"Cấp":5,"Sản lượng tháng":{"Trị giá":11200,"Vật tư":[{"Tên gọi":"Kỳ Trân Lưu Ly Cực Phẩm","Số lượng":1}]},"Xây dựng":98000,"Thời hạn":175,"Bảo trì":2000}]},"Thương Xã Liên Bang Xuyên Giới":{"Hạng mục":"Khác","Áp dụng":["Tông môn","Gia tộc","Môn phái","Học viện"],"Phần":["Đấu 3"],"Cấp tối đa":6,"Tiền đề":{"Vị giai":"Nhất Phương Danh Môn"},"Rủi ro":"Phe diều hâu Nghị viện Liên bang thúc đẩy điều tra chống độc quyền phong tỏa tài khoản, hoặc bị tài phiệt Truyền Linh Tháp ác ý bán khống đánh úp.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":760,"Vật tư":[]},"Xây dựng":6800,"Thời hạn":35,"Bảo trì":150},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1650,"Vật tư":[]},"Xây dựng":14800,"Thời hạn":65,"Bảo trì":320},{"Cấp":3,"Sản lượng tháng":{"Trị giá":3500,"Vật tư":[]},"Xây dựng":31500,"Thời hạn":100,"Bảo trì":680},{"Cấp":4,"Sản lượng tháng":{"Trị giá":7200,"Vật tư":[{"Tên gọi":"Vé Vào Thăng Linh Truyền Linh","Số lượng":1}]},"Xây dựng":65000,"Thời hạn":140,"Bảo trì":1380},{"Cấp":5,"Sản lượng tháng":{"Trị giá":14500,"Vật tư":[{"Tên gọi":"Cổ Phần Bằng Sáng Chế Lõi Hồn Đạo Cao Giai","Số lượng":1}]},"Xây dựng":130000,"Thời hạn":195,"Bảo trì":2750},{"Cấp":6,"Sản lượng tháng":{"Trị giá":27000,"Vật tư":[{"Tên gọi":"Hạn Mức Phân Phối Chiến Lược Liên Bang","Số lượng":1}]},"Xây dựng":245000,"Thời hạn":255,"Bảo trì":5100}]},"Triều Cống Phụ Dung Lãnh Địa":{"Hạng mục":"Khác","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":null,"Rủi ro":"Đàn thú phụ dung bị đoàn săn hồn quy mô lớn của nhân loại tàn sát sạch sẽ, hoặc Hung thú vạn năm bên ngoài xúi giục phụ dung làm phản.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":140,"Vật tư":[{"Tên gọi":"Cống Phẩm Huyết Thực Bách Thú","Số lượng":3}]},"Xây dựng":950,"Thời hạn":15,"Bảo trì":20},{"Cấp":2,"Sản lượng tháng":{"Trị giá":310,"Vật tư":[{"Tên gọi":"Cống Phẩm Huyết Thực Bách Thú","Số lượng":6}]},"Xây dựng":2100,"Thời hạn":30,"Bảo trì":45},{"Cấp":3,"Sản lượng tháng":{"Trị giá":660,"Vật tư":[{"Tên gọi":"Hộp Cống Linh Quả Trăm Năm","Số lượng":2}]},"Xây dựng":4600,"Thời hạn":50,"Bảo trì":95},{"Cấp":4,"Sản lượng tháng":{"Trị giá":1380,"Vật tư":[{"Tên gọi":"Cống Phẩm Kỳ Trân Nghìn Năm","Số lượng":1}]},"Xây dựng":9800,"Thời hạn":80,"Bảo trì":200},{"Cấp":5,"Sản lượng tháng":{"Trị giá":2800,"Vật tư":[{"Tên gọi":"Cống Phẩm Kỳ Trân Nghìn Năm","Số lượng":2}]},"Xây dựng":20500,"Thời hạn":115,"Bảo trì":410}]},"Bí Cảnh Cộng Sinh Cổ Lâm":{"Hạng mục":"Khác","Áp dụng":["Thú tộc"],"Phần":["Đấu 1","Đấu 2","Thần Giới","Đấu 3"],"Cấp tối đa":5,"Tiền đề":{"Cơ sở vật chất":"Kết Giới Thủ Hộ Lãnh Địa","Cấp độ":2},"Rủi ro":"Khe nứt không gian bí cảnh ngẫu nhiên lỏng lẻo để lọt bảo quang ra ngoài, dẫn dụ Phong Hào Đấu La nhân loại hoặc Truyền Linh Tháp cưỡng ép thăm dò.","Cấp độ":[{"Cấp":1,"Sản lượng tháng":{"Trị giá":460,"Vật tư":[{"Tên gọi":"Cam Lộ Linh Tuyền","Số lượng":1}]},"Xây dựng":4000,"Thời hạn":30,"Bảo trì":85},{"Cấp":2,"Sản lượng tháng":{"Trị giá":1020,"Vật tư":[{"Tên gọi":"Cam Lộ Linh Tuyền","Số lượng":2}]},"Xây dựng":8800,"Thời hạn":55,"Bảo trì":185},{"Cấp":3,"Sản lượng tháng":{"Trị giá":2180,"Vật tư":[{"Tên gọi":"Mộc Linh Tinh Nghìn Năm","Số lượng":1}]},"Xây dựng":19000,"Thời hạn":85,"Bảo trì":390},{"Cấp":4,"Sản lượng tháng":{"Trị giá":4500,"Vật tư":[{"Tên gọi":"Lộ Tuyền Sinh Mệnh Vạn Niên","Số lượng":1}]},"Xây dựng":40000,"Thời hạn":125,"Bảo trì":800},{"Cấp":5,"Sản lượng tháng":{"Trị giá":9000,"Vật tư":[{"Tên gọi":"Tinh Túy Thiên Tài Vạn Niên","Số lượng":1}]},"Xây dựng":82000,"Thời hạn":170,"Bảo trì":1600}]}},"Huyết hệ":{"Long Tộc":{"Bổn nguyên":"Long Thần","Hạng mục":"Thần thú","Thiên phú":"Khí huyết bàng bạc, long lân hộ thể cùng khí thế khiến vạn thú thần phục; người cận nguyên còn kiêm nắm thể phách phá diệt hoặc quyền bính sáng sinh chư nguyên tố.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thuần hóa khí huyết Long Tộc theo từng tầng khi đột phá tu vi, Thăng Long Tôi Thể hoặc thôn nạp bổn nguyên Long Hồn; đạt tầng tối đa sẽ ngưng tụ Chân Long Long Hạch."},"Võ Hồn tương tự":["Lam Điện Bá Vương Long","Quang Minh Thánh Long","Hoàng Kim Thánh Long","Hắc Ám Thánh Long","Hỏa Long","Bạch Giáp Địa Long"],"Có thể dung hợp":[["Kim Long Vương Huyết Mạch","Ngân Long Vương Huyết Mạch"],["Quang Minh Thánh Long Huyết Mạch","Hắc Ám Thánh Long Huyết Mạch"]],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Long Thần Huyết Mạch":{"Nguồn vị":"Thủy Nguyên","Phần":["Thần Giới","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Kim Ngân hợp lưu quy về Cửu Thải Hỗn Độn, thống ngự sáng sinh và phá diệt, vạn long quỳ bái thần phục"},"Kim Long Vương Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Thần Giới","Đấu 3"],"Thức tỉnh":{"Cách viết":"Phong ấn","Số tầng":18,"Nhịp độ":"Chín đạo đầu phá phong theo tu vi và linh vật; sau đạo thứ chín mỗi lần phá một đạo phải cách ít nhất một năm ngoại giới và trải qua tôi luyện sinh tử, cứ phá hai đạo ngưng tụ một Khí Huyết Hồn Hoàn."},"Giải thích":"Thừa kế thể phách cường hoành, khí huyết cùng thần lực phá diệt của Long Thần, mang sẵn mười tám đạo Thần Huyết Phong Ấn"},"Ngân Long Vương Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Thần Giới","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Thừa kế trí tuệ, thần thức cùng quyền bính khống chế toàn nguyên tố của Long Thần, huyết thống Cộng Chủ Hồn Thú"},"Sơn Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vị vương chấp chưởng trọng lực đại địa sơn xuyên trong Long Thần Cửu Tử, thân hóa đại lục ban ơn vạn long"},"Hỏa Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chủ long sí hỏa cực hạn trong Long Thần Cửu Tử, thân xác ngã xuống hóa thành dương tuyền Băng Hỏa Lưỡng Nghi Nhãn"},"Thủy Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chủ long hàn thủy cực hạn trong Long Thần Cửu Tử, thân xác ngã xuống hóa thành âm tuyền Băng Hỏa Lưỡng Nghi Nhãn"},"Quang Minh Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Bổn nguyên quang minh thần thánh trong Long Thần Cửu Tử, cực cảnh phản tổ của Chân Long hệ Thự Quang và Quang Minh"},"Hắc Ám Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chủ long hắc ám tịch diệt thuần túy trong Long Thần Cửu Tử, thống ngự pháp tắc Long Tộc thuộc tính Ám"},"Không Gian Long Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chủ long xuyên không hư vô trong Long Thần Cửu Tử, cùng Thời Gian Long Vương hợp nắm quyền bính Thời Không"},"Thao Thiết Thần Ngưu Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Chân huyết Thao Thiết đứng thứ năm trong Long Thần Cửu Tử, xét về vị cách huyết mạch khiến Đế Thiên cũng phải chịu thua"},"Kim Nhãn Hắc Long Vương Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Nhất mạch Thú Thần Đế Thiên — Thân vệ trưởng của Long Thần, đứng đầu Chân Long Hắc Ám thuần huyết, chỉ dưới Long Thần Cửu Tử"},"Hoàng Kim Long Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống Chân Long thuần huyết chính thống của Lực Lượng Chi Tổ, kiêm bị lực lượng cực hạn và khí huyết cường hoành"},"Quang Minh Thánh Long Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Thượng vị Chân Long thuần huyết thuộc tính Quang Minh Thần Thánh, hướng phản tổ lương tính của Lam Điện Bá Vương Long"},"Hắc Ám Thánh Long Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Thượng vị Chân Long thuộc tính Hắc Ám thuần túy, cùng Quang Minh Thánh Long song hành thành hai cực Thánh Long"},"Lôi Long Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Thần Giới"],"Thức tỉnh":null,"Giải thích":"Di mạch Chân Long hệ Lôi viễn cổ chấp chưởng cuồng lôi hủy diệt tại Thần Cấm Chi Địa"},"Địa Ngục Ma Long Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Nhất mạch Địa Ngục Ma Long đứng đầu Á Long thuộc về Tử Cơ, ma khí sâm nhiên"},"Bá Vương Long Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống Á Long lục chiến cường công cương mãnh bạo liệt, chiến ý bất khuất hừng hực"},"Á Long Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ Á Long bàng chi pha tạp huyết thống dị tộc như Yên Chi Long, Hỏa Long, Dực Long"},"Địa Long Huyết Mạch":{"Nguồn vị":"Dư Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Mạt duệ viễn chi bò sát mặt đất, huyết thống Long Tộc truyền thế mỏng manh nhất"}}},"Phượng Hoàng Nhất Mạch":{"Bổn nguyên":"Phượng Hoàng Chi Thần","Hạng mục":"Thần thú","Thiên phú":"Tắm lửa tái tạo khí huyết, vũ dực ngự không cùng thân hòa Băng Hỏa cực hạn; lúc hấp hối có thể đốt máu kích phát sinh cơ Niết Bàn.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Mỗi lần nuốt dùng kỳ trân chí dương chí hàn hoặc trải qua sinh tử Niết Bàn có thể tiến một tầng, tẩy trừ hỏa độc tạp loạn và đề thuần vũ dực Chân Hoàng."},"Võ Hồn tương tự":["Hỏa Phượng Hoàng","Tà Hỏa Phượng Hoàng","Băng Phượng Hoàng","Thiên Phượng"],"Có thể dung hợp":[["Tuyết Nữ Huyết Mạch","Phỉ Thúy Thiên Nga Huyết Mạch"]],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Phượng Hoàng Chân Huyết":{"Nguồn vị":"Đích Nguyên","Phần":["Thần Giới"],"Thức tỉnh":null,"Giải thích":"Bổn nguyên Đích Nguyên tiên thiên của thượng cổ thần thú Phượng Hoàng, vạn cầm triều tông"},"Thập Thủ Hỏa Phượng Hoàng Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 1","Đấu 2","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Huyết thống Hỏa Phượng Hoàng vương giả chí dương lột xác nhờ dung hợp Thập Thủ Liệt Dương Nội Đan"},"Hỏa Phượng Hoàng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chính thống Hỏa Phượng Hoàng bảy đến chín đầu thuần huyết đã tẩy sạch tạp chất Tà Hỏa"},"Băng Phượng Hoàng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1"],"Thức tỉnh":null,"Giải thích":"Huyết thống chính thống Băng Phượng Hoàng thuần huyết lấy băng tinh cực hàn ngưng kết thành lông vũ"},"Thiên Phượng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân huyết Thiên Phượng cao giai khí diễm ung dung sí liệt, mang uy thế thiêu trời phạm vi lớn"},"Tà Hỏa Phượng Hoàng Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2"],"Thức tỉnh":null,"Giải thích":"Chi mạch Hỏa Phượng có huyết thống biến dị pha tạp, bộc phát cương mãnh nhưng chịu Tà Hỏa phản phệ"},"Á Hoàng Huyết Mạch":{"Nguồn vị":"Dư Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống viễn chi loài phi cầm chỉ còn lưu lại chút di trạch mỏng manh của Hoàng Điểu"}}},"Huyền Vũ Nhất Mạch":{"Bổn nguyên":"Huyền Vũ Thần Thú","Hạng mục":"Thần thú","Thiên phú":"Giáp xác phòng ngự tuyệt đối, hoán vị thủy vụ Huyền Minh cùng phản chấn huyết khí cuồng bạo; khí huyết càng thịnh giáp ngự càng kiên cố.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Đánh thức chân thân Huyền Vũ theo từng tầng khi ở tuyệt cảnh trọng áp hoặc thôn nạp linh huyết thượng cổ đồng nguyên; đạt tầng tối đa vân giáp hóa vàng."},"Võ Hồn tương tự":["Huyền Minh Quy","Hoàng Kim Đại Mạo","Hải Quy"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Huyền Vũ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Vương Mạch Huyền Vũ thuần chính phục hồi bổn nguyên Thần Thú trấn thế phương Bắc thời thượng cổ"},"Hoàng Kim Huyền Vũ Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Huyết thống kim giáp thần thánh thượng cổ do Hoàng Kim Đại Mạo mang theo, trọng ngự vô song"},"Huyền Minh Quy Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi hệ hỗn huyết của Thần Thú Huyền Vũ âm thầm lưu truyền ở nhân gian, khi tâm trạng kích động có thể tạm thời tỉnh mạch"}}},"Thụy Thú Nhất Mạch":{"Bổn nguyên":"Đế Hoàng Thụy Thú","Hạng mục":"Thần thú","Thiên phú":"Ngưng thị phán quyết vận mệnh, khí vận che chở phản phệ địch thủ, cùng song thân hòa Quang Minh và Cực Hạn Chi Hỏa.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Mở ra uy năng Vận Mệnh Chi Nhãn theo từng tầng cùng với sự lột xác của tinh thần lực và cảm triệu khí vận."},"Võ Hồn tương tự":["Kim Nghê","Hỏa Diễm Sư"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Đế Hoàng Thụy Thú Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Hóa thân bổn nguyên khí vận của Tinh Đấu Đại Sâm Lâm, nắm giữ Vận Mệnh Chi Nhãn và tiếp dẫn ký ức Thần Thú"},"Tam Nhãn Kim Nghê Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương Mạch bản thể Thụy Thú thượng cổ kiêm bị Quang Minh và Cực Hạn Chi Hỏa"},"Thụy Thú Quyến Thuộc Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi duệ bạn sinh lâu năm tắm mình trong tường thụy chi khí của Thụy Thú mà nhiễm một tia linh quang vận mệnh"}}},"Kỳ Lân Nhất Mạch":{"Bổn nguyên":"Thiên Can Kỳ Lân","Hạng mục":"Thần thú","Thiên phú":"Nguyên tố Ngũ Hành lưu chuyển tương sinh không kẽ hở, Đại Ngũ Hành Thần Quang quét rụng vạn pháp, ở cảnh giới chí cao diễn hóa Âm Dương Hỗn Độn.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Mỗi lần bổ khuyết một hệ bổn nguyên thuộc tính Âm Dương Ngũ Hành sẽ tiến một tầng; Âm Dương tề tụ mới có thể dòm thấy chân đế Thiên Can."},"Võ Hồn tương tự":["Hỏa Kỳ Lân","Thủy Kỳ Lân","Ngọc Kỳ Lân"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Ngũ Hành Kỳ Lân Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân huyết Kỳ Lân thuần chính thống ngự Ngũ Hành Kim Mộc Thủy Hỏa Thổ hợp nhất"},"Kỳ Lân Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống bàng chi Kỳ Lân chỉ kế thừa thuộc tính nguyên tố đơn lẻ hoặc khiếm khuyết"}}},"Thiên Sứ Nhất Mạch":{"Bổn nguyên":"Thiên Sứ Thần","Hạng mục":"Thần kỳ","Thiên phú":"Thân hòa hồn lực tiên thiên cao, Thái Dương Chân Hỏa thần thánh tiêu dung tà túy, tăng phúc mạnh mẽ trong môi trường không trung cao.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thắp sáng thánh huy vũ dực theo từng tầng qua sự tôi luyện tín ngưỡng thần thánh, hấp thu Thiên Sứ Thần Trang hoặc tẩy lễ Thần Huyết."},"Võ Hồn tương tự":["Thần Thánh Thiên Sứ","Kỳ Nguyện Thiên Sứ","Tứ Dực Thiên Sứ","Sí Thiên Sứ"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Thần kỳ"],"Thành viên":{"Thiên Sứ Thần Huyết Mạch":{"Nguồn vị":"Thủy Nguyên","Phần":["Đấu 1","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Chân huyết bản thể Bổn Nguyên Thần của Thiên Sứ Thần đời đầu; kẻ kế thừa thần vị Thiên Sứ về sau không đạt được mạch này"},"Lục Dực Thiên Sứ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 1"],"Thức tỉnh":null,"Giải thích":"Thần huyết hậu duệ trực hệ của Thiên Sứ Thần được Thiên Gia tại Võ Hồn Điện truyền thừa qua các thế hệ, tiên thiên mãn hồn lực cấp hai mươi"},"Đọa Lạc Thiên Sứ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Ám Dực Vương Mạch quán thông vị diện Ác Ma hắc ám hoặc tộc duệ Đọa Lạc Thiên Sứ thuần chính từ dị giới"},"Thần Thánh Thiên Sứ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi duệ thoái hóa ở nhân gian sau khi Lục Dực Thiên Sứ truyền thế lâu dài, vẫn giữ uy năng thanh tẩy Tà Hồn Sư"}}},"Hải Thần Nhất Mạch":{"Bổn nguyên":"Hải Thần","Hạng mục":"Thần kỳ","Thiên phú":"Khống chế hệ Thủy của Hãn Hải Lĩnh Vực, hồi phục sinh sinh bất tức trong môi trường đại dương và Hải Hồn Thú tự nhiên kính phục.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Kích phát thần văn Sinh Mệnh Hải Dương theo từng tầng khi Hãn Hải Thần Huyết thức tỉnh hoặc độ thân hòa với Tam Xoa Kích tăng cao."},"Võ Hồn tương tự":[],"Có thể dung hợp":[["Hải Thần Huyết Mạch","Tu La Thần Huyết Mạch"]],"Áp dụng":["Nhân loại","Thần kỳ"],"Thành viên":{"Hải Thần Bổn Nguyên Huyết Mạch":{"Nguồn vị":"Thủy Nguyên","Phần":["Đấu 1","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Chân huyết bản thể Bổn Nguyên Thần của Hải Thần đời đầu; kẻ kế thừa thần vị Hải Thần về sau không đạt được mạch này"},"Hải Thần Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Thần Giới","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Thần huyết do con cháu hậu duệ trực hệ sinh ra sau khi Hải Thần thành thần mang theo, ẩn chứa ấn ký thủ hộ Hoàng Kim Tam Xoa Kích"},"Hải Thần Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống thần duệ viễn chi của hậu duệ trực hệ Hải Thần sau khi phồn diễn cách đời bị pha loãng"}}},"Tu La Nhất Mạch":{"Bổn nguyên":"Tu La Thần","Hạng mục":"Thần kỳ","Thiên phú":"Sát khí ngưng thực hóa thành Tu La Huyết Kiếm, phá trừ mọi lĩnh vực huyễn vọng, mang lực phán quyết tuyệt đối đối với ác niệm tà túy.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Trải qua sát phạt sinh tử tôi luyện đạo tâm mà không sa vào ma chướng, từng tầng ngưng luyện Tu La Thần Ý màu đỏ sậm ánh vàng."},"Võ Hồn tương tự":[],"Có thể dung hợp":[["Hải Thần Huyết Mạch","Tu La Thần Huyết Mạch"]],"Áp dụng":["Nhân loại","Thần kỳ"],"Thành viên":{"Tu La Bổn Nguyên Huyết Mạch":{"Nguồn vị":"Thủy Nguyên","Phần":["Đấu 1","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Chân huyết bản thể Bổn Nguyên Thần ngưng tụ từ pháp tắc sát phạt thiên sinh của Tu La Thần đời đầu"},"Tu La Thần Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Thần Giới","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống thần duệ sát phạt do hậu duệ trực hệ của Tu La Thần hoặc người được ban tặng Thần Huyết Tu La thừa hưởng"},"Sát Thần Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống bàng chi hình thành từ Thần Huyết Tu La lưu truyền cách đời hoặc hậu duệ thấm đẫm khí huyết Sát Thần"}}},"Sáng Thế Nhất Mạch":{"Bổn nguyên":"Sáng Thế Thần","Hạng mục":"Thần kỳ","Thiên phú":"Thân hòa song cực bổn nguyên vũ trụ Sáng Sinh và Tịch Diệt, Tiên Linh Chi Khí hồi lưu sinh sinh bất tức.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Cảm ngộ bổn nguyên sinh diệt sáng thế và ngưng luyện Thần Hạch tiên thiên, đánh thức lạc ấn Thần Chủng sơ thủy theo từng tầng."},"Võ Hồn tương tự":[],"Có thể dung hợp":[["Sinh Mệnh Nữ Thần Huyết Mạch","Hủy Diệt Chi Thần Huyết Mạch"]],"Áp dụng":["Nhân loại","Thần kỳ"],"Thành viên":{"Sáng Thế Thần Huyết Mạch":{"Nguồn vị":"Thủy Nguyên","Phần":["Thần Giới"],"Thức tỉnh":null,"Giải thích":"Thủy Nguyên Chân Huyết của bản thể Sáng Thế Thần hoặc khi hạt giống sơ thủy tiên thiên của Sinh Mệnh và Hủy Diệt hợp lưu triệt để"},"Sinh Mệnh Nữ Thần Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Thần Giới"],"Thức tỉnh":null,"Giải thích":"Chân huyết bản thể Thần Vương hạt giống Sinh Mệnh được thai nghén tiên thiên thuở Thần Giới mới khai sinh"},"Hủy Diệt Chi Thần Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Thần Giới"],"Thức tỉnh":null,"Giải thích":"Chân huyết bản thể Thần Vương hạt giống Hủy Diệt được thai nghén tiên thiên thuở Thần Giới mới khai sinh"},"Sinh Mệnh Thân Hòa Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Thần Giới","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi mạch sinh cơ phồn diễn lưu truyền sau khi được ban tặng Thần Huyết Sinh Mệnh tiên thiên"}}},"Thâm Hồng Nhất Mạch":{"Bổn nguyên":"Thâm Hồng Chi Mẫu","Hạng mục":"Thần kỳ","Thiên phú":"Thôn phệ huyết năng sinh linh phản bổ bản thân, năng lượng bất diệt tái tụ cùng quyền bính ăn mòn đồng hóa dị chủng.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Mỗi lần thôn nạp năng lượng vị diện nồng độ cao hoặc đột phá giai vị sinh mệnh có thể ngưng luyện một tầng Ấn Ký Thâm Uyên Thâm Hồng."},"Võ Hồn tương tự":[],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Thâm Uyên Thánh Quân Huyết Mạch":{"Nguồn vị":"Đích Nguyên","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân huyết chúa tể tối cao của vị diện Thâm Uyên do Thâm Hồng Chi Mẫu thai nghén, chấp chưởng Siêu Thần Khí Thiên Thánh Liệt Uyên Kích"},"Thâm Uyên Đế Quân Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống hoàng tộc Đế Quân thượng vị mười tầng tại vị diện Thâm Uyên như Hắc Đế, Linh Đế, Trí Đế"},"Thâm Uyên Ma Duệ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Sinh linh hạ vị và chi hệ hỗn huyết phồn diễn dưới sự thấm nhiễm của bổn nguyên Thâm Uyên hoặc Thâm Hồng"}}},"Thái Thản Cự Viên":{"Bổn nguyên":"Thái Thản Cự Viên Hoàng","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Nén khí huyết Thái Thản Thương Khung Phá, khống chế Lĩnh Vực Trọng Lực Đại Địa cùng thể phách gân đồng xương sắt.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Lớn mạnh chân thân Cự Viên theo từng tầng cùng quá trình tôi luyện thể phách và xung quan khí huyết; đạt tầng tối đa có thể hóa thành pháp tướng Cự Ma Thái Thản."},"Võ Hồn tương tự":["Đại Lực Tinh Tinh","Cuồng Viên","Bạch Viên"],"Có thể dung hợp":[["Thái Thản Duệ Huyết Mạch","Tự Nhiên Tinh Linh Huyết Mạch"],["Thái Thản Cự Viên Huyết Mạch","Tinh Linh Vương Huyết Mạch"]],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Cự Ma Thái Thản Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương Mạch thủy tổ Thái Thản độ kiếp đột phá từ Hung Thú lên tầng thứ Thần cấp và cực cảnh phản tổ gia tộc"},"Thái Thản Cự Viên Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống chính thống Sâm Lâm Chi Vương mười vạn năm cùng Chân Mạch đích truyền thức tỉnh hoàn toàn của gia tộc Nguyên Ân"},"Thái Thản Tuyết Ma Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Huyết thống hoàng tộc Cự Ma Thái Thản Băng Tuyết thượng cổ hai mươi vạn năm diễn hóa khi thiên di đến Cực Bắc Băng Nguyên"},"Thái Thản Duệ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi hệ hỗn huyết lưu truyền qua nhiều đời thông hôn giữa nhân loại và hậu duệ Thái Thản Cự Viên, thể phách siêu phàm"}}},"Thiên Thanh Ngưu Mãng":{"Bổn nguyên":"Thiên Thanh Ngưu Mãng Hoàng","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Trì Hoãn Lĩnh Vực khóa chặt thần hồn, oanh kích Thiên Thanh Tịch Diệt Lôi Đình cùng linh lực Thủy Lôi bàng bạc hộ thể.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Dẫn Cửu Thiên Lôi Đình tôi thể và tích dưỡng linh khí Thủy Mộc sâm lâm, từng tầng lột vảy hóa sừng."},"Võ Hồn tương tự":["Bích Lân Xà","Mạn Đà La Xà"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Thiên Thanh Ngưu Mãng Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương huyết chính thống nhất mạch Đại Minh — Đế Hoàng Sâm Lâm Tinh Đấu, tu đến cực cảnh vượt qua Hung Thú bước vào Thần cấp"},"Thiên Thanh Mãng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân Mạch cự mãng thượng vị thừa tập huyết thống Thủy Lôi Thiên Thanh thuần túy"},"Thanh Mãng Duệ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống bàng chi loài mãng xà nhiễm một tia khí tức Lôi Trạch Thiên Thanh"}}},"Băng Bích Đế Hoàng Hạt":{"Bổn nguyên":"Băng Bích Đế Hoàng Hạt","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Hàn khí vĩnh đông Cực Hạn Chi Băng, Băng Đế Chi Ngao trọng kích phá giáp cùng phòng ngự hàn tinh Băng Hoàng Hộ Thể.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thôn thổ Vạn Tái Huyền Băng Tủy tại hạch tâm cực hàn, gạt bỏ tạp khí theo từng tầng để ngưng tụ giáp tinh thể kim cương xanh biếc."},"Võ Hồn tương tự":["Băng Hạt","Tử Tinh Ma Hạt","Đại Địa Ma Hạt"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Băng Bích Đế Hoàng Hạt Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể Đế Hoàng Băng Nguyên Cực Bắc bốn mươi vạn năm, trời sinh chấp chưởng Cực Hạn Chi Băng"},"Băng Bích Hạt Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ Băng Bích Hạt cao giai thuần huyết tại khu vực hạch tâm Cực Bắc, hàn độc lẫm liệt, giáp xác cứng hơn tinh kim"},"Hàn Hạt Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống bàng chi pha tạp các loài bò cạp hệ Băng tại ngoại vi Cực Bắc"}}},"Băng Thiên Tuyết Nữ":{"Bổn nguyên":"Băng Thiên Tuyết Nữ","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Tự nhiên khống chế quyền bính Băng Tuyết thiên địa, linh khu vô tì vết Phong Tuyết cùng tăng phúc giáng tuyết cực hàn phạm vi lớn.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Cảm ngộ chân ý Phong Tuyết vạn năm Cực Bắc, lắng đọng bổn nguyên Băng Tuyết theo từng tầng và ngưng luyện hàn mang Đế Kiếm."},"Võ Hồn tương tự":[],"Có thể dung hợp":[["Tuyết Nữ Huyết Mạch","Phỉ Thúy Thiên Nga Huyết Mạch"]],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Băng Thiên Tuyết Nữ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể Tuyết Đế — Chúa tể Cực Bắc bảy mươi vạn năm, bổn nguyên Tinh Linh Thiên Địa Băng Tuyết Cực Hạn"},"Tuyết Nữ Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân Mạch hậu duệ chính thống thừa tập huyết thống linh thể Băng Tuyết thuần túy của Băng Thiên Tuyết Nữ"},"Cực Bắc Băng Linh Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi hệ hỗn huyết lưu truyền qua nhiều thế hệ bị pha loãng của Băng Tộc cực hàn hoặc linh thể Băng Tuyết"}}},"Băng Tàm Nhất Mạch":{"Bổn nguyên":"Thiên Mộng Băng Tàm","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Tăng gấp bội giới hạn tinh thần lực, toàn năng Tinh Thần Tham Trắc, Mô Phỏng, Can Nhiễu, cùng khả năng ẩn nấp liễm tức cực mạnh.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thắp sáng từng đạo kim văn Băng Tàm theo sự mở rộng của Tinh Thần Chi Hải; mỗi khi mở một văn sẽ nâng vọt giới hạn linh thức."},"Võ Hồn tương tự":["Xuân Tàm"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Kim Văn Băng Tàm Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Vương huyết bổn nguyên tinh thần trăm vạn năm của Thiên Mộng Băng Tàm khi lột xác đủ mười đạo kim văn"},"Băng Tàm Huyết Mạch":{"Nguồn vị":"Dư Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống Băng Tàm bình thường tại Cực Bắc, trời sinh nằm ở đáy chuỗi thức ăn nên giỏi liễm tức tránh họa"}}},"Nhu Cốt Thỏ":{"Bổn nguyên":"Nhu Cốt Mị Thỏ","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Mềm dẻo vô cốt tá lực, thuấn di không gian cự ly ngắn cùng Vô Địch Kim Thân hộ thể tức thời tuyệt đối.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Tôi luyện độ dẻo dai gân cốt toàn thân và lực thuấn phát khí huyết; đạt tầng tối đa Kim Thân viên dung vô khuyết."},"Võ Hồn tương tự":["Nhu Cốt Thỏ","Bạch Thỏ"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Nhu Cốt Mị Thỏ Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Huyết thống chính thống hoàng tộc hóa hình mười vạn năm, có tố chất Thuấn Di, Vô Địch Kim Thân và Hư Vô miễn dịch"},"Nhu Cốt Thỏ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống tộc Nhu Cốt Thỏ trưởng thành từ ngàn năm đến vạn năm, sức bật kinh người, thân pháp khinh linh"},"Phàm Thỏ Dư Mạch":{"Nguồn vị":"Dư Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Hậu duệ loài hồn thú thỏ bình thường có huyết thống mỏng manh"}}},"Lam Ngân Hoàng":{"Bổn nguyên":"Lam Ngân Hoàng","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Thôn thổ sinh mệnh sâm la vạn tượng của Lam Ngân Lĩnh Vực, truyền tin vạn linh thảo mộc cùng tái sinh phục hồi đứt chi.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Hoàn thành Nhị Thứ Thức Tỉnh khi được vạn gốc Lam Ngân triều bái hoặc tưới tẩm bổn nguyên sinh mệnh, diễn hóa Hoàng Đằng vân vàng theo từng tầng."},"Võ Hồn tương tự":["Lam Ngân Thảo"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú","Thần kỳ"],"Thành viên":{"Hoàng Kim Cổ Thụ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương Mạch Mẫu Thụ Tự Nhiên hình thành khi Lam Ngân Hoàng dung hợp hạch tâm sinh mệnh vị diện Đấu La tấn thăng"},"Lam Ngân Hoàng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3","Thần Giới"],"Thức tỉnh":null,"Giải thích":"Huyết thống chính thống Đế Hoàng hệ Thực Vật, gân lá ánh vàng lưu chuyển, thống ngự Lam Ngân Thảo thiên hạ"},"Ám Hắc Lam Ngân Thảo Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Mạch biến dị hắc ám khi huyết thống Lam Ngân Hoàng dị biến sa vào thuộc tính thôn phệ, cướp đoạt sinh cơ thảo mộc"},"Lam Ngân Vương Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống Vương Tộc Lam Ngân tu vi trên tám vạn năm phò tá Đế Hoàng thống ngự một phương sâm lâm"},"Lam Ngân Linh Mạch":{"Nguồn vị":"Dư Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống tiềm ẩn cất giấu một tia sinh cơ hoàng tộc mỏng manh nhưng chưa Nhị Thứ Thức Tỉnh"}}},"Thâm Hải Ma Kình":{"Bổn nguyên":"Thâm Hải Ma Kình Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Khống chế Lôi Đình Trọng Thủy biển sâu, kình thôn vạn vật luyện hóa thể phách cùng khí huyết hạo hãn chuẩn Thần cấp.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Chịu đựng thủy áp và lôi kiếp tại hải uyên vạn trượng để tôi luyện Kình Châu nội đan; đạt tầng tối đa khí huyết hóa tím vàng."},"Võ Hồn tương tự":["Lam Kình","Cự Kình"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Thâm Hải Ma Kình Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 1","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương Mạch tối cao của bá chủ đại dương do Thâm Hải Ma Kình Vương, Ma Hoàng cùng hậu duệ Thánh Linh trực hệ Lam Phật Tử sở hữu"},"Thâm Hải Ma Kình Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ Thâm Hải Ma Kình vạn năm thuần huyết, thể phách tựa núi, Thủy Lôi cuồng bạo"},"Ma Kình Duệ Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Bàng chi các loài hồn thú cá voi đại dương có pha lẫn huyết thống Thâm Hải Ma Kình"}}},"Ma Hồn Đại Bạch Sa":{"Bổn nguyên":"Ma Hồn Đại Bạch Sa Chi Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Đột kích cực tốc trong biển, Ma Sa Chi Nha xé rách phá phòng cùng thủy trận phong tỏa cấm thuấn di.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Ngưng luyện Lĩnh Vực Ma Sa và chiến khu trong suốt theo từng tầng qua những trận chém giết dưới biển sâu và tẩy lễ linh quang Hải Thần."},"Võ Hồn tương tự":["Cuồng Sa","Bạch Sa","Chùy Đầu Sa"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Ma Hồn Đại Bạch Sa Vương Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1"],"Thức tỉnh":null,"Giải thích":"Huyết thống hoàng tộc Ma Sa hộ đảo mười vạn năm, cực tốc trong biển và uy năng khống thủy trác tuyệt"},"Ma Hồn Đại Bạch Sa Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống quần tộc Ma Hồn Đại Bạch Sa bình thường, hung mãnh cường tráng, giỏi quần chiến"}}},"Tà Ma Hổ Kình":{"Bổn nguyên":"Tà Ma Hổ Kình Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Xung kích cự lực Tà Ma Phá Lãng, ăn mòn năng lượng Ám Thủy cùng chiến ý hung sát thị huyết.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Cường hóa chi khu hung sát Hổ Kình theo từng tầng trong quá trình huyết chiến thôn phệ khí huyết cường địch dưới biển sâu."},"Võ Hồn tương tự":["Hổ Kình"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Tà Ma Hổ Kình Vương Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống hoàng tộc hung bá biển sâu trên mười vạn năm, thể phách hung hoành áp đảo hải thú đồng giai"},"Tà Ma Hổ Kình Huyết Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống quần tộc Tà Ma Hổ Kình vạn năm, hung lệ thị sát, xung kích bá đạo"}}},"Phỉ Thúy Thiên Nga":{"Bổn nguyên":"Phỉ Thúy Thiên Nga","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Quán chú sinh mệnh lực bàng bạc khởi tử hoàn sinh, xua tan kịch độc ăn mòn và xoa dịu sự héo tàn sinh cơ.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Tắm mình trong linh khí Sinh Mệnh Cổ Thụ và hành động cứu sống người bệnh, thăng hoa bổn nguyên sinh mệnh Phỉ Thúy theo từng tầng."},"Võ Hồn tương tự":["Bạch Thiên Nga","Hắc Thiên Nga"],"Có thể dung hợp":[["Tuyết Nữ Huyết Mạch","Phỉ Thúy Thiên Nga Huyết Mạch"]],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Phỉ Thúy Thiên Nga Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương Mạch trị liệu thuần túy của Hung Thú năm mươi vạn năm Bích Cơ và người thừa kế bổn nguyên của nàng"},"Linh Nga Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống bàng chi hỗn huyết của Phỉ Thúy Thiên Nga mang theo linh quang Phỉ Thúy trị liệu"}}},"Ám Kim Khủng Trảo Hùng":{"Bổn nguyên":"Ám Kim Khủng Trảo Hùng Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Ám Kim Khủng Trảo vô kiên bất tồi xé rách không gian, bộ lông ám kim hộ thể cuồng bạo cùng hung uy chém giết vượt cấp.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Dùng tinh kim khoáng tủy và máu lửa thực chiến tôi luyện song trảo, kéo dài trảo mang Ám Kim xé trời theo từng tầng."},"Võ Hồn tương tự":["Đại Lực Kim Cang Hùng","Đại Địa Bạo Hùng","Băng Hùng"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Ám Kim Khủng Trảo Hùng Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể Hung Thú bốn mươi bảy vạn năm Hùng Quân, mũi vuốt sắc bén có thể làm bị thương thân rồng Cự Long"},"Ám Kim Khủng Trảo Hùng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ Ám Kim Khủng Trảo Hùng thuần huyết, công thủ toàn diện, cùng tu vi khó gặp đối thủ"},"Khủng Trảo Hùng Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ bàng chi loài gấu cường công có pha lẫn một tia huyết thống Ám Kim"}}},"Yêu Nhãn Ma Thụ":{"Bổn nguyên":"Vạn Yêu Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Yêu Nhãn chấn nhiếp trì trệ tinh thần, vạn cành quấn chặt hút máu phệ hồn cùng đoạn chi trọng sinh hệ Mộc.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thôn nạp tinh túy Tiên Thảo thượng phẩm và Mộc Linh địa mạch, mở ra Yêu Đồng trên thân cây cùng bổn nguyên hung thực theo từng tầng."},"Võ Hồn tương tự":[],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Vạn Yêu Vương Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể bá chủ Hung Thú hệ Thực Vật năm mươi ba vạn năm Vạn Yêu Vương, song tuyệt Tinh Thần và Mộc Độc"},"Yêu Nhãn Ma Thụ Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Huyết thống tộc duệ Yêu Nhãn Ma Thụ vạn năm thuần chính, cành thân kiên nhẫn, yêu đồng mê hoặc thần trí"},"Khỉ La Úc Kim Hương Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 1","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân Mạch Hoa Hoàng ung dung sau khi Tiên Phẩm Chi Vương độ kiếp tấn thăng thành Hung Thú hai mươi vạn năm"},"Lôi Minh Diêm Ngục Đằng Huyết Mạch":{"Nguồn vị":"Chân Mạch","Phần":["Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chân Mạch Lôi Đằng Hung Thú hệ Thực Vật cuồng bạo trưởng thành nhờ hút lấy Cửu Thiên Lôi Kiếp"}}},"Ám Ma Tà Thần Hổ":{"Bổn nguyên":"Ám Ma Tà Thần Hổ","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Giao dung đa hệ chí tà Hắc Ám, Phong, Lôi, Không Gian, Thời Gian; thôn phệ nội đan hồn thú để tiến giai cùng Sinh Tử Trường Phản Lão Hoàn Đồng.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Thôn phệ bổn nguyên khí huyết cường địch để tôi luyện Tà Thần Châu, mở khóa sức mạnh Phong Lôi Tà Ám và Thời Không theo từng tầng."},"Võ Hồn tương tự":["Bạch Hổ","Quỷ Hổ","Phi Thiên Thần Hổ"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Ám Ma Tà Thần Hổ Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 1"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể Ám Ma Tà Thần Hổ biến dị nhờ thừa kế di trạch Tà Thần, sở hữu Tà Trận Phản Lão Hoàn Đồng"},"Tà Thần Hổ Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 1","Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Chi hệ biến dị loài hổ nhiễm một tia khí tức Tà Lôi hắc ám"}}},"Tam Đầu Xích Ma Ngao":{"Bổn nguyên":"Xích Vương","Hạng mục":"Hồn thú tộc duệ","Thiên phú":"Ba đầu hiệp đồng khóa chặt không góc chết, Địa Ngục Ma Hỏa thiêu đốt thần hồn cùng khí phách hộ chủ hung hãn.","Thức tỉnh":{"Cách viết":"Tầng","Số tầng":9,"Nhịp độ":"Hấp nạp dung nham địa tâm và hỏa độc thuần dương để tôi luyện Yêu Hạch ba đầu, thuần hóa Địa Ngục Ma Diễm theo từng tầng."},"Võ Hồn tương tự":["Hỏa Vân Khuyển"],"Có thể dung hợp":[],"Áp dụng":["Nhân loại","Hồn thú"],"Thành viên":{"Tam Đầu Xích Ma Ngao Huyết Mạch":{"Nguồn vị":"Vương Mạch","Phần":["Đấu 2"],"Thức tỉnh":null,"Giải thích":"Vương huyết bản thể Hung Thú ba mươi vạn năm Xích Vương, Địa Ngục Ma Hỏa bá liệt vô song"},"Xích Ma Ngao Chi Mạch":{"Nguồn vị":"Chi Mạch","Phần":["Đấu 2","Đấu 3"],"Thức tỉnh":null,"Giải thích":"Tộc duệ bàng chi loài chó ngao hệ Hỏa có pha lẫn huyết thống Địa Ngục Ma Khuyển"}}}},"Huyết mạch nguyên tác":{"Đường Tam":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Lam Ngân Linh Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Dư Mạch","Nồng độ":25,"Tầng thức tỉnh":0,"Từ":"Ngày 14 tháng 04 năm 2637 Đấu La lịch"},{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":6,"Từ":"Ngày 17 tháng 08 năm 2647 Đấu La lịch"}]},{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":98,"Tầng thức tỉnh":9,"Từ":"Năm 22445 Đấu La lịch"}]}],"Tiểu Vũ":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Nhu Cốt Mị Thỏ Huyết Mạch","Huyết hệ":"Nhu Cốt Thỏ","Nguồn vị":"Chân Mạch","Nồng độ":92,"Tầng thức tỉnh":6,"Từ":"Năm 2635 Đấu La lịch"},{"Tên gọi":"Nhu Cốt Mị Thỏ Huyết Mạch","Huyết hệ":"Nhu Cốt Thỏ","Nguồn vị":"Chân Mạch","Nồng độ":96,"Tầng thức tỉnh":9,"Từ":"Ngày 10 tháng 04 năm 2655 Đấu La lịch"}]},{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Nhu Cốt Mị Thỏ Huyết Mạch","Huyết hệ":"Nhu Cốt Thỏ","Nguồn vị":"Chân Mạch","Nồng độ":98,"Tầng thức tỉnh":9,"Từ":"Năm 22445 Đấu La lịch"}]}],"A Ngân":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":95,"Tầng thức tỉnh":8,"Từ":"Năm 2617 Đấu La lịch"},{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":35,"Tầng thức tỉnh":8,"Từ":"Ngày 17 tháng 01 năm 2631 Đấu La lịch"},{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":96,"Tầng thức tỉnh":9,"Từ":"Ngày 29 tháng 04 năm 2655 Đấu La lịch"}]}],"Thiên Đạo Lưu":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Lục Dực Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":94,"Tầng thức tỉnh":8,"Từ":"Năm 2601 Đấu La lịch"}]}],"Thiên Tầm Tật":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Lục Dực Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":86,"Tầng thức tỉnh":7,"Từ":"Năm 2615 Đấu La lịch"}]}],"Thiên Nhận Tuyết":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Lục Dực Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":95,"Tầng thức tỉnh":7,"Từ":"Năm 2619 Đấu La lịch"},{"Tên gọi":"Lục Dực Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":99,"Tầng thức tỉnh":9,"Từ":"Ngày 28 tháng 05 năm 2655 Đấu La lịch"},{"Tên gọi":"Lục Dực Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":55,"Tầng thức tỉnh":9,"Từ":"Ngày 20 tháng 06 năm 2655 Đấu La lịch"}]}],"Mã Hồng Tuấn":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Tà Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":62,"Tầng thức tỉnh":2,"Từ":"Ngày 01 tháng 08 năm 2643 Đấu La lịch"},{"Tên gọi":"Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Chân Mạch","Nồng độ":82,"Tầng thức tỉnh":5,"Từ":"Ngày 15 tháng 09 năm 2644 Đấu La lịch"},{"Tên gọi":"Thập Thủ Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Ngày 22 tháng 10 năm 2652 Đấu La lịch"}]},{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Thập Thủ Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":95,"Tầng thức tỉnh":9,"Từ":"Năm 22445 Đấu La lịch"}]}],"Đại Minh":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Thiên Thanh Ngưu Mãng Huyết Mạch","Huyết hệ":"Thiên Thanh Ngưu Mãng","Nguồn vị":"Vương Mạch","Nồng độ":95,"Tầng thức tỉnh":8,"Từ":"Năm 97350 trước Đấu La lịch"}]},{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thiên Thanh Ngưu Mãng Huyết Mạch","Huyết hệ":"Thiên Thanh Ngưu Mãng","Nguồn vị":"Vương Mạch","Nồng độ":96,"Tầng thức tỉnh":9,"Từ":"Năm 22631 Đấu La lịch"}]}],"Nhị Minh":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Thái Thản Cự Viên Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":94,"Tầng thức tỉnh":8,"Từ":"Năm 97350 trước Đấu La lịch"}]},{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Cự Ma Thái Thản Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Vương Mạch","Nồng độ":95,"Tầng thức tỉnh":9,"Từ":"Năm 22631 Đấu La lịch"}]}],"Thâm Hải Ma Kình Vương":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Thâm Hải Ma Kình Vương Huyết Mạch","Huyết hệ":"Thâm Hải Ma Kình","Nguồn vị":"Vương Mạch","Nồng độ":97,"Tầng thức tỉnh":9,"Từ":"Năm 997346 trước Đấu La lịch"}]}],"Tiểu Bạch":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Ma Hồn Đại Bạch Sa Vương Huyết Mạch","Huyết hệ":"Ma Hồn Đại Bạch Sa","Nguồn vị":"Chân Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Ngày 01 tháng 07 năm 2652 Đấu La lịch"}]}],"Ám Ma Tà Thần Hổ":[{"Phần":"Đấu 1","Huyết mạch":[{"Tên gọi":"Ám Ma Tà Thần Hổ Huyết Mạch","Huyết hệ":"Ám Ma Tà Thần Hổ","Nguồn vị":"Vương Mạch","Nồng độ":90,"Tầng thức tỉnh":7,"Từ":"Ngày 31 tháng 05 năm 2654 Đấu La lịch"}]}],"Vương Đông Nhi":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Hải Thần Huyết Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":72,"Tầng thức tỉnh":3,"Từ":"Ngày 20 tháng 08 năm 12631 Đấu La lịch"},{"Tên gọi":"Hải Thần Huyết Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Ngày 05 tháng 02 năm 12638 Đấu La lịch"}]}],"Vương Thu Nhi":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Đế Hoàng Thụy Thú Huyết Mạch","Huyết hệ":"Thụy Thú Nhất Mạch","Nguồn vị":"Đích Nguyên","Nồng độ":95,"Tầng thức tỉnh":8,"Từ":"Năm 2633 Đấu La lịch"},{"Tên gọi":"Hoàng Kim Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":7,"Từ":"Ngày 01 tháng 04 năm 12636 Đấu La lịch"}]}],"Bối Bối":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Quang Minh Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":26,"Tầng thức tỉnh":2,"Từ":"Ngày 15 tháng 08 năm 12631 Đấu La lịch"},{"Tên gọi":"Quang Minh Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":88,"Tầng thức tỉnh":7,"Từ":"Ngày 18 tháng 03 năm 12638 Đấu La lịch"}]}],"Mục Ân":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Quang Minh Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":94,"Tầng thức tỉnh":9,"Từ":"Ngày 19 tháng 07 năm 12504 Đấu La lịch"}]}],"Long Tiêu Dao":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Hắc Ám Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":94,"Tầng thức tỉnh":9,"Từ":"Năm 12390 Đấu La lịch"}]}],"Từ Tam Thạch":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Huyền Minh Quy Huyết Mạch","Huyết hệ":"Huyền Vũ Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":68,"Tầng thức tỉnh":3,"Từ":"Ngày 20 tháng 08 năm 12631 Đấu La lịch"},{"Tên gọi":"Huyền Vũ Huyết Mạch","Huyết hệ":"Huyền Vũ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":85,"Tầng thức tỉnh":7,"Từ":"Ngày 24 tháng 07 năm 12637 Đấu La lịch"},{"Tên gọi":"Huyền Vũ Huyết Mạch","Huyết hệ":"Huyền Vũ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":94,"Tầng thức tỉnh":9,"Từ":"Ngày 18 tháng 03 năm 12638 Đấu La lịch"}]}],"Đường Nhã":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Lam Ngân Linh Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Dư Mạch","Nồng độ":30,"Tầng thức tỉnh":1,"Từ":"Ngày 15 tháng 08 năm 12631 Đấu La lịch"},{"Tên gọi":"Ám Hắc Lam Ngân Thảo Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":78,"Tầng thức tỉnh":6,"Từ":"Ngày 01 tháng 12 năm 12632 Đấu La lịch"},{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":86,"Tầng thức tỉnh":7,"Từ":"Ngày 06 tháng 07 năm 12640 Đấu La lịch"}]}],"Mã Tiểu Đào":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Tà Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":75,"Tầng thức tỉnh":4,"Từ":"Ngày 22 tháng 08 năm 12631 Đấu La lịch"},{"Tên gọi":"Hỏa Phượng Hoàng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Ngày 22 tháng 06 năm 12640 Đấu La lịch"}]}],"Huyền Lão":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Thao Thiết Thần Ngưu Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Vương Mạch","Nồng độ":80,"Tầng thức tỉnh":7,"Từ":"Năm 12537 Đấu La lịch"},{"Tên gọi":"Thao Thiết Thần Ngưu Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Vương Mạch","Nồng độ":94,"Tầng thức tỉnh":9,"Từ":"Ngày 02 tháng 11 năm 12637 Đấu La lịch"}]}],"Diệp Cốt Y":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Thần Thánh Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":80,"Tầng thức tỉnh":7,"Từ":"Năm 12637 Đấu La lịch"}]}],"Nam Thủy Thủy":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Địa Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Dư Mạch","Nồng độ":74,"Tầng thức tỉnh":6,"Từ":"Năm 12612 Đấu La lịch"}]}],"Đế Thiên":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Kim Nhãn Hắc Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":96,"Tầng thức tỉnh":8,"Từ":"Năm 12633 Đấu La lịch"}]},{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Kim Nhãn Hắc Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":97,"Tầng thức tỉnh":9,"Từ":"Năm 22645 Đấu La lịch"}]}],"Tuyết Đế":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Băng Thiên Tuyết Nữ Huyết Mạch","Huyết hệ":"Băng Thiên Tuyết Nữ","Nguồn vị":"Vương Mạch","Nồng độ":96,"Tầng thức tỉnh":9,"Từ":"Năm 687363 trước Đấu La lịch"}]},{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Băng Thiên Tuyết Nữ Huyết Mạch","Huyết hệ":"Băng Thiên Tuyết Nữ","Nguồn vị":"Vương Mạch","Nồng độ":96,"Tầng thức tỉnh":9,"Từ":"Năm 12645 Đấu La lịch"}]}],"Băng Đế":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Băng Bích Đế Hoàng Hạt Huyết Mạch","Huyết hệ":"Băng Bích Đế Hoàng Hạt","Nguồn vị":"Vương Mạch","Nồng độ":94,"Tầng thức tỉnh":9,"Từ":"Năm 387369 trước Đấu La lịch"}]},{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Băng Bích Đế Hoàng Hạt Huyết Mạch","Huyết hệ":"Băng Bích Đế Hoàng Hạt","Nguồn vị":"Vương Mạch","Nồng độ":95,"Tầng thức tỉnh":9,"Từ":"Năm 12645 Đấu La lịch"}]}],"Thiên Mộng Băng Tàm":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Kim Văn Băng Tàm Huyết Mạch","Huyết hệ":"Băng Tàm Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":9,"Từ":"Năm 987370 trước Đấu La lịch"}]}],"Bích Cơ":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Phỉ Thúy Thiên Nga Huyết Mạch","Huyết hệ":"Phỉ Thúy Thiên Nga","Nguồn vị":"Vương Mạch","Nồng độ":93,"Tầng thức tỉnh":8,"Từ":"Năm 567364 trước Đấu La lịch"}]}],"Hùng Quân":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Ám Kim Khủng Trảo Hùng Vương Huyết Mạch","Huyết hệ":"Ám Kim Khủng Trảo Hùng","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Năm 457363 trước Đấu La lịch"}]},{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Ám Kim Khủng Trảo Hùng Vương Huyết Mạch","Huyết hệ":"Ám Kim Khủng Trảo Hùng","Nguồn vị":"Vương Mạch","Nồng độ":93,"Tầng thức tỉnh":9,"Từ":"Năm 22646 Đấu La lịch"}]}],"Vạn Yêu Vương":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Vạn Yêu Vương Huyết Mạch","Huyết hệ":"Yêu Nhãn Ma Thụ","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Năm 517363 trước Đấu La lịch"}]}],"Xích Vương":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Tam Đầu Xích Ma Ngao Huyết Mạch","Huyết hệ":"Tam Đầu Xích Ma Ngao","Nguồn vị":"Vương Mạch","Nồng độ":89,"Tầng thức tỉnh":8,"Từ":"Năm 287363 trước Đấu La lịch"}]}],"Ngưu Thiên":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Thiên Thanh Ngưu Mãng Huyết Mạch","Huyết hệ":"Thiên Thanh Ngưu Mãng","Nguồn vị":"Vương Mạch","Nồng độ":93,"Tầng thức tỉnh":9,"Từ":"Ngày 16 tháng 12 năm 12636 Đấu La lịch"}]}],"Thái Thản":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Cự Ma Thái Thản Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":9,"Từ":"Ngày 16 tháng 12 năm 12636 Đấu La lịch"}]}],"Hoàng Kim Đại Mạo":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Hoàng Kim Huyền Vũ Huyết Mạch","Huyết hệ":"Huyền Vũ Nhất Mạch","Nguồn vị":"Chân Mạch","Nồng độ":88,"Tầng thức tỉnh":8,"Từ":"Năm 87370 trước Đấu La lịch"}]}],"A Thái":[{"Phần":"Đấu 2","Huyết mạch":[{"Tên gọi":"Thái Thản Tuyết Ma Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Năm 197369 trước Đấu La lịch"}]}],"Đường Vũ Đồng":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Hải Thần Huyết Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Năm 22445 Đấu La lịch"},{"Tên gọi":"Tu La Thần Huyết Mạch","Huyết hệ":"Tu La Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":86,"Tầng thức tỉnh":7,"Từ":"Ngày 17 tháng 07 năm 22625 Đấu La lịch"}]}],"Đường Vũ Lân":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Hải Thần Huyết Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":88,"Tầng thức tỉnh":1,"Từ":"Ngày 18 tháng 07 năm 22625 Đấu La lịch"},{"Tên gọi":"Sinh Mệnh Thân Hòa Huyết Mạch","Huyết hệ":"Sáng Thế Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":90,"Tầng thức tỉnh":3,"Từ":"Ngày 18 tháng 07 năm 22625 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":18,"Tầng thức tỉnh":0,"Từ":"Ngày 19 tháng 07 năm 22625 Đấu La lịch"}]},{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":18,"Tầng thức tỉnh":0,"Từ":"Ngày 19 tháng 07 năm 22625 Đấu La lịch"},{"Tên gọi":"Lam Ngân Linh Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Dư Mạch","Nồng độ":22,"Tầng thức tỉnh":0,"Từ":"Ngày 18 tháng 07 năm 22631 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":28,"Tầng thức tỉnh":1,"Từ":"Ngày 12 tháng 12 năm 22634 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":35,"Tầng thức tỉnh":2,"Từ":"Ngày 04 tháng 01 năm 22639 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":42,"Tầng thức tỉnh":4,"Từ":"Ngày 19 tháng 07 năm 22639 Đấu La lịch"},{"Tên gọi":"Lam Ngân Hoàng Huyết Mạch","Huyết hệ":"Lam Ngân Hoàng","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":7,"Từ":"Ngày 20 tháng 10 năm 22640 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":68,"Tầng thức tỉnh":10,"Từ":"Ngày 11 tháng 03 năm 22646 Đấu La lịch"},{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":88,"Tầng thức tỉnh":16,"Từ":"Ngày 02 tháng 08 năm 22648 Đấu La lịch"},{"Tên gọi":"Hải Thần Huyết Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Ngày 02 tháng 08 năm 22648 Đấu La lịch"}]}],"Hủy Diệt Chi Thần":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Hủy Diệt Chi Thần Huyết Mạch","Huyết hệ":"Sáng Thế Nhất Mạch","Nguồn vị":"Đích Nguyên","Nồng độ":100,"Tầng thức tỉnh":9,"Từ":"Năm 22445 Đấu La lịch"},{"Tên gọi":"Sáng Thế Thần Huyết Mạch","Huyết hệ":"Sáng Thế Nhất Mạch","Nguồn vị":"Thủy Nguyên","Nồng độ":100,"Tầng thức tỉnh":9,"Từ":"Ngày 19 tháng 07 năm 22625 Đấu La lịch"}]}],"Sinh Mệnh Nữ Thần":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Sinh Mệnh Nữ Thần Huyết Mạch","Huyết hệ":"Sáng Thế Nhất Mạch","Nguồn vị":"Đích Nguyên","Nồng độ":100,"Tầng thức tỉnh":9,"Từ":"Năm 22445 Đấu La lịch"},{"Tên gọi":"Sáng Thế Thần Huyết Mạch","Huyết hệ":"Sáng Thế Nhất Mạch","Nguồn vị":"Thủy Nguyên","Nồng độ":100,"Tầng thức tỉnh":9,"Từ":"Ngày 19 tháng 07 năm 22625 Đấu La lịch"}]}],"Kim Long Vương":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Kim Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":100,"Tầng thức tỉnh":18,"Từ":"Năm 5000 trước Đấu La lịch"}]}],"Ngân Long Vương":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Ngân Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":96,"Tầng thức tỉnh":8,"Từ":"Năm 5000 trước Đấu La lịch"}]}],"Lôi Long":[{"Phần":"Thần Giới","Huyết mạch":[{"Tên gọi":"Lôi Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Năm 4500 trước Đấu La lịch"}]}],"Cổ Nguyệt Na":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Ngân Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":75,"Tầng thức tỉnh":4,"Từ":"Ngày 18 tháng 07 năm 22631 Đấu La lịch"},{"Tên gọi":"Ngân Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":92,"Tầng thức tỉnh":7,"Từ":"Ngày 11 tháng 09 năm 22644 Đấu La lịch"},{"Tên gọi":"Ngân Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Đích Nguyên","Nồng độ":98,"Tầng thức tỉnh":9,"Từ":"Ngày 25 tháng 02 năm 22647 Đấu La lịch"}]}],"Nguyên Ân Dạ Huy":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thái Thản Duệ Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chi Mạch","Nồng độ":78,"Tầng thức tỉnh":4,"Từ":"Năm 22631 Đấu La lịch"},{"Tên gọi":"Đọa Lạc Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":82,"Tầng thức tỉnh":5,"Từ":"Năm 22631 Đấu La lịch"},{"Tên gọi":"Thái Thản Cự Viên Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Ngày 01 tháng 09 năm 22647 Đấu La lịch"}]}],"Nguyên Ân Chấn Thiên":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thái Thản Cự Viên Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":86,"Tầng thức tỉnh":7,"Từ":"Năm 22577 Đấu La lịch"},{"Tên gọi":"Cự Ma Thái Thản Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Vương Mạch","Nồng độ":90,"Tầng thức tỉnh":9,"Từ":"Ngày 01 tháng 09 năm 22647 Đấu La lịch"}]}],"Nguyên Ân Thiên Đãng":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thái Thản Cự Viên Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":82,"Tầng thức tỉnh":6,"Từ":"Năm 22599 Đấu La lịch"},{"Tên gọi":"Thái Thản Cự Viên Huyết Mạch","Huyết hệ":"Thái Thản Cự Viên","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Ngày 01 tháng 09 năm 22647 Đấu La lịch"}]}],"Nhạc Chính Vũ":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thần Thánh Thiên Sứ Huyết Mạch","Huyết hệ":"Thiên Sứ Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":82,"Tầng thức tỉnh":7,"Từ":"Năm 22639 Đấu La lịch"}]}],"Lam Phật Tử":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thâm Hải Ma Kình Vương Huyết Mạch","Huyết hệ":"Thâm Hải Ma Kình","Nguồn vị":"Vương Mạch","Nồng độ":90,"Tầng thức tỉnh":7,"Từ":"Ngày 18 tháng 07 năm 22647 Đấu La lịch"},{"Tên gọi":"Thâm Hải Ma Kình Vương Huyết Mạch","Huyết hệ":"Thâm Hải Ma Kình","Nguồn vị":"Vương Mạch","Nồng độ":98,"Tầng thức tỉnh":9,"Từ":"Ngày 15 tháng 05 năm 22648 Đấu La lịch"}]}],"Ma Hoàng":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thâm Hải Ma Kình Vương Huyết Mạch","Huyết hệ":"Thâm Hải Ma Kình","Nguồn vị":"Vương Mạch","Nồng độ":94,"Tầng thức tỉnh":8,"Từ":"Ngày 20 tháng 06 năm 2655 Đấu La lịch"},{"Tên gọi":"Thâm Hải Ma Kình Vương Huyết Mạch","Huyết hệ":"Thâm Hải Ma Kình","Nguồn vị":"Vương Mạch","Nồng độ":99,"Tầng thức tỉnh":9,"Từ":"Ngày 15 tháng 05 năm 22648 Đấu La lịch"}]}],"Long Dược":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Sơn Long Vương Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Vương Mạch","Nồng độ":88,"Tầng thức tỉnh":7,"Từ":"Năm 22631 Đấu La lịch"}]}],"Long Dạ Nguyệt":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Quang Minh Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Năm 22537 Đấu La lịch"},{"Tên gọi":"Hắc Ám Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":90,"Tầng thức tỉnh":8,"Từ":"Năm 22537 Đấu La lịch"}]}],"Ân Từ":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Quang Minh Thánh Long Huyết Mạch","Huyết hệ":"Long Tộc","Nguồn vị":"Chân Mạch","Nồng độ":89,"Tầng thức tỉnh":8,"Từ":"Năm 22570 Đấu La lịch"}]}],"Lãnh Dao Thù":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thiên Phượng Huyết Mạch","Huyết hệ":"Phượng Hoàng Nhất Mạch","Nguồn vị":"Chân Mạch","Nồng độ":88,"Tầng thức tỉnh":8,"Từ":"Năm 22639 Đấu La lịch"}]}],"Trần Tân Kiệt":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Hải Thần Chi Mạch","Huyết hệ":"Hải Thần Nhất Mạch","Nguồn vị":"Chi Mạch","Nồng độ":84,"Tầng thức tỉnh":8,"Từ":"Năm 22639 Đấu La lịch"}]}],"Thâm Uyên Thánh Quân":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thâm Uyên Thánh Quân Huyết Mạch","Huyết hệ":"Thâm Hồng Nhất Mạch","Nguồn vị":"Đích Nguyên","Nồng độ":98,"Tầng thức tỉnh":9,"Từ":"Năm 6346 Đấu La lịch"}]}],"Hắc Đế":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Thâm Uyên Đế Quân Huyết Mạch","Huyết hệ":"Thâm Hồng Nhất Mạch","Nguồn vị":"Vương Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Năm 22646 Đấu La lịch"}]}],"Khỉ La Úc Kim Hương":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Khỉ La Úc Kim Hương Huyết Mạch","Huyết hệ":"Yêu Nhãn Ma Thụ","Nguồn vị":"Chân Mạch","Nồng độ":92,"Tầng thức tỉnh":8,"Từ":"Năm 22547 Đấu La lịch"}]}],"Lôi Minh Diêm Ngục Đằng":[{"Phần":"Đấu 3","Huyết mạch":[{"Tên gọi":"Lôi Minh Diêm Ngục Đằng Huyết Mạch","Huyết hệ":"Yêu Nhãn Ma Thụ","Nguồn vị":"Chân Mạch","Nồng độ":88,"Tầng thức tỉnh":7,"Từ":"Năm 22617 Đấu La lịch"}]}]}};
+
+/* Tông môn & Huyết mạch · Quy tắc dùng chung (Hàm thuần túy, không chạm z, không chạm host) */
+const SECT_LIMIT = Object.freeze({
+  "Cơ sở vật chất": 24, "Sản nghiệp": 16, "Công trình": 6, "Môn nhân": 40, "Tổ phổ": 30, "Biên niên": 30,
+  "Tông môn lệnh": 10, "Chờ xử lý": 6, "Chờ xa": 2, "Giữ quyết toán": 4,
+  "Võ Hồn truyền thừa": 6, "Công pháp": 12, "Trấn tông chi bảo": 8, "Tổ huấn": 8,
+  "Vật tư": 30, "Huyết mạch": 3, "Đổi đời": 10, "Tháng quyết toán": 1200, "Nhắc nhở": 12,
+});
+const SECT_FORMS = Object.freeze(['Tông môn', 'Gia tộc', 'Môn phái', 'Học viện', 'Thú tộc']);
+const SECT_ORIGINS = Object.freeze(['Tay trắng lập nghiệp', 'Kế thừa gia tộc', 'Tông môn nguyên tác', 'Lập tông trong chính văn']);
+const SECT_PHASES = Object.freeze(['Sơ khai', 'Hưng khởi', 'Đỉnh thịnh', 'Thủ thành', 'Suy lạc', 'Trung hưng', 'Phúc diệt']);
+const PHASE_STEP = Object.freeze({
+  'Sơ khai': ['Hưng khởi'],
+  'Hưng khởi': ['Đỉnh thịnh', 'Suy lạc'],
+  'Đỉnh thịnh': ['Thủ thành', 'Suy lạc'],
+  'Thủ thành': ['Đỉnh thịnh', 'Suy lạc'],
+  'Suy lạc': ['Trung hưng', 'Thủ thành'],
+  'Trung hưng': ['Đỉnh thịnh', 'Thủ thành', 'Suy lạc'],
+  'Phúc diệt': ['Sơ khai'],
+});
+const FAC_KINDS = Object.freeze(['Tu luyện', 'Dược viên', 'Rèn đúc', 'Hồn đạo', 'Tàng kinh', 'Hộ tông', 'Thú viên', 'Cư sở', 'Huyết mạch', 'Tế tự', 'Khác']);
+const IND_KINDS = Object.freeze(['Dược điếm', 'Đan phường', 'Xưởng rèn', 'Đấu giá hành', 'Quặng mạch', 'Thương đội', 'Xưởng hồn đạo khí', 'Xưởng đấu khải', 'Xưởng cơ giáp', 'Điền trang', 'Tửu lâu', 'Hàng vận', 'Khác']);
+const ORDER_KINDS = Object.freeze(['Xây dựng', 'Nâng cấp', 'Tu sửa', 'Mở sản nghiệp', 'Phái đi', 'Thu đồ', 'Bế quan', 'Ngoại giao', 'Động dụng nội tình', 'Khác']);
+const TREASURE_KINDS = Object.freeze(['Thần khí', 'Hồn đạo khí', 'Đấu khải', 'Hồn cốt', 'Tiên thảo', 'Điển tịch', 'Khác']);
+const STANCES = Object.freeze(['Đồng minh', 'Hữu hảo', 'Trung lập', 'Địch thị', 'Tử địch']);
+const BLOOD_SOURCES = Object.freeze(['Thủy Nguyên', 'Đích Nguyên', 'Vương Mạch', 'Chân Mạch', 'Chi Mạch', 'Dư Mạch']);
+const BLOOD_TIERS = Object.freeze(['Thái Sơ', 'Chí Tôn', 'Đế Hoàng', 'Chân Linh', 'Linh Huyết', 'Phàm Huyết']);
+const BLOOD_ORIGINS = Object.freeze(['Tiên thiên', 'Phản tổ', 'Biến dị', 'Dung hợp', 'Thần tứ', 'Cơ duyên', 'Thiết lập khai cuộc']);
+const NEXT_PART_VN = Object.freeze({ 'Đấu 1': 'Đấu 2', 'Đấu 2': 'Thần Giới', 'Thần Giới': 'Đấu 3', 'Đấu 3': null });
+
+const HEIR_SOUL_PTS = Object.freeze({ 'Phế': 0, 'Phổ thông': 5, 'Ưu tú': 10, 'Đỉnh cấp': 20, 'Thần cấp': 60, 'Siêu Thần cấp': 120 });
+const BLOOD_TIER_PTS = Object.freeze({ 'Phàm Huyết': 5, 'Linh Huyết': 10, 'Chân Linh': 20, 'Đế Hoàng': 40, 'Chí Tôn': 60, 'Thái Sơ': 120 });
+const GOD_SOUL_EXCEPT = Object.freeze({
+  'Kim Long Vương Huyết Mạch': 'Thần cấp', 'Ngân Long Vương Huyết Mạch': 'Thần cấp', 'Long Thần Huyết Mạch': 'Siêu Thần cấp',
+  'Huyết Mạch Kim Long Vương': 'Thần cấp', 'Huyết Mạch Ngân Long Vương': 'Thần cấp', 'Huyết Mạch Long Thần': 'Siêu Thần cấp',
+  'Huyết mạch Kim Long Vương': 'Thần cấp', 'Huyết mạch Ngân Long Vương': 'Thần cấp', 'Huyết mạch Long Thần': 'Siêu Thần cấp',
+});
+const QUALITY_ORDER = Object.freeze(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp']);
+const REPAIR_RATE = 0.4;
+const HEIR_ACCRUE = Object.freeze({ 'Võ Hồn': 2, 'Công pháp': 1, 'Bảo': 1, 'Thần khí': 3 });
+const DIVINE_SEAT = /thần giới|dị giới|thượng giới|thần vực|thần quốc|thần điện|thần sơn|thần cung|神界|异界|上界|神域|神国|神殿|神山|神宫/iu;
+
+const SBC_NOTES = [];
+function sbcNote(s) { if (s && !SBC_NOTES.includes(s) && SBC_NOTES.length < 40) SBC_NOTES.push(s); }
+
+const sbcClone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
+const sbcFull = (s) => (typeof fullDateKey === 'function' ? fullDateKey(s) : dateKey(s));
+function takeN(rec, n) {
+  if (!isObj(rec)) return {};
+  const ks = Object.keys(rec);
+  if (ks.length <= n) return rec;
+  const out = {};
+  for (const k of ks.slice(0, n)) out[k] = rec[k];
+  return out;
+}
+
+// ───────── Tra cứu bảng dữ liệu SBC ─────────
+const sbcFac = (n) => (n && SBC['Cơ sở vật chất'] && SBC['Cơ sở vật chất'][n]) || null;
+const sbcInd = (n) => (n && SBC['Sản nghiệp'] && SBC['Sản nghiệp'][n]) || null;
+const sbcTpl = (n) => sbcFac(n) || sbcInd(n);
+function tplLevel(t, lv) {
+  if (!t || !Array.isArray(t['Cấp độ']) || !t['Cấp độ'].length) return null;
+  const n = clampN(Math.round(isNum(lv) ? lv : 1), 1, t['Cấp độ'].length);
+  return t['Cấp độ'].find((x) => x['Cấp'] === n) || t['Cấp độ'][n - 1];
+}
+const rankRows = () => SBC['Vị giai'] || [];
+const rankNo = (name) => rankRows().findIndex((r) => r['Tên gọi'] === name);
+function rankOfScore(score) {
+  const rows = rankRows();
+  let row = rows[0] || { 'Tên gọi': 'Thảo Mãng Vi Mạt', 'Điểm thực lực': 0 };
+  for (const r of rows) if (score >= (r['Điểm thực lực'] || 0)) row = r;
+  return row;
+}
+const rankRow = (name) => rankRows().find((r) => r['Tên gọi'] === name) || null;
+
+// ───────── Tiền bạc Tông môn ─────────
+function sectCoinPart(s, today) {
+  if (s && typeof s['Trú địa'] === 'string' && DIVINE_SEAT.test(s['Trú địa'])) return 'Thần Vực';
+  if (!isNum(today)) return 'Đấu 1';
+  if (today >= PART_START['Đấu 3']) return 'Đấu 3';
+  if (today >= PART_START['Đấu 2']) return 'Đấu 2';
+  return 'Đấu 1';
+}
+const sectContentPart = (cp) => (cp === 'Thần Vực' ? 'Thần Giới' : cp);
+function coinBook(cp) {
+  if (cp === 'Thần Vực') return { 'Tệ': 'Tệ trị tông môn', 'Tỷ lệ': 1 };
+  const t = (SBC['Trị giá tiền'] && SBC['Trị giá tiền'][cp]) || { 'Kim Hồn Tệ': 1 };
+  const [cur, rate] = Object.entries(t)[0];
+  return { 'Tệ': cur, 'Tỷ lệ': rate };
+}
+const SOUL_PARTS = new Set(['Đấu 1', 'Đấu 2']);
+function vaultValue(money, cp) {
+  if (!isObj(money)) return 0;
+  if (SOUL_PARTS.has(cp)) {
+    let c = 0;
+    for (const [k, v] of Object.entries(money)) {
+      const u = SOUL_COIN_UNIT[String(k).trim().toLowerCase()];
+      if (u && isNum(v)) c += v * u;
+    }
+    return c / 100;
+  }
+  if (cp === 'Thần Vực') return isNum(money['Tệ trị tông môn']) ? money['Tệ trị tông môn'] : isNum(money['宗门币值']) ? money['宗门币值'] : 0;
+  const t = (SBC['Trị giá tiền'] && SBC['Trị giá tiền'][cp]) || {};
+  let s = 0;
+  for (const [k, v] of Object.entries(money)) {
+    if (!isNum(v)) continue;
+    const rate = t[k] || (k === 'Đấu Linh Tệ' ? 1000 : 0);
+    if (rate) s += v / rate;
+  }
+  return s;
+}
+function normVault(money, cp) {
+  if (cp === 'Thần Vực') {
+    const raw = isObj(money) ? (money['Tệ trị tông môn'] !== undefined ? money['Tệ trị tông môn'] : money['宗门币值']) : null;
+    const n = parseAmount(raw);
+    return { 'Tệ trị tông môn': Math.max(0, Math.round(isNum(n) ? n : 0)) };
+  }
+  const out = normalizeWallet(isObj(money) ? money : {}, cp);
+  if (!SOUL_PARTS.has(cp)) {
+    const cur = coinBook(cp)['Tệ'];
+    if (!(cur in out)) out[cur] = 0;
+  }
+  return out;
+}
+function vaultAdd(money, cp, value) {
+  const m = normVault(money, cp);
+  if (SOUL_PARTS.has(cp)) {
+    const c = (m['Kim Hồn Tệ'] || 0) * 100 + (m['Ngân Hồn Tệ'] || 0) * 10 + (m['Đồng Hồn Tệ'] || 0) + Math.round(value * 100);
+    return c < 0 ? null : splitCopper(c);
+  }
+  const book = coinBook(cp), cur = book['Tệ'], rate = book['Tỷ lệ'];
+  const total = vaultValue(m, cp) + value;
+  if (total < -1e-9) return null;
+  const own = (m[cur] || 0) + Math.round(value * rate);
+  if (own >= 0) return { ...m, [cur]: own };
+  return { [cur]: Math.max(0, Math.round(total * rate)) };
+}
+function walletAddValue(wallet, part, value) {
+  if (!isNum(value) || value <= 0) return wallet;
+  if (part === 'Đấu 1' || part === 'Đấu 2') {
+    const m = normalizeWallet(isObj(wallet) ? wallet : {}, part);
+    return splitCopper((m['Kim Hồn Tệ'] || 0) * 100 + (m['Ngân Hồn Tệ'] || 0) * 10 + (m['Đồng Hồn Tệ'] || 0) + Math.round(value * 100));
+  }
+  if (part === 'Đấu 3') {
+    const book = coinBook(part), cur = book['Tệ'], rate = book['Tỷ lệ'];
+    const m = normalizeWallet(isObj(wallet) ? wallet : {}, part);
+    return { ...m, [cur]: (m[cur] || 0) + Math.round(value * rate) };
+  }
+  return wallet;
+}
+
+// ───────── Huyết mạch ─────────
+function bloodLine(name) {
+  if (!name) return null;
+  for (const [sn, sys] of Object.entries(SBC['Huyết hệ'] || {})) {
+    if (sys['Thành viên'] && sys['Thành viên'][name]) return { 'Tên hệ': sn, 'Hệ': sys, 'Thành viên': sys['Thành viên'][name] };
+  }
+  return null;
+}
+const bloodSys = (name) => (name && SBC['Huyết hệ'] && SBC['Huyết hệ'][name]) || null;
+const srcNo = (s) => { const i = BLOOD_SOURCES.indexOf(s); return i < 0 ? 5 : i; };
+const tierNo = (t) => { const i = BLOOD_TIERS.indexOf(t); return i < 0 ? 5 : i; };
+function bloodTier(src, purity) {
+  return BLOOD_TIERS[Math.min(5, srcNo(src) + (isNum(purity) && purity >= 30 ? 0 : 1))];
+}
+function wakeCap(name, b) {
+  const m = bloodLine(name);
+  const sys = (m && m['Hệ']) || bloodSys(b && b['Huyết hệ']);
+  const w = (m && m['Thành viên']['Thức tỉnh']) || (sys && sys['Thức tỉnh']);
+  return w && isNum(w['Số tầng']) ? w['Số tầng'] : 9;
+}
+function finishBloods(map, who) {
+  if (!isObj(map)) return {};
+  const out = {};
+  for (const [n, b] of Object.entries(map)) {
+    if (!isObj(b)) continue;
+    if (Object.keys(out).length >= SECT_LIMIT['Huyết mạch']) {
+      sbcNote(`${who || 'Nhân vật'} có hơn ${SECT_LIMIT['Huyết mạch']} Huyết mạch: đã bỏ “${n}”`);
+      continue;
+    }
+    const m = bloodLine(n);
+    if (!b['Huyết hệ'] && m) b['Huyết hệ'] = m['Tên hệ'];
+    b['Giới hạn thức tỉnh'] = wakeCap(n, b);
+    b['Tầng thức tỉnh'] = clampN(isNum(b['Tầng thức tỉnh']) ? b['Tầng thức tỉnh'] : 0, 0, b['Giới hạn thức tỉnh']);
+    b['Phẩm cấp'] = bloodTier(b['Nguồn vị'], b['Nồng độ']);
+    if (!b['Thiên phú']) {
+      const sys = bloodSys(b['Huyết hệ']);
+      if (sys && sys['Thiên phú']) b['Thiên phú'] = [...String(sys['Thiên phú'])].slice(0, 200).join('');
+    }
+    out[n] = b;
+  }
+  return out;
+}
+function strongestBlood(map) {
+  let best = null;
+  for (const [n, b] of entriesOf(map)) {
+    if (!isObj(b)) continue;
+    const t = tierNo(b['Phẩm cấp'] || bloodTier(b['Nguồn vị'], b['Nồng độ'])), s = srcNo(b['Nguồn vị']), c = isNum(b['Nồng độ']) ? b['Nồng độ'] : 0;
+    if (!best || t < best.t || (t === best.t && (s < best.s || (s === best.s && c > best.c)))) best = { n, b, t, s, c };
+  }
+  return best ? [best.n, best.b] : null;
+}
+const bloodEntry = (b, extra) => ({
+  'Huyết hệ': b['Huyết hệ'] || '',
+  'Nguồn vị': BLOOD_SOURCES.includes(b['Nguồn vị']) ? b['Nguồn vị'] : 'Dư Mạch',
+  'Nồng độ': isNum(b['Nồng độ']) ? b['Nồng độ'] : 0,
+  'Tầng thức tỉnh': isNum(b['Tầng thức tỉnh']) ? b['Tầng thức tỉnh'] : 0,
+  'Giới hạn thức tỉnh': null,
+  'Phẩm cấp': null,
+  'Nguồn gốc': BLOOD_ORIGINS.includes(b['Nguồn gốc']) ? b['Nguồn gốc'] : 'Tiên thiên',
+  'Biến từ': Array.isArray(b['Biến từ']) && b['Biến từ'].length ? b['Biến từ'] : null,
+  'Thiên phú': b['Thiên phú'] || '',
+  'Ngày nhận': b['Ngày nhận'] || null,
+  ...(extra || {}),
+});
+function canonBloods(fullName, part, today) {
+  const rows = (SBC['Huyết mạch nguyên tác'] || {})[fullName];
+  if (!rows) return null;
+  const items = [];
+  for (const r of rows) if (r['Phần'] === part) for (const b of (r['Huyết mạch'] || [])) items.push(b);
+  if (!items.length) return null;
+  const k = (b) => { const x = dateKey(b['Từ']); return x == null ? -Infinity : x; };
+  items.sort((a, b) => k(a) - k(b));
+  let use = isNum(today) ? items.filter((b) => k(b) <= today) : items;
+  if (!use.length) use = [items[0]];
+  const bySys = new Map();
+  for (const b of use) { bySys.delete(b['Huyết hệ'] || b['Tên gọi']); bySys.set(b['Huyết hệ'] || b['Tên gọi'], b); }
+  const out = {};
+  for (const b of [...bySys.values()].slice(-SECT_LIMIT['Huyết mạch'])) out[b['Tên gọi']] = bloodEntry({ ...b, 'Ngày nhận': b['Từ'] || null });
+  return out;
+}
+function speciesBloods(species) {
+  if (!species) return null;
+  const s = String(species).replace(/\s*Huyết [Mm]ạch$/u, '').trim();
+  if (s.length < 2) return null;
+  for (const [sn, sys] of Object.entries(SBC['Huyết hệ'] || {})) {
+    if (sys['Hạng mục'] === 'Thần chỉ') continue;
+    const ms = Object.entries(sys['Thành viên'] || {});
+    const core = (n) => n.replace(/\s*Huyết [Mm]ạch$/u, '').trim();
+    let hit = ms.find(([n]) => core(n).toLowerCase() === s.toLowerCase())
+      || ms.find(([n]) => core(n).length >= 3 && s.toLowerCase().includes(core(n).toLowerCase()));
+    if (!hit && (sn.toLowerCase() === s.toLowerCase() || String(sys['Bổn nguyên'] || '').toLowerCase() === s.toLowerCase() || (sn.length >= 2 && s.toLowerCase().includes(sn.toLowerCase())))) {
+      hit = ms.find(([, m]) => m['Nguồn vị'] === 'Chân Mạch') || null;
+    }
+    if (hit) return { [hit[0]]: bloodEntry({ 'Huyết hệ': sn, 'Nguồn vị': hit[1]['Nguồn vị'], 'Nồng độ': 80 }) };
+  }
+  return null;
+}
+
+// ── Áp chế huyết mạch ──
+function bloodSide(p) {
+  const sys = new Map();
+  for (const [n, b] of entriesOf(p && p['Huyết mạch'])) {
+    if (!isObj(b)) continue;
+    const key = b['Huyết hệ'] || ((bloodLine(n) || {})['Tên hệ']) || n;
+    const t = tierNo(b['Phẩm cấp'] || bloodTier(b['Nguồn vị'], b['Nồng độ'])), s = srcNo(b['Nguồn vị']);
+    const cur = sys.get(key);
+    if (!cur || t < cur.t || (t === cur.t && s < cur.s)) sys.set(key, { 'Tên': n, t, s, 'Tương tự': false });
+  }
+  for (const [wn, w] of entriesOf(p && p['Võ Hồn'])) {
+    if (!w || w['Hình thái'] !== 'Thú Võ Hồn') continue;
+    for (const [sn, x] of Object.entries(SBC['Huyết hệ'] || {})) {
+      if ((x['Võ Hồn tương tự'] || []).includes(wn) && !sys.has(sn)) sys.set(sn, { 'Tên': wn, t: 5, s: 6, 'Tương tự': true });
+    }
+  }
+  return sys;
+}
+function bloodRelation(a, b) {
+  const A = bloodSide(a), B = bloodSide(b);
+  let best = null;
+  for (const [sn, x] of A) {
+    const y = B.get(sn);
+    if (!y) continue;
+    const d = y.t - x.t;
+    let c;
+    if (d) c = { 'Mạnh': d > 0 ? 'a' : 'b', 'Huyết hệ': sn, 'Chênh lệch': Math.abs(d), 'Uy áp': false, 'Tương tự': d > 0 ? y['Tương tự'] : x['Tương tự'] };
+    else if (x.s !== y.s) c = { 'Mạnh': x.s < y.s ? 'a' : 'b', 'Huyết hệ': sn, 'Chênh lệch': 0, 'Uy áp': false, 'Tương tự': false };
+    else c = { 'Mạnh': null, 'Huyết hệ': sn, 'Chênh lệch': 0, 'Uy áp': false, 'Tương tự': false };
+    if (!best || c['Chênh lệch'] > best['Chênh lệch'] || (best['Mạnh'] == null && c['Mạnh'] != null)) best = c;
+  }
+  if (best && best['Mạnh'] && best['Chênh lệch']) return best;
+  const top = (M) => { let r = null; for (const [sn, x] of M) if (!x['Tương tự'] && (!r || x.t < r.t)) r = { ...x, 'Hệ': sn }; return r; };
+  const ta = top(A), tb = top(B);
+  if (ta && tb && ta['Hệ'] !== tb['Hệ'] && Math.abs(ta.t - tb.t) >= 2) {
+    const [hi, lo] = ta.t < tb.t ? [ta, tb] : [tb, ta];
+    return { 'Mạnh': ta.t < tb.t ? 'a' : 'b', 'Huyết hệ': `${hi['Hệ']} › ${lo['Hệ']}`, 'Chênh lệch': Math.abs(ta.t - tb.t), 'Uy áp': true, 'Tương tự': false };
+  }
+  return best;
+}
+const realmNo = (r) => (r ? SPIRIT_REALMS.indexOf(r) : -1);
+function attrList(p, onlyPeak) {
+  const out = [];
+  for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
+    for (const a of (w && w['Thuộc tính']) || []) if (a && a['Tên gọi'] && (!onlyPeak || a['Cực chí'])) out.push(a['Tên gọi']);
+  }
+  return out;
+}
+function pressureLimit(rel, strong, weak) {
+  if (!rel || rel['Uy áp'] || !rel['Chênh lệch']) return { 'Hạn chế': 0, 'Triệt tiêu': [] };
+  const off = [];
+  if (weak['Thần vị']) off.push('Thần vị');
+  if (weak['Cực chí'].some((x) => strong['Thuộc tính'].includes(x))) off.push('Cực chí cùng thuộc tính');
+  if (realmNo(weak['Cảnh giới']) >= 0 && realmNo(weak['Cảnh giới']) > realmNo(strong['Cảnh giới'])) off.push('Cảnh giới tinh thần cao hơn');
+  const d = rel['Chênh lệch'] - off.length;
+  if (d <= 0) return { 'Hạn chế': 0, 'Triệt tiêu': off };
+  const gap = (weak['Trạng thái thường'] || 0) - (strong['Trạng thái thường'] || 0);
+  if (gap >= 20 || weak['Đại tầng bậc'] > strong['Đại tầng bậc']) return { 'Hạn chế': 0, 'Triệt tiêu': [...off, 'Tu vi chênh lệch quá lớn, chỉ còn uy hiếp'] };
+  let lim = Math.min(15, 5 * d);
+  if (gap >= 10) lim = Math.floor(lim / 2);
+  if (rel['Tương tự']) lim = Math.floor(lim / 2);
+  return { 'Hạn chế': lim, 'Triệt tiêu': off };
+}
+function pressSide(p, normal, part, seat) {
+  const god = !!seat;
+  return {
+    'Trạng thái thường': isNum(normal) ? normal : 0,
+    'Thần vị': god,
+    'Đại tầng bậc': bigTier(isNum(normal) ? normal : 0, part, god),
+    'Cảnh giới': (p && p['Tinh thần lực'] && p['Tinh thần lực']['Cảnh giới']) || null,
+    'Thuộc tính': attrList(p, false),
+    'Cực chí': attrList(p, true),
+  };
+}
+function applyBloodRelations(r, part, info) {
+  const hero = r['Nhân vật chính'];
+  for (const [, p] of entriesOf(r['Nhân vật'])) {
+    const rel = bloodRelation(p, hero);
+    p['Quan hệ huyết mạch'] = rel
+      ? { 'Phương hướng': rel['Mạnh'] === 'a' ? 'Thượng vị' : rel['Mạnh'] === 'b' ? 'Hạ vị' : 'Đồng vị', 'Huyết hệ': rel['Huyết hệ'], 'Chênh lệch': rel['Chênh lệch'] }
+      : null;
+  }
+  const b = r['Chiến đấu'];
+  let changed = false, heroLim = 0, heroSrc = '', myAura = false;
+  for (const [n, o] of entriesOf(b && b['Đối thủ'])) {
+    o['Áp chế huyết mạch'] = null;
+    if (!b['Đang giao chiến']) continue;
+    const linked = o['Hồ sơ'] && r['Nhân vật'] && r['Nhân vật'][o['Hồ sơ']];
+    const foe = { 'Huyết mạch': Object.keys(o['Huyết mạch'] || {}).length ? o['Huyết mạch'] : (linked && linked['Huyết mạch']) || {}, 'Võ Hồn': (linked && linked['Võ Hồn']) || {}, 'Tinh thần lực': linked && linked['Tinh thần lực'] };
+    const rel = bloodRelation(hero, foe);
+    if (!rel || !rel['Mạnh']) continue;
+    const meta = (info && info[n]) || { 'Trạng thái thường': o['Cấp bậc tương đương'] && o['Cấp bậc tương đương']['Hiện tại'], 'Thần vị': !!o['Thần vị'] };
+    const hs = pressSide(hero, hero['Cấp bậc tương đương']['Trạng thái thường'], part, isTrueGod(hero));
+    const fs = pressSide(foe, meta['Trạng thái thường'], part, meta['Thần vị']);
+    const mine = rel['Mạnh'] === 'a';
+    const res = pressureLimit(rel, mine ? hs : fs, mine ? fs : hs);
+    const lim = res['Hạn chế'], off = res['Triệt tiêu'];
+    o['Áp chế huyết mạch'] = {
+      'Phương hướng': mine ? 'Ta áp chế đối phương' : 'Đối phương áp chế ta',
+      'Huyết hệ': rel['Huyết hệ'], 'Chênh lệch': rel['Chênh lệch'], 'Hạn chế': lim, 'Uy áp': rel['Uy áp'], 'Triệt tiêu': off,
+    };
+    if (mine && lim && o['Cấp bậc tương đương']) {
+      o['Cấp bậc tương đương']['Hiện tại'] = Math.max(0, o['Cấp bậc tương đương']['Hiện tại'] - lim);
+      changed = true;
+    }
+    if (!mine && lim > heroLim) {
+      heroLim = lim;
+      heroSrc = `Huyết mạch ${rel['Huyết hệ']} của ${n} (hơn ${rel['Chênh lệch']} bậc)${rel['Tương tự'] ? ', Võ Hồn tương tự chỉ áp chế Võ Hồn & Hồn kỹ' : ''}`;
+    }
+    if (mine && rel['Uy áp']) myAura = true;
+  }
+  if (heroLim && hero && isObj(hero['Trạng thái hiệu lực'])) {
+    for (const k of Object.keys(hero['Trạng thái hiệu lực'])) {
+      if (k !== 'Áp chế huyết mạch' && /Áp chế huyết mạch|血脉压制/iu.test(k) && !hero['Trạng thái hiệu lực'][k]['Tự động']) {
+        delete hero['Trạng thái hiệu lực'][k];
+      }
+    }
+    hero['Trạng thái hiệu lực']['Áp chế huyết mạch'] = { 'Loại hình': 'Hạn chế', 'Trị số': heroLim, 'Còn lại': 'Đang giao chiến', 'Nguồn gốc': heroSrc, 'Tự động': true };
+    hero['Cấp bậc tương đương']['Hiện tại'] = currentLevel(hero['Cấp bậc tương đương']['Trạng thái thường'], hero['Trạng thái hiệu lực']);
+    changed = true;
+  }
+  if (b) {
+    const used = Array.isArray(b['Điều kiện vượt cấp đã dùng']) ? b['Điều kiện vượt cấp đã dùng'] : [];
+    if (myAura && !used.includes('Uy áp huyết mạch')) b['Điều kiện vượt cấp đã dùng'] = [...used, 'Uy áp huyết mạch'];
+    if (!myAura && used.includes('Uy áp huyết mạch')) b['Điều kiện vượt cấp đã dùng'] = used.filter((x) => x !== 'Uy áp huyết mạch');
+  }
+  return changed;
+}
+
+// ───────── Võ Hồn Thần cấp ─────────
+function guardGodSoul(p, who) {
+  for (const [n, w] of entriesOf(p && p['Võ Hồn'])) {
+    if (!w || (w['Phẩm chất'] !== 'Thần cấp' && w['Phẩm chất'] !== 'Siêu Thần cấp')) continue;
+    const way = (w['Nhận được'] && w['Nhận được']['Cách thức']) || '';
+    if (/^Thiết lập khai cuộc|^开局设定/iu.test(way)) continue;
+    const cap = GOD_SOUL_EXCEPT[n];
+    if (cap) {
+      if (QUALITY_ORDER.indexOf(w['Phẩm chất']) > QUALITY_ORDER.indexOf(cap)) {
+        w['Phẩm chất'] = cap;
+        sbcNote(`${who}·${n} tối đa ${cap}, đã điều chỉnh về ${cap}.`);
+      }
+      continue;
+    }
+    if (w['Hình thái'] === 'Thần Tứ Võ Hồn') continue;
+    if ((SBC['Tiến hóa Thần cấp'] || []).some((x) => x['Võ Hồn'] === n)) continue;
+    if (w['Tiến hóa'] && w['Tiến hóa']['Từ']) {
+      sbcNote(`${who}·${n} ghi ${w['Phẩm chất']}, có tiến hóa nhưng không thuộc danh sách nguyên tác: chính văn cần viết rõ cơ duyên tiến hóa.`);
+      continue;
+    }
+    w['Phẩm chất'] = 'Đỉnh cấp';
+    sbcNote(`${who}·${n} không phải Thần Tứ Võ Hồn, chưa tiến hóa và không phải thiết lập khai cuộc, tối đa Đỉnh cấp, đã điều chỉnh về Đỉnh cấp.`);
+  }
+}
+
+// ───────── Dẫn xuất Tông môn ─────────
+const postKey = (post) => {
+  const s = String(post || '');
+  if (/tông chủ|tộc trưởng|thủ lĩnh|tộc vương|viện trưởng|chưởng môn|gia chủ|minh chủ|trang chủ|môn chủ|điện chủ|các chủ|cốc chủ|宗主|族长|首领|族王|院长|掌门|家主|盟主/iu.test(s)
+      && !/thiếu|phó|少|副/iu.test(s)) return 'Tông chủ';
+  if (/trưởng lão|hộ pháp|lão tổ|cung phụng|thái thượng|phó|长老|护法|老祖|供奉|太上|副/iu.test(s)) return 'Trưởng lão';
+  if (/thiếu|cốt lõi|đích hệ|truyền nhân|thánh tử|thánh nữ|thân truyền|nhị đại|少|核心|嫡|传人|圣子|圣女|亲传/iu.test(s)) return 'Đệ tử cốt lõi';
+  return 'Đệ tử';
+};
+function heirAccrue(s) {
+  const H = s['Truyền thừa tông môn'] || {};
+  let n = Object.keys(H['Võ Hồn'] || {}).length * HEIR_ACCRUE['Võ Hồn'] + Object.keys(H['Công pháp'] || {}).length * HEIR_ACCRUE['Công pháp'];
+  for (const t of Object.values(H['Trấn tông chi bảo'] || {})) n += t && t['Hạng mục'] === 'Thần khí' ? HEIR_ACCRUE['Thần khí'] : HEIR_ACCRUE['Bảo'];
+  return n;
+}
+function sectFlow(s, stipend) {
+  let thu = 0, chi = 0, tich = heirAccrue(s);
+  for (const f of Object.values(s['Cơ sở vật chất'] || {})) {
+    if (f && f['Trạng thái'] === 'Bình thường') { chi += f['Bảo trì'] || 0; tich += f['Tích lũy'] || 0; }
+  }
+  for (const x of Object.values(s['Sản nghiệp'] || {})) {
+    if (!x) continue;
+    const t = sbcInd(x['Mẫu']);
+    let v = (x['Sản lượng tháng'] && x['Sản lượng tháng']['Trị giá']) || 0;
+    if (!t) v = x['Trạng thái'] === 'Kinh doanh' ? v : x['Trạng thái'] === 'Tiêu điều' ? Math.floor(v / 2) : 0;
+    thu += v;
+    if (t && x['Trạng thái'] !== 'Bị chiếm' && x['Trạng thái'] !== 'Ngừng hoạt động') chi += (tplLevel(t, x['Cấp']) || {})['Bảo trì'] || 0;
+  }
+  chi += stipend || 0;
+  return { 'Thu': thu, 'Chi': chi, 'Ròng': thu - chi, 'Tích lũy': tich, 'Phần lệ': stipend || 0 };
+}
+function sectPower(s, hero, flow, cp) {
+  const lv = [];
+  if (hero && hero['Cấp bậc tương đương'] && isNum(hero['Cấp bậc tương đương']['Trạng thái thường'])) lv.push(hero['Cấp bậc tương đương']['Trạng thái thường']);
+  for (const m of Object.values(s['Môn nhân'] || {})) {
+    if (m && m['Trạng thái'] !== 'Ngã xuống' && m['Trạng thái'] !== 'Vẫn lạc' && m['Trạng thái'] !== 'Phản tông' && isNum(m['Cấp bậc tương đương'])) {
+      lv.push(m['Cấp bậc tương đương']);
+    }
+  }
+  lv.sort((a, b) => b - a);
+  let voLuc = lv.slice(0, 3).reduce((a, x) => a + x + Math.max(0, x - 100) * 2, 0);
+  let facs = 0;
+  for (const f of Object.values(s['Cơ sở vật chất'] || {})) {
+    if (f && f['Trạng thái'] === 'Bình thường') { facs += f['Cấp']; if (f['Hạng mục'] === 'Hộ tông') voLuc += f['Cấp'] * 5; }
+  }
+  const taiLuc = clampN(Math.floor(flow['Ròng'] / 100 + vaultValue(s['Công khố'] && s['Công khố']['Tiền'], cp) / 1000), 0, 300);
+  const H = s['Truyền thừa tông môn'] || {};
+  const souls = Object.values(H['Võ Hồn'] || {});
+  let truyenThua = 0;
+  for (const w of souls) truyenThua += HEIR_SOUL_PTS[w && w['Phẩm chất']] || 0;
+  for (const g of Object.values(H['Công pháp'] || {})) truyenThua += ((g && g['Độ hoàn chỉnh']) || 0) / 10;
+  for (const t of Object.values(H['Trấn tông chi bảo'] || {})) truyenThua += t && t['Hạng mục'] === 'Thần khí' ? 80 : 15;
+  if (s['Hình thức tổ chức'] === 'Thú tộc' && !souls.length) {
+    const sb = strongestBlood(hero && hero['Huyết mạch']);
+    if (sb) truyenThua += BLOOD_TIER_PTS[sb[1]['Phẩm cấp']] || 0;
+  }
+  truyenThua = Math.round(truyenThua);
+  const coSo = facs * 3;
+  voLuc = Math.round(voLuc);
+  return {
+    'Võ lực': voLuc, 'Tài lực': taiLuc, 'Truyền thừa': truyenThua, 'Cơ sở': coSo,
+    'Tổng điểm': Math.round(voLuc + taiLuc + truyenThua + coSo + Math.floor((s['Nội tình'] || 0) / 10) + (s['Thanh thế'] || 0)),
+  };
+}
+function memberLevel(m, people) {
+  const p = m['Hồ sơ'] && people && people[m['Hồ sơ']];
+  if (p && p['Cấp bậc tương đương'] && isNum(p['Cấp bậc tương đương']['Hiện tại'])) return p['Cấp bậc tương đương']['Hiện tại'];
+  if (isNum(m['Cấp bậc Hồn lực'])) return m['Cấp bậc Hồn lực'];
+  if (isNum(m['Niên hạn tu vi'])) return beastLevel(m['Niên hạn tu vi'], false);
+  return null;
+}
+function compressAnnals(list) {
+  if (!Array.isArray(list) || list.length <= SECT_LIMIT['Biên niên']) return list;
+  const sorted = list.slice().sort((a, b) => (dateKey(a['Ngày tháng']) ?? 0) - (dateKey(b['Ngày tháng']) ?? 0));
+  while (sorted.length > SECT_LIMIT['Biên niên']) {
+    const old = sorted.splice(0, 10);
+    const a = old[0]['Ngày tháng'], z = old[old.length - 1]['Ngày tháng'];
+    const y = (d) => { const k = dateKey(d); return k == null ? d : `Năm ${Math.floor(k / 10000)}`; };
+    sorted.unshift({ 'Ngày tháng': a, 'Sự việc': [...`${y(a)}–${y(z)}: ${old.map((x) => x['Sự việc']).join('; ')}`].slice(0, 160).join('') });
+  }
+  return sorted;
+}
+function compressAncestors(rec) {
+  if (!isObj(rec) || Object.keys(rec).length <= SECT_LIMIT['Tổ phổ']) return rec;
+  const ents = Object.entries(rec);
+  const plain = ents.filter(([, a]) => !a['Từng là nhân vật chính']);
+  plain.sort(([, a], [, b]) => (a['Đời thứ'] || 0) - (b['Đời thứ'] || 0));
+  const over = ents.length - SECT_LIMIT['Tổ phổ'] + 1;
+  const merge = plain.slice(0, Math.max(2, over));
+  const gen = Math.max(...merge.map(([, a]) => a['Đời thứ'] || 1));
+  const out = {};
+  const key = `Chư tiên tổ từ đời ${gen} trở về trước`;
+  out[key] = { 'Đời thứ': gen, 'Sinh tử': '', 'Sinh bình': [...merge.map(([n]) => n).join(', ')].slice(0, 240).join(''), 'Di trạch': '', 'Từng là nhân vật chính': false };
+  const drop = new Set(merge.map(([n]) => n));
+  for (const [n, a] of ents) if (!drop.has(n)) out[n] = a;
+  return out;
+}
+function finishSect(s, r, part, today) {
+  if (!isObj(s) || !s['Tên gọi']) return null;
+  const cp = sectCoinPart(s, today), book = coinBook(cp);
+  s['Cơ sở vật chất'] = takeN(s['Cơ sở vật chất'], SECT_LIMIT['Cơ sở vật chất']);
+  s['Sản nghiệp'] = takeN(s['Sản nghiệp'], SECT_LIMIT['Sản nghiệp']);
+  s['Công trình'] = (s['Công trình'] || []).slice(0, SECT_LIMIT['Công trình']);
+  s['Môn nhân'] = takeN(s['Môn nhân'], SECT_LIMIT['Môn nhân']);
+  s['Tổ phổ'] = compressAncestors(s['Tổ phổ']);
+  s['Biên niên'] = compressAnnals(s['Biên niên'] || []);
+  s['Tông môn lệnh'] = (s['Tông môn lệnh'] || []).slice(-SECT_LIMIT['Tông môn lệnh']);
+  const H = s['Truyền thừa tông môn'];
+  H['Võ Hồn'] = takeN(H['Võ Hồn'], SECT_LIMIT['Võ Hồn truyền thừa']);
+  H['Công pháp'] = takeN(H['Công pháp'], SECT_LIMIT['Công pháp']);
+  H['Trấn tông chi bảo'] = takeN(H['Trấn tông chi bảo'], SECT_LIMIT['Trấn tông chi bảo']);
+  H['Tổ huấn'] = (H['Tổ huấn'] || []).slice(0, SECT_LIMIT['Tổ huấn']).map((x) => [...String(x)].slice(0, 240).join(''));
+  s['Công khố']['Vật tư'] = takeN(s['Công khố']['Vật tư'], SECT_LIMIT['Vật tư']);
+  s['Lịch sử truyền thừa']['Đổi đời'] = (s['Lịch sử truyền thừa']['Đổi đời'] || []).slice(-SECT_LIMIT['Đổi đời']);
+  for (const [n, f] of Object.entries(s['Cơ sở vật chất'])) {
+    if (f['Trạng thái'] === 'Tạm ngưng' || f['Trạng thái'] === 'Tạm dừng') f['Trạng thái'] = 'Ngừng dùng';
+    if (!f['Mẫu'] && sbcFac(n)) f['Mẫu'] = n;
+    const t = sbcFac(f['Mẫu']);
+    if (t) {
+      f['Cấp'] = clampN(f['Cấp'], 1, t['Cấp tối đa'] || 9);
+      const lv = tplLevel(t, f['Cấp']) || {};
+      f['Hạng mục'] = t['Hạng mục'];
+      f['Hiệu quả'] = [...String(lv['Hiệu quả'] || '')].slice(0, 240).join('');
+      f['Bảo trì'] = lv['Bảo trì'] || 0;
+      f['Tích lũy'] = lv['Tích lũy'] || 0;
+    } else f['Tích lũy'] = f['Cấp'];
+  }
+  for (const [n, x] of Object.entries(s['Sản nghiệp'])) {
+    if (!x['Mẫu'] && sbcInd(n)) x['Mẫu'] = n;
+    const t = sbcInd(x['Mẫu']);
+    if (!t) continue;
+    x['Cấp'] = clampN(x['Cấp'], 1, t['Cấp tối đa'] || 9);
+    const lv = tplLevel(t, x['Cấp']) || {};
+    const out = sbcClone(lv['Sản lượng tháng'] || { 'Trị giá': 0, 'Vật tư': [] });
+    if (x['Trạng thái'] === 'Tiêu điều') out['Trị giá'] = Math.floor((out['Trị giá'] || 0) / 2);
+    if (x['Trạng thái'] === 'Bị chiếm' || x['Trạng thái'] === 'Ngừng hoạt động') { out['Trị giá'] = 0; out['Vật tư'] = []; }
+    x['Hạng mục'] = t['Hạng mục'];
+    x['Sản lượng tháng'] = { 'Trị giá': out['Trị giá'] || 0, 'Vật tư': out['Vật tư'] || [] };
+    x['Rủi ro'] = [...String(t['Rủi ro'] || '')].slice(0, 160).join('');
+  }
+  for (const w of s['Công trình']) {
+    const k = dateKey(w['Khởi công']);
+    w['Hoàn thành'] = k != null ? fmtDate(addDays(k, w['Thời hạn'])) : null;
+    w['Tiến độ'] = k != null && isNum(today) ? Math.round(clampN((dayNo(today) - dayNo(k)) / Math.max(1, w['Thời hạn']), 0, 1) * 100) / 100 : 0;
+  }
+  for (const m of Object.values(s['Môn nhân'])) {
+    if (m['Trạng thái'] === 'Vẫn lạc') m['Trạng thái'] = 'Ngã xuống';
+    m['Cấp bậc tương đương'] = memberLevel(m, r && r['Nhân vật']);
+  }
+  s['Công khố']['Tiền'] = normVault(s['Công khố']['Tiền'], cp);
+  const far = part === 'Thần Giới';
+  const flow0 = sectFlow(s, 0);
+  s['Thực lực'] = sectPower(s, r && r['Nhân vật chính'], flow0, cp);
+  s['Vị giai'] = rankOfScore(s['Thực lực']['Tổng điểm'])['Tên gọi'];
+  const row = rankRow(s['Vị giai']);
+  const stipend = far ? 0 : ((row && row['Phần lệ']) || {})[postKey(s['Chức vị nhân vật chính'])] || 0;
+  const flow = sectFlow(s, stipend);
+  const unit = (v) => ({ [book['Tệ']]: Math.round(v * book['Tỷ lệ'] * 100) / 100 });
+  s['Thu chi'] = { 'Thu tháng': unit(flow['Thu']), 'Chi tháng': unit(flow['Chi']), 'Ròng': unit(flow['Ròng']), 'Lần quyết toán trước': s['Thu chi']['Lần quyết toán trước'] || null, 'Nợ phí': s['Thu chi']['Nợ phí'] || 0 };
+  return s;
+}
+
+// ───────── Gợi ý di truyền ─────────
+function pick(rand, list, key) {
+  const total = list.reduce((a, x) => a + (x[key] || 0), 0) || 1;
+  let r = rand() * total;
+  for (const x of list) { r -= x[key] || 0; if (r <= 0) return x; }
+  return list[list.length - 1];
+}
+function parentOf(name, root) {
+  if (!name) return null;
+  const s = root['Tông môn'] || {};
+  if (root['Nhân vật chính'] && root['Nhân vật chính']['Họ tên'] === name) return { kind: 'p', p: root['Nhân vật chính'] };
+  if (root['Nhân vật'] && root['Nhân vật'][name]) return { kind: 'p', p: root['Nhân vật'][name] };
+  if (s['Môn nhân'] && s['Môn nhân'][name]) return { kind: 'm', p: s['Môn nhân'][name] };
+  return null;
+}
+function parentSouls(x) {
+  if (!x) return { names: [], waste: true, twin: false, god: false };
+  if (x.kind === 'm') {
+    const n = String(x.p['Võ Hồn'] || '').split(/[·・,]/u)[0].trim();
+    return { names: n && !/^Không$/iu.test(n) ? [n] : [], waste: !n || /Phế|废/iu.test(x.p['Võ Hồn'] || ''), twin: /Song sinh|双生/iu.test(x.p['Võ Hồn'] || ''), god: false };
+  }
+  const list = entriesOf(x.p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] !== 'Huyết mạch');
+  return { names: list.map(([n]) => n), waste: !list.length || list.every(([, w]) => w['Phẩm chất'] === 'Phế'), twin: list.length >= 2, god: list.some(([, w]) => w['Hình thái'] === 'Thần Tứ Võ Hồn') };
+}
+function parentBloods(x) {
+  if (!x) return [];
+  if (x.kind === 'm') {
+    const b = x.p['Huyết mạch'];
+    if (!b || !b['Tên gọi']) return [];
+    const m = bloodLine(b['Tên gọi']);
+    return [{ 'Tên': b['Tên gọi'], 'Hệ': m ? m['Tên hệ'] : b['Tên gọi'], 'Nguồn vị': m ? m['Thành viên']['Nguồn vị'] : 'Chi Mạch', 'Nồng độ': b['Nồng độ'] || 0 }];
+  }
+  return entriesOf(x.p['Huyết mạch']).map(([n, b]) => ({ 'Tên': n, 'Hệ': b['Huyết hệ'] || n, 'Nguồn vị': b['Nguồn vị'], 'Nồng độ': b['Nồng độ'] || 0 }));
+}
+const randInt = (rand, lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+function heredity(root, member, rand = Math.random) {
+  const fa = parentOf(member['Cha'], root), mo = parentOf(member['Mẹ'], root);
+  const A = parentSouls(fa), B = parentSouls(mo);
+  let state = 'Khác Võ Hồn';
+  if (A.waste || B.waste) state = 'Một bên Phế hoặc Không';
+  else if (A.god || B.god) state = 'Một bên Thần tứ';
+  else if (A.twin || B.twin) state = 'Một bên Song sinh';
+  else if (A.names[0] && A.names[0] === B.names[0]) state = 'Cùng Võ Hồn';
+  const tbl = (SBC['Di truyền'] && SBC['Di truyền']['Võ Hồn']) || {};
+  const res = pick(rand, tbl[state] || [{ 'Kết quả': 'Theo cha', 'Xác suất': 1 }], 'Xác suất')['Kết quả'];
+  const fn = A.names[0] || null, mn = B.names[0] || null;
+  let soul;
+  if (res === 'Theo cha') soul = fn ? `Theo cha: ${fn}` : (A.waste ? 'Phế Võ Hồn' : 'Không Võ Hồn');
+  else if (res === 'Theo mẹ') soul = mn ? `Theo mẹ: ${mn}` : (B.waste ? 'Phế Võ Hồn' : 'Không Võ Hồn');
+  else if (res === 'Song sinh') soul = fn && mn ? `Song sinh: ${fn} + ${mn}` : `Theo ${fn ? 'cha: ' + fn : 'mẹ: ' + (mn || 'Không')}`;
+  else if (res === 'Biến dị') soul = `Biến dị: biến dị từ ${fn || mn || 'Võ Hồn thân phụ mẫu'}`;
+  else soul = res;
+  const pa = parentBloods(fa), pb = parentBloods(mo), out = [];
+  const down = (src) => { const i = srcNo(src); return i >= 5 ? null : BLOOD_SOURCES[i + 1]; };
+  const systems = new Map();
+  for (const x of pa) systems.set(x['Hệ'], { a: x, b: null });
+  for (const x of pb) { const c = systems.get(x['Hệ']); if (c) c.b = x; else systems.set(x['Hệ'], { a: null, b: x }); }
+  const two = systems.size >= 2;
+  for (const [, { a, b }] of systems) {
+    if (a && b) {
+      const hi = srcNo(a['Nguồn vị']) <= srcNo(b['Nguồn vị']) ? a : b;
+      out.push({ 'Tên gọi': hi['Tên'], 'Nguồn vị': hi['Nguồn vị'], 'Nồng độ': clampN(Math.round(Math.max(a['Nồng độ'], b['Nồng độ']) * 0.75 + Math.min(a['Nồng độ'], b['Nồng độ']) * 0.35 + randInt(rand, -5, 8)), 0, 100) });
+      continue;
+    }
+    const x = a || b;
+    const src = x['Nồng độ'] < 20 ? down(x['Nguồn vị']) : x['Nguồn vị'];
+    if (!src) continue;
+    out.push({ 'Tên gọi': x['Tên'], 'Nguồn vị': src, 'Nồng độ': clampN(Math.round(x['Nồng độ'] * (two ? 0.55 : 0.65) + randInt(rand, -8, 8)), 0, 100) });
+  }
+  return { 'Võ Hồn': soul, 'Huyết mạch': out.slice(0, SECT_LIMIT['Huyết mạch']), 'Tình huống': state };
+}
+
+// ───────── Kiểm soát Tông môn & Huyết mạch cuối lượt ─────────
+const monthNo = (k) => { const y = Math.floor(k / 10000), m = Math.floor((k - y * 10000) / 100); return y * 12 + (m - 1); };
+const monthStart = (k) => Math.floor(k / 100) * 100 + 1;
+const projKey = (w) => `${w['Loại']}|${w['Đối tượng']}`;
+function projectTemplate(w) {
+  if (w['Mẫu'] && sbcTpl(w['Mẫu'])) return sbcTpl(w['Mẫu']);
+  if (sbcTpl(w['Đối tượng'])) { w['Mẫu'] = w['Đối tượng']; return sbcTpl(w['Đối tượng']); }
+  return null;
+}
+function admitProject(S, w, cp) {
+  const t = projectTemplate(w);
+  const isInd = t ? !!sbcInd(w['Mẫu']) : !!(S['Sản nghiệp'] && S['Sản nghiệp'][w['Đối tượng']]);
+  const bag = isInd ? S['Sản nghiệp'] : S['Cơ sở vật chất'];
+  const cur = bag[w['Đối tượng']];
+  if (w['Loại'] === 'Xây mới' && cur) return `“${w['Đối tượng']}” đã có sẵn, muốn nâng cấp hãy mở công trình Nâng cấp`;
+  if (w['Loại'] !== 'Xây mới' && !cur) return `Trong Tông môn chưa có “${w['Đối tượng']}”`;
+  w['Cấp mục tiêu'] = w['Loại'] === 'Xây mới' ? 1 : w['Loại'] === 'Nâng cấp' ? cur['Cấp'] + 1 : cur['Cấp'];
+  if (w['Loại'] === 'Tu sửa' && cur['Trạng thái'] !== 'Hư hại' && cur['Trạng thái'] !== 'Bị chiếm' && cur['Trạng thái'] !== 'Ngừng hoạt động') {
+    return `“${w['Đối tượng']}” chưa hư hại, không cần tu sửa`;
+  }
+  if (!t) return null;
+  const P = sectContentPart(cp);
+  if (Array.isArray(t['Phần']) && !t['Phần'].includes(P)) return `“${w['Mẫu']}” không thể xây ở ${P} (chỉ có ở ${t['Phần'].join(', ')})`;
+  if (Array.isArray(t['Áp dụng']) && !t['Áp dụng'].includes(S['Hình thức tổ chức'])) return `“${w['Mẫu']}” không áp dụng cho ${S['Hình thức tổ chức']}`;
+  if (w['Cấp mục tiêu'] > (t['Cấp tối đa'] || 9)) return `“${w['Đối tượng']}” đã đạt cấp tối đa ${t['Cấp tối đa']}`;
+  const pre = t['Tiền đề'];
+  if (pre && pre['Cơ sở vật chất']) {
+    const f = S['Cơ sở vật chất'][pre['Cơ sở vật chất']];
+    if (!f || f['Cấp'] < (pre['Cấp độ'] || pre['Cấp'] || 1) || f['Trạng thái'] !== 'Bình thường') {
+      return `Chưa đủ tiền đề: cần ${pre['Cơ sở vật chất']} cấp ${pre['Cấp độ'] || pre['Cấp'] || 1}`;
+    }
+  }
+  if (pre && pre['Vị giai'] && rankNo(S['Vị giai']) < rankNo(pre['Vị giai'])) return `Chưa đủ tiền đề: Vị giai cần đạt “${pre['Vị giai']}”`;
+  const lv = tplLevel(t, w['Cấp mục tiêu']) || {};
+  const rate = w['Loại'] === 'Tu sửa' ? REPAIR_RATE : 1;
+  w['Thời hạn'] = Math.max(1, Math.ceil((lv['Thời hạn'] || 30) * rate));
+  w['Chi phí'] = Math.round((lv['Xây dựng'] || 0) * rate);
+  if (!w['Tên gọi']) w['Tên gọi'] = [...`${w['Loại']} ${w['Đối tượng']}`].slice(0, 80).join('');
+  return null;
+}
+function completeProject(S, w, doneKey, tips) {
+  const t = projectTemplate(w);
+  const isInd = t ? !!sbcInd(w['Mẫu']) : !!(S['Sản nghiệp'] && S['Sản nghiệp'][w['Đối tượng']]);
+  const bag = isInd ? S['Sản nghiệp'] : S['Cơ sở vật chất'];
+  const when = fmtDate(doneKey);
+  let what;
+  if (w['Loại'] === 'Xây mới') {
+    bag[w['Đối tượng']] = isInd
+      ? { 'Hạng mục': (t && t['Hạng mục']) || 'Khác', 'Mẫu': w['Mẫu'] || null, 'Cấp': 1, 'Địa điểm': S['Trú địa'] || '', 'Chủ sự': null, 'Sản lượng tháng': { 'Trị giá': 0, 'Vật tư': [] }, 'Rủi ro': '', 'Trạng thái': 'Kinh doanh' }
+      : { 'Hạng mục': (t && t['Hạng mục']) || 'Khác', 'Mẫu': w['Mẫu'] || null, 'Cấp': 1, 'Hiệu quả': '', 'Bảo trì': 0, 'Tích lũy': 0, 'Trạng thái': 'Bình thường', 'Hoàn thành': when };
+    what = `Hoàn thành xây mới ${w['Đối tượng']}`;
+  } else if (bag[w['Đối tượng']]) {
+    const x = bag[w['Đối tượng']];
+    x['Cấp'] = Math.max(x['Cấp'], w['Cấp mục tiêu']);
+    if (w['Loại'] === 'Tu sửa') x['Trạng thái'] = isInd ? 'Kinh doanh' : 'Bình thường';
+    what = w['Loại'] === 'Nâng cấp' ? `${w['Đối tượng']} nâng lên cấp ${x['Cấp']}` : `${w['Đối tượng']} đã tu sửa xong`;
+  } else what = `Công trình ${w['Tên gọi']} hoàn thành, nhưng “${w['Đối tượng']}” không còn trong danh sách`;
+  S['Biên niên'].push({ 'Ngày tháng': when, 'Sự việc': [...what].slice(0, 160).join('') });
+  tips.push(`Công trình “${w['Tên gọi']}” đã hoàn công vào ${when} (${what}): lượt này viết khối <tông_vụ> với Loại｜Hoàn công.`);
+}
+function settleMonths(S, root, today, tips, log) {
+  const last = dateKey(S['Thu chi'] && S['Thu chi']['Lần quyết toán trước']);
+  if (last == null) { S['Thu chi']['Lần quyết toán trước'] = fmtDate(monthStart(today)); return; }
+  let n = monthNo(today) - monthNo(last);
+  if (n <= 0) return;
+  if (n > SECT_LIMIT['Tháng quyết toán']) { tips.push(`Lượt này nhảy qua ${n} tháng, Tông môn chỉ quyết toán tối đa ${SECT_LIMIT['Tháng quyết toán']} tháng.`); n = SECT_LIMIT['Tháng quyết toán']; }
+  const part = root['Thời không'] && root['Thời không']['Phần hiện tại'];
+  const cp = sectCoinPart(S, today);
+  let paid = 0, owedMonths = 0, accrued = 0, stipendTotal = 0;
+  const far = part === 'Thần Giới';
+  for (let i = 0; i < n; i += 1) {
+    finishSect(S, root, part, today);
+    const row = rankRow(S['Vị giai']);
+    const stipend = far ? 0 : ((row && row['Phần lệ']) || {})[postKey(S['Chức vị nhân vật chính'])] || 0;
+    let flow = sectFlow(S, stipend);
+    let money = vaultAdd(S['Công khố']['Tiền'], cp, flow['Ròng']);
+    if (money == null) {
+      const fs = Object.entries(S['Cơ sở vật chất']).filter(([, f]) => f['Trạng thái'] === 'Bình thường').sort(([, a], [, b]) => (b['Bảo trì'] || 0) - (a['Bảo trì'] || 0));
+      const off = [];
+      for (const [fn, f] of fs) {
+        f['Trạng thái'] = 'Ngừng dùng';
+        off.push(fn);
+        flow = sectFlow(S, stipend);
+        money = vaultAdd(S['Công khố']['Tiền'], cp, flow['Ròng']);
+        if (money != null) break;
+      }
+      if (money == null) money = vaultAdd(S['Công khố']['Tiền'], cp, flow['Ròng'] - flow['Phần lệ']) || normVault({}, cp);
+      S['Thu chi']['Nợ phí'] = Math.min(99, (S['Thu chi']['Nợ phí'] || 0) + 1);
+      owedMonths += 1;
+      if (off.length) S['Biên niên'].push({ 'Ngày tháng': fmtDate(today), 'Sự việc': [...`Công khố thiếu tiền bảo trì, tạm ngừng: ${off.join(', ')}`].slice(0, 160).join('') });
+    } else S['Thu chi']['Nợ phí'] = 0;
+    S['Công khố']['Tiền'] = money;
+    S['Nội tình'] = clampN((S['Nội tình'] || 0) + flow['Tích lũy'], 0, 99999);
+    accrued += flow['Tích lũy'];
+    stipendTotal += flow['Phần lệ'];
+    paid += 1;
+  }
+  if (stipendTotal > 0) root['Ví tiền'] = walletAddValue(root['Ví tiền'], part, stipendTotal);
+  S['Thu chi']['Lần quyết toán trước'] = fmtDate(monthStart(today));
+  log.push(`Quyết toán Tông môn ${paid} tháng: Nội tình +${accrued}${stipendTotal ? `, phần lệ ${stipendTotal} tệ trị chuyển vào Ví tiền` : ''}${owedMonths ? `, ${owedMonths} tháng nợ phí` : ''}`);
+  if (owedMonths) tips.push(`Công khố Tông môn có ${owedMonths} tháng không đủ trả bảo trì, đã ngừng dùng cơ sở theo mức phí từ cao xuống thấp: lượt này viết rõ hậu quả (giảm Nhân tâm/Thanh thế theo cốt truyện).`);
+}
+function guardMembers(P, S, root, today, tips, rand) {
+  const when = isNum(today) ? fmtDate(today) : '';
+  for (const [n, m] of Object.entries(S['Môn nhân'])) {
+    if (m['Trạng thái'] === 'Ngã xuống' || m['Trạng thái'] === 'Vẫn lạc') {
+      if (!S['Tổ phổ'][n]) {
+        S['Tổ phổ'][n] = {
+          'Đời thứ': m['Đời thứ'],
+          'Sinh tử': (isNum(today) ? `Mất năm ${Math.floor(today / 10000)}` : '').slice(0, 80),
+          'Sinh bình': [...[m['Chức vị'], m['Ghi chú']].filter(Boolean).join(', ')].slice(0, 240).join(''),
+          'Di trạch': '', 'Từng là nhân vật chính': false,
+        };
+      }
+      delete S['Môn nhân'][n];
+      S['Biên niên'].push({ 'Ngày tháng': when, 'Sự việc': [...`${m['Chức vị'] || 'Môn nhân'} ${n} ngã xuống`].slice(0, 160).join('') });
+      tips.push(`Môn nhân ${n} đã ngã xuống và chuyển vào Tổ phổ: lượt này bổ sung Sinh bình, Di trạch trong Tông môn.Tổ phổ.${n}.`);
+    } else if (m['Trạng thái'] === 'Phản tông') {
+      delete S['Môn nhân'][n];
+      S['Biên niên'].push({ 'Ngày tháng': when, 'Sự việc': [...`${n} phản xuất tông môn`].slice(0, 160).join('') });
+    }
+  }
+  const before = (P && P['Môn nhân']) || {};
+  for (const [n, m] of Object.entries(S['Môn nhân'])) {
+    if (before[n] || !(m['Cha'] || m['Mẹ']) || (isNum(m['Tuổi']) && m['Tuổi'] > 1)) continue;
+    const g = heredity(root, m, rand);
+    const bl = g['Huyết mạch'].length ? g['Huyết mạch'].map((b) => `${b['Tên gọi']} (${b['Nguồn vị']}, nồng độ ${b['Nồng độ']})`).join(', ') : 'Không';
+    tips.push(`Gợi ý di truyền cho môn nhân mới sinh ${n}: Võ Hồn ${g['Võ Hồn']}; Huyết mạch ${bl}. Ghi vào dòng môn nhân, hoặc ghi chú lý do sửa đổi.`);
+  }
+}
+function guardBloods(prevMap, nextMap, who, skip, log) {
+  if (!isObj(nextMap)) return;
+  const pm = isObj(prevMap) ? prevMap : {};
+  for (const [n, b] of Object.entries(nextMap)) {
+    const o = pm[n];
+    if (o) {
+      if (b['Nguồn vị'] !== o['Nguồn vị']) {
+        const up = srcNo(o['Nguồn vị']) - srcNo(b['Nguồn vị']);
+        const anc = b['Nguồn gốc'] === 'Phản tổ' && up === 1 && (o['Nồng độ'] || 0) >= 90;
+        const gift = b['Nguồn gốc'] === 'Thần tứ' && o['Nguồn gốc'] !== 'Thần tứ';
+        if (!anc && !gift) { b['Nguồn vị'] = o['Nguồn vị']; log.push(`${who}·${n}: Nguồn vị chỉ đổi ở lượt Phản tổ/Biến dị/Dung hợp/Thần tứ, đã hoàn nguyên`); }
+      }
+      const ancNow = b['Nguồn gốc'] === 'Phản tổ' && b['Nguồn vị'] !== o['Nguồn vị'];
+      if (ancNow) b['Nồng độ'] = 55;
+      else {
+        const cap = skip ? 10 : 5;
+        if ((b['Nồng độ'] || 0) > (o['Nồng độ'] || 0) + cap) { b['Nồng độ'] = (o['Nồng độ'] || 0) + cap; log.push(`${who}·${n}: Nồng độ mỗi lượt tăng tối đa +${cap}`); }
+      }
+      if ((b['Tầng thức tỉnh'] || 0) < (o['Tầng thức tỉnh'] || 0)) { b['Tầng thức tỉnh'] = o['Tầng thức tỉnh']; log.push(`${who}·${n}: Tầng thức tỉnh chỉ tăng không giảm, đã hoàn nguyên`); }
+      else if ((b['Tầng thức tỉnh'] || 0) > (o['Tầng thức tỉnh'] || 0) + 1) { b['Tầng thức tỉnh'] = (o['Tầng thức tỉnh'] || 0) + 1; log.push(`${who}·${n}: Tầng thức tỉnh mỗi lượt tăng tối đa +1`); }
+      continue;
+    }
+    const from = Array.isArray(b['Biến từ']) ? b['Biến từ'] : [];
+    if (b['Nguồn gốc'] === 'Biến dị' && from[0] && pm[from[0]]) {
+      const lim = Math.max(0, srcNo(pm[from[0]]['Nguồn vị']) - 1);
+      if (srcNo(b['Nguồn vị']) < lim) { b['Nguồn vị'] = BLOOD_SOURCES[lim]; log.push(`${who}·${n}: Biến dị tối đa cao hơn huyết mạch gốc 1 nguồn vị`); }
+    }
+    if (b['Nguồn gốc'] === 'Dung hợp' && from.length === 2) {
+      const [x, y] = from;
+      const sx = (pm[x] && pm[x]['Huyết hệ']) || ((bloodLine(x) || {})['Tên hệ']), sy = (pm[y] && pm[y]['Huyết hệ']) || ((bloodLine(y) || {})['Tên hệ']);
+      const pair = Object.values(SBC['Huyết hệ'] || {}).some((s) => (s['Có thể dung hợp'] || []).some((p) => p.includes(x) && p.includes(y)));
+      if (!(sx && sx === sy) && !pair) {
+        delete nextMap[n];
+        for (const k of [x, y]) if (pm[k] && !nextMap[k]) nextMap[k] = sbcClone(pm[k]);
+        log.push(`${who}·${n}: ${x} và ${y} không cùng hệ cũng không trong danh sách dung hợp, hoàn nguyên`);
+        continue;
+      }
+      const m = bloodLine(n);
+      if (m) b['Huyết hệ'] = m['Tên hệ'];
+    }
+  }
+}
+function guardSect(prev, next, rand = Math.random, opts = {}) {
+  if (!isObj(next)) return null;
+  const heir = !!(opts && opts.heir);
+  const log = [], tips = [];
+  const today = sbcFull(next['Thời không'] && next['Thời không']['Ngày giới ngoại']);
+  const before = sbcFull(prev && prev['Thời không'] && prev['Thời không']['Ngày giới ngoại']);
+  const skip = isNum(today) && isNum(before) && dayNo(today) - dayNo(before) >= 30;
+  const part = next['Thời không'] && next['Thời không']['Phần hiện tại'];
+  const P = prev && isObj(prev['Tông môn']) && prev['Tông môn']['Tên gọi'] ? prev['Tông môn'] : null;
+  if (P && !(isObj(next['Tông môn']) && next['Tông môn']['Tên gọi'])) { next['Tông môn'] = sbcClone(P); log.push('Không được xóa Tông môn, đã hoàn nguyên'); }
+  const S = isObj(next['Tông môn']) && next['Tông môn']['Tên gọi'] ? next['Tông môn'] : null;
+  if (S) {
+    const cp = sectCoinPart(S, today);
+    if (P && !heir) {
+      for (const k of ['Hình thức tổ chức', 'Nguồn gốc', 'Tông môn nguyên tác', 'Ngày lập tông']) {
+        if (P[k] != null && S[k] !== P[k]) { S[k] = P[k]; log.push(`Tông môn.${k} khóa sau khi lập, đã hoàn nguyên`); }
+      }
+      if (S['Hưng suy'] !== P['Hưng suy'] && S['Hưng suy'] !== 'Phúc diệt' && !(PHASE_STEP[P['Hưng suy']] || []).includes(S['Hưng suy'])) {
+        log.push(`Hưng suy mỗi lượt chỉ dịch 1 nấc: ${P['Hưng suy']} -> ${S['Hưng suy']} không hợp lệ, hoàn nguyên`);
+        S['Hưng suy'] = P['Hưng suy'];
+      }
+      if (S['Hưng suy'] === 'Phúc diệt' && P['Hưng suy'] !== 'Phúc diệt') tips.push('Tông môn lượt này bị Phúc diệt: chính văn cần viết rõ tai kiếp diệt môn và ghi vào Biên niên.');
+      for (const k of ['Thanh thế', 'Nhân tâm']) {
+        const lo = (P[k] || 0) - 10, hi = (P[k] || 0) + 10;
+        if (S[k] < lo || S[k] > hi) { S[k] = clampN(S[k], lo, hi); log.push(`Tông môn.${k} mỗi lượt đổi tối đa ±10`); }
+      }
+      const capD = Math.max(100, Math.floor((P['Nội tình'] || 0) * 0.1));
+      if (Math.abs((S['Nội tình'] || 0) - (P['Nội tình'] || 0)) > capD) {
+        S['Nội tình'] = clampN(S['Nội tình'], (P['Nội tình'] || 0) - capD, (P['Nội tình'] || 0) + capD);
+        log.push(`Tông môn.Nội tình mỗi lượt AI tăng giảm tối đa ${capD}`);
+      }
+      for (const bag of ['Cơ sở vật chất', 'Sản nghiệp']) for (const [n, x] of Object.entries(S[bag] || {})) {
+        const o = P[bag] && P[bag][n];
+        if (o && x['Cấp'] > o['Cấp']) { x['Cấp'] = o['Cấp']; log.push(`${bag} “${n}” nâng cấp phải qua Công trình, hoàn nguyên`); }
+      }
+      const old = new Map((P['Công trình'] || []).map((w) => [projKey(w), w]));
+      const keep = [];
+      for (const w of S['Công trình']) {
+        const o = old.get(projKey(w));
+        if (o) {
+          w['Thời hạn'] = o['Thời hạn']; w['Chi phí'] = o['Chi phí']; w['Khởi công'] = o['Khởi công'];
+          w['Cấp mục tiêu'] = o['Cấp mục tiêu']; w['Mẫu'] = o['Mẫu']; w['Đã thanh toán'] = !!o['Đã thanh toán'];
+          if (o['Trạng thái'] === 'Tạm dừng' && isNum(today) && isNum(before) && today > before) {
+            const k = dateKey(o['Khởi công']);
+            if (k != null) w['Khởi công'] = fmtDate(addDays(k, dayNo(today) - dayNo(before)));
+          }
+          if (w['Trạng thái'] === 'Đang xây' && !w['Đã thanh toán']) {
+            const m = vaultAdd(S['Công khố']['Tiền'], cp, -(w['Chi phí'] || 0));
+            if (m == null) { w['Trạng thái'] = 'Tạm dừng'; tips.push(`Công trình “${w['Tên gọi']}” cần ${w['Chi phí']} tệ trị, Công khố không đủ, tạm dừng.`); }
+            else { S['Công khố']['Tiền'] = m; w['Đã thanh toán'] = true; }
+          }
+          keep.push(w);
+          continue;
+        }
+        if (!w['Khởi công'] || dateKey(w['Khởi công']) == null) w['Khởi công'] = isNum(today) ? fmtDate(today) : w['Khởi công'];
+        const why = admitProject(S, w, cp);
+        if (why) { tips.push(`Công trình “${w['Tên gọi'] || w['Đối tượng']}” bị từ chối: ${why}.`); continue; }
+        const m = vaultAdd(S['Công khố']['Tiền'], cp, -(w['Chi phí'] || 0));
+        if (m == null) { w['Trạng thái'] = 'Tạm dừng'; w['Đã thanh toán'] = false; tips.push(`Công trình “${w['Tên gọi']}” cần ${w['Chi phí']} tệ trị, Công khố không đủ, tạm dừng.`); }
+        else { S['Công khố']['Tiền'] = m; w['Đã thanh toán'] = true; w['Trạng thái'] = w['Trạng thái'] || 'Đang xây'; }
+        keep.push(w);
+      }
+      S['Công trình'] = keep;
+      for (const [n] of Object.entries(S['Cơ sở vật chất'] || {})) if (!(P['Cơ sở vật chất'] && P['Cơ sở vật chất'][n]) && !S['Công trình'].some((w) => w['Đối tượng'] === n)) {
+        const fresh = (S['Biên niên'] || []).length > (P['Biên niên'] || []).length;
+        if (!fresh) tips.push(`Thêm mới cơ sở “${n}”: chỉ khi tiếp quản/thu giữ kiến trúc có sẵn mới thêm thẳng và ghi Biên niên trong lượt; xây mới phải mở Công trình.`);
+      }
+      guardMembers(P, S, next, today, tips, rand);
+    } else if (!P) {
+      if (!S['Thu chi']['Lần quyết toán trước'] && isNum(today)) S['Thu chi']['Lần quyết toán trước'] = fmtDate(monthStart(today));
+      if (!S['Ngày lập tông'] && isNum(today)) S['Ngày lập tông'] = fmtDate(today);
+      for (const w of S['Công trình']) {
+        if (!w['Khởi công'] && isNum(today)) w['Khởi công'] = fmtDate(today);
+        if (w['Trạng thái'] !== 'Đang xây' || w['Đã thanh toán']) continue;
+        const m = vaultAdd(S['Công khố']['Tiền'], cp, -(w['Chi phí'] || 0));
+        if (m == null) { w['Trạng thái'] = 'Tạm dừng'; tips.push(`Công trình “${w['Tên gọi']}” cần ${w['Chi phí']} tệ trị, Công khố không đủ, tạm dừng.`); }
+        else { S['Công khố']['Tiền'] = m; w['Đã thanh toán'] = true; }
+      }
+    }
+    if (isNum(today)) {
+      for (const w of S['Công trình'].slice()) {
+        if (w['Trạng thái'] !== 'Đang xây') continue;
+        const k = dateKey(w['Khởi công']);
+        if (k == null) continue;
+        const done = addDays(k, w['Thời hạn']);
+        if (today < done) continue;
+        S['Công trình'] = S['Công trình'].filter((x) => x !== w);
+        completeProject(S, w, done, tips);
+      }
+      settleMonths(S, next, today, tips, log);
+    }
+    const far = part === 'Thần Giới';
+    const cap = far ? SECT_LIMIT['Chờ xa'] : SECT_LIMIT['Chờ xử lý'];
+    const settled = S['Tông môn lệnh'].filter((o) => o['Trạng thái'] !== 'Chờ xử lý');
+    const keepSet = new Set([...settled.slice(-SECT_LIMIT['Giữ quyết toán']), ...S['Tông môn lệnh'].filter((o) => o['Trạng thái'] === 'Chờ xử lý').slice(0, cap)]);
+    S['Tông môn lệnh'] = S['Tông môn lệnh'].filter((o) => keepSet.has(o));
+    finishSect(S, next, part, today);
+    const row = rankRow(S['Vị giai']);
+    const born = S['Tông môn nguyên tác'] && rankRow((SBC['Vị giai nguyên tác'] || {})[S['Tông môn nguyên tác']]);
+    if (row && row['Chi phối cục diện'] && !(born && born['Chi phối cục diện'] && rankNo(born['Tên gọi']) >= rankNo(row['Tên gọi']))) {
+      const named = Object.values(next['Hiệu ứng hồ điệp'] || {}).some((b) => [b && b['Tên gọi'], b && b['Hướng đi thực tế']].join('').includes(S['Tên gọi']));
+      if (!named) tips.push(`${S['Tên gọi']} đã đạt vị giai “${row['Tên gọi']}” (Chi phối cục diện): lượt này hãy đăng ký một Hiệu ứng hồ điệp mới.`);
+    }
+  }
+  if (next['Nhân vật chính'] && !heir) guardBloods(prev && prev['Nhân vật chính'] && prev['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên'] || 'Nhân vật chính', skip, log);
+  for (const [n, p] of entriesOf(next['Nhân vật'])) {
+    const o = prev && prev['Nhân vật'] && prev['Nhân vật'][n];
+    if (o) guardBloods(o['Huyết mạch'], p['Huyết mạch'], n, skip, log);
+  }
+  if (next['Nhân vật chính']) next['Nhân vật chính']['Huyết mạch'] = finishBloods(next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên']);
+  for (const [n, p] of entriesOf(next['Nhân vật'])) p['Huyết mạch'] = finishBloods(p['Huyết mạch'], n);
+  const notes = [...SBC_NOTES, ...tips];
+  SBC_NOTES.length = 0;
+  next['Nhắc nhở kịch bản'] = [...new Set(notes)].slice(0, SECT_LIMIT['Nhắc nhở']).map((x) => [...String(x)].slice(0, 320).join(''));
+  return log.length || tips.length ? { log, tips } : null;
+}
+
+// ───────── Đổi đời: Gieo hưng suy & chiết toán ─────────
+function fateWeights(S, next, extra) {
+  const rollCfg = SBC['Gieo xúc xắc'] || {};
+  const base = { ...(rollCfg['Trọng số cơ bản'] || {}) };
+  const add = {};
+  const ctx = {
+    'Lão tổ': !!(extra && extra['Lão tổ']), 'Tướng vị': S['Hưng suy'], 'Vị giai': S['Vị giai'], 'Nội tình': S['Nội tình'] || 0,
+    'Võ Hồn truyền thừa': Object.keys((S['Truyền thừa tông môn'] && S['Truyền thừa tông môn']['Võ Hồn']) || {}).length,
+    'Phần tiếp theo': extra && extra['Phần tiếp theo'],
+  };
+  for (const m of rollCfg['Điều chỉnh'] || []) {
+    const c = m['Điều kiện'] || {};
+    let ok = true;
+    if ('Lão tổ' in c) ok = ok && ctx['Lão tổ'] === !!c['Lão tổ'];
+    if (c['Tướng vị']) ok = ok && c['Tướng vị'].includes(ctx['Tướng vị']);
+    if (c['Vị giai tối thiểu']) ok = ok && rankNo(ctx['Vị giai']) >= rankNo(c['Vị giai tối thiểu']);
+    if ('Nội tình tối thiểu' in c) ok = ok && ctx['Nội tình'] >= c['Nội tình tối thiểu'];
+    if ('Võ Hồn truyền thừa tối thiểu' in c) ok = ok && ctx['Võ Hồn truyền thừa'] >= c['Võ Hồn truyền thừa tối thiểu'];
+    if (c['Phần tiếp theo']) ok = ok && ctx['Phần tiếp theo'] === c['Phần tiếp theo'];
+    if (ok) for (const [k, v] of Object.entries(m['Cộng'] || {})) add[k] = (add[k] || 0) + v;
+  }
+  const w = {};
+  for (const [k, v] of Object.entries(base)) w[k] = Math.max(0, v + (add[k] || 0));
+  if (!Object.values(w).some((x) => x > 0)) return base;
+  return w;
+}
+function rollFate(weights, rand = Math.random) {
+  const list = Object.entries(weights).map(([n, w]) => ({ 'Tên': n, 'Quyền': w }));
+  return pick(rand, list, 'Quyền')['Tên'];
+}
+const fateRow = (name) => (SBC['Hưng suy đợt'] || []).find((d) => d['Tên gọi'] === name) || null;
+function convertSect(S, fateName, nextPart, fromKey, startKey) {
+  const d = fateRow(fateName);
+  const s = sbcClone(S);
+  if (!d) return s;
+  const f = d['Chiết toán'] || {};
+  const ratio = (k, def) => (isNum(f[k]) ? f[k] : def);
+  s['Hưng suy'] = d['Tướng vị'];
+  s['Nội tình'] = Math.round((s['Nội tình'] || 0) * ratio('Nội tình', 0.5));
+  const cpTo = sectCoinPart(s, startKey);
+  const value = vaultValue(s['Công khố']['Tiền'], sectCoinPart(S, fromKey)) * ratio('Công khố', 0.2);
+  s['Công khố'] = { 'Tiền': vaultAdd({}, cpTo, value) || normVault({}, cpTo), 'Vật tư': {} };
+  const drop = (txt) => { const m = String(txt || '').match(/giảm\s*(\d)/iu); return m ? Number(m[1]) : 1; };
+  const fit = (t) => !t || !Array.isArray(t['Phần']) || t['Phần'].includes(nextPart);
+  const ruin = /di tích|hư hại/iu.test(String(f['Cơ sở vật chất'] || ''));
+  for (const [n, x] of Object.entries(s['Cơ sở vật chất'])) {
+    const t = sbcFac(x['Mẫu']);
+    if (!fit(t)) { if (ruin) { x['Cấp'] = 1; x['Trạng thái'] = 'Hư hại'; } else delete s['Cơ sở vật chất'][n]; continue; }
+    x['Cấp'] = Math.max(1, x['Cấp'] - drop(f['Cơ sở vật chất']));
+    if (/hủy hết|hư hại hoàn toàn/iu.test(String(f['Cơ sở vật chất'] || ''))) x['Trạng thái'] = 'Hư hại';
+  }
+  for (const [n, x] of Object.entries(s['Sản nghiệp'])) {
+    const t = sbcInd(x['Mẫu']);
+    if (!fit(t) || /xóa về 0|thất tán toàn bộ|tất cả xóa/iu.test(String(f['Sản nghiệp'] || ''))) { delete s['Sản nghiệp'][n]; continue; }
+    x['Cấp'] = Math.max(1, x['Cấp'] - drop(f['Sản nghiệp']));
+  }
+  s['Công trình'] = [];
+  const H = s['Truyền thừa tông môn'];
+  const keepPart = (rec, r) => { const ks = Object.keys(rec); const n = Math.round(ks.length * r); const out = {}; for (const k of ks.slice(0, n)) out[k] = rec[k]; return out; };
+  if (ratio('Võ Hồn', 1) < 1) H['Võ Hồn'] = keepPart(H['Võ Hồn'], ratio('Võ Hồn', 1));
+  for (const w of Object.values(H['Võ Hồn'])) w['Người đang giữ'] = [];
+  for (const g of Object.values(H['Công pháp'])) g['Độ hoàn chỉnh'] = Math.round(g['Độ hoàn chỉnh'] * ratio('Công pháp', 0.8));
+  H['Trấn tông chi bảo'] = keepPart(H['Trấn tông chi bảo'], ratio('Trấn tông chi bảo', 0.5));
+  for (const t of Object.values(H['Trấn tông chi bảo'])) t['Nắm giữ'] = 'Tông môn';
+  s['Môn nhân'] = {};
+  s['Tông môn lệnh'] = [];
+  s['Biên niên'] = [{ 'Ngày tháng': fmtDate(startKey), 'Sự việc': [...`Sau vạn năm · ${fateName}`].slice(0, 160).join('') }];
+  s['Thu chi'] = { 'Thu tháng': {}, 'Chi tháng': {}, 'Ròng': {}, 'Lần quyết toán trước': fmtDate(monthStart(startKey)), 'Nợ phí': 0 };
+  return s;
+}
+function diluteFactor(S, fateName, years, hasElder) {
+  const t = (SBC['Di truyền'] && SBC['Di truyền']['Huyết mạch']) || { 'Hệ số mỗi nghìn năm': 0.88, 'Điều chỉnh': [] };
+  let k = t['Hệ số mỗi nghìn năm'];
+  for (const m of t['Điều chỉnh'] || []) {
+    const c = String(m['Điều kiện'] || '');
+    const hit = (/cơ sở vật chất hệ huyết mạch/iu.test(c) && Object.values(S['Cơ sở vật chất'] || {}).some((f) => f['Hạng mục'] === 'Huyết mạch' && f['Trạng thái'] === 'Bình thường'))
+      || (/Đỉnh Thịnh Diên Tục/u.test(c) && fateName === 'Đỉnh Thịnh Diên Tục')
+      || (/Thủ Thành hoặc Trung Hưng Tái Khởi/u.test(c) && (fateName === 'Thủ Thành' || fateName === 'Trung Hưng Tái Khởi'))
+      || (/Lão tổ/u.test(c) && hasElder);
+    if (hit) k = Math.max(k, m['Hệ số']);
+  }
+  return Math.pow(k, Math.max(0, years) / 1000);
+}
+
 
 /* eslint-disable no-shadow */
 function buildSchema(z) {
@@ -969,6 +1999,129 @@ function buildSchema(z) {
     })),
   }, LUCK_ROOT_KEYS);
 
+  // ── Huyết mạch & Tông môn (Wave 2; giới hạn ký tự nới rộng cho tiếng Việt) ──
+  const NameList = pre((v) => {
+    if (v == null || v === '' || (typeof v === 'string' && NULL_WORD.test(v.trim()))) return null;
+    const list = (Array.isArray(v) ? v : String(v).split(/[、，,+＋]/u)).map((x) => String(x).trim()).filter(Boolean);
+    return list.length ? list : null;
+  }, z.array(z.string()).nullable()).catch(null);
+  const Blood = O({
+    "Huyết hệ": Cut(40),
+    "Nguồn vị": E(BLOOD_SOURCES, 'Dư Mạch', ALIAS['Nguồn vị']),
+    "Nồng độ": N(0, 0, 100, true),
+    "Tầng thức tỉnh": N(0, 0, 99, true),
+    "Giới hạn thức tỉnh": DV(),
+    "Phẩm cấp": DV(),
+    "Nguồn gốc": E(BLOOD_ORIGINS, 'Tiên thiên', ALIAS['Nguồn gốc huyết mạch']),
+    "Biến từ": NameList,
+    "Thiên phú": Cut(200),
+    "Ngày nhận": SN(),
+  });
+  const Bloods = R(Blood, { keys: ['Tên gọi', 'Tên', 'Tên huyết mạch', '名称', '名', '血脉名'] });
+
+  const Facility = O({
+    "Hạng mục": E(FAC_KINDS, 'Khác', ALIAS['Hạng mục cơ sở']),
+    "Mẫu": SN(),
+    "Cấp": N(1, 1, 9, true),
+    "Hiệu quả": Cut(240),
+    "Bảo trì": N(0, 0, 1e8),
+    "Tích lũy": DV(),
+    "Trạng thái": E(['Bình thường', 'Ngừng dùng', 'Hư hại'], 'Bình thường', ALIAS['Trạng thái cơ sở']),
+    "Hoàn thành": SN(),
+  });
+  const Output = O({ "Trị giá": N(0, 0, 1e9), "Vật tư": A(O({ "Tên gọi": S(), "Số lượng": N(1, 0, 1e6, true) }), { single: (v) => 'Tên gọi' in v }) });
+  const Industry = O({
+    "Hạng mục": E(IND_KINDS, 'Khác', ALIAS['Hạng mục sản nghiệp']),
+    "Mẫu": SN(),
+    "Cấp": N(1, 1, 9, true),
+    "Địa điểm": Cut(80),
+    "Chủ sự": SN(),
+    "Sản lượng tháng": Output,
+    "Rủi ro": Cut(160),
+    "Trạng thái": E(['Kinh doanh', 'Tiêu điều', 'Bị chiếm', 'Ngừng hoạt động'], 'Kinh doanh', ALIAS['Trạng thái sản nghiệp']),
+  });
+  const Project = O({
+    "Tên gọi": Cut(80),
+    "Loại": E(['Xây mới', 'Nâng cấp', 'Tu sửa'], 'Xây mới', ALIAS['Loại công trình']),
+    "Đối tượng": Cut(80),
+    "Mẫu": SN(),
+    "Cấp mục tiêu": N(1, 1, 9, true),
+    "Khởi công": S(),
+    "Thời hạn": N(30, 1, 36500, true),
+    "Hoàn thành": DV(),
+    "Chi phí": N(0, 0, 1e9),
+    "Trạng thái": E(['Đang xây', 'Tạm dừng'], 'Đang xây', ALIAS['Trạng thái công trình']),
+    "Tiến độ": DV(),
+    "Đã thanh toán": B(false),
+  });
+  const SoulHeir = O({
+    "Hình thái": E(['Khí Võ Hồn', 'Thú Võ Hồn', 'Thực Vật Võ Hồn', 'Nguyên Tố Võ Hồn', 'Bản Thể Võ Hồn', 'Thần Tứ Võ Hồn', 'Huyết mạch'], 'Khí Võ Hồn', ALIAS['Hình thái Võ Hồn']),
+    "Phẩm chất": E(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'], 'Phổ thông', ALIAS['Phẩm chất']),
+    "Di truyền": E(['Đích hệ', 'Huyết thân', 'Phụ hệ', 'Mẫu hệ'], 'Huyết thân', ALIAS['Di truyền']),
+    "Giải thích": Cut(160),
+    "Người đang giữ": SA(/[、，,]/u),
+  });
+  const Member = O({
+    "Đời thứ": N(1, -999, 9999, true),
+    "Xuất thân": E(['Huyết thân', 'Ngoại tính', 'Thú tộc'], 'Ngoại tính', ALIAS['Xuất thân môn nhân']),
+    "Giới tính": E(['Nam', 'Nữ', 'Khác'], 'Nam', ALIAS['Giới tính']),
+    "Tuổi": NN(0, 1e7, true),
+    "Cha": SN(), "Mẹ": SN(), "Sư phụ": SN(),
+    "Chức vị": Cut(40),
+    "Võ Hồn": Cut(96),
+    "Cấp bậc Hồn lực": NN(0, 300, true),
+    "Niên hạn tu vi": NN(0, 1e8, true),
+    "Huyết mạch": ON({ "Tên gọi": S(), "Nồng độ": N(0, 0, 100, true), "Tầng": NN(0, 99, true) }),
+    "Trạng thái": E(['Còn sống', 'Bế quan', 'Ra ngoài', 'Ngã xuống', 'Phản tông'], 'Còn sống', ALIAS['Trạng thái môn nhân']),
+    "Hồ sơ": SN(),
+    "Cấp bậc tương đương": DV(),
+    "Ghi chú": Cut(160),
+  }, { "Hồn lực": 'Cấp bậc Hồn lực', "Cấp độ": 'Cấp bậc Hồn lực', "Tu vi": 'Niên hạn tu vi' });
+  const Sect = ON({
+    "Tên gọi": Cut(64),
+    "Hình thức tổ chức": E(SECT_FORMS, 'Tông môn', ALIAS['Hình thức tổ chức']),
+    "Nguồn gốc": E(SECT_ORIGINS, 'Lập tông trong chính văn', ALIAS['Nguồn gốc tông môn']),
+    "Tông môn nguyên tác": SN(),
+    "Môn phong": Cut(160),
+    "Trú địa": Cut(80),
+    "Ngày lập tông": SN(),
+    "Tông chủ": S(),
+    "Chức vị nhân vật chính": Cut(40),
+    "Phả hệ nhân vật chính": O({ "Đời thứ": N(1, -999, 9999, true), "Cha": SN(), "Mẹ": SN(), "Sư phụ": SN() }),
+    "Hưng suy": E(SECT_PHASES, 'Sơ khai', ALIAS['Hưng suy']),
+    "Nội tình": N(0, 0, 99999, true),
+    "Thanh thế": N(0, 0, 100, true),
+    "Nhân tâm": N(50, 0, 100, true),
+    "Thực lực": DV(),
+    "Vị giai": DV(),
+    "Công khố": O({
+      "Tiền": pre((v) => (isObj(v) ? v : {}), z.record(z.string(), z.any())).catch({}),
+      "Vật tư": R(O({ "Hạng mục": S('Tạp vật'), "Số lượng": N(1, 0, 1e9, true), "Giải thích": Cut(160), "Niên hạn": NN(0, 1e8, true).optional(), "Phẩm cấp": SN().optional() })),
+    }),
+    "Thu chi": O({ "Thu tháng": DV(), "Chi tháng": DV(), "Ròng": DV(), "Lần quyết toán trước": SN(), "Nợ phí": N(0, 0, 99, true) }),
+    "Cơ sở vật chất": R(Facility),
+    "Sản nghiệp": R(Industry),
+    "Công trình": A(Project, { single: (v) => 'Đối tượng' in v }),
+    "Truyền thừa tông môn": O({
+      "Võ Hồn": R(SoulHeir),
+      "Công pháp": R(O({ "Hạng mục": Cut(32), "Độ hoàn chỉnh": N(0, 0, 100, true), "Giải thích": Cut(160) })),
+      "Trấn tông chi bảo": R(O({ "Hạng mục": E(TREASURE_KINDS, 'Khác', ALIAS['Hạng mục bảo vật']), "Giải thích": Cut(160), "Nắm giữ": S('Tông môn') })),
+      "Tổ huấn": SA(),
+    }),
+    "Môn nhân": R(Member, { keys: ['Họ tên', 'Tên gọi', 'Tên', '全名', '姓名', '名称'] }),
+    "Tổ phổ": R(O({ "Đời thứ": N(1, -999, 9999, true), "Sinh tử": Cut(80), "Sinh bình": Cut(240), "Di trạch": Cut(160), "Từng là nhân vật chính": B(false) }), { keys: ['Họ tên', 'Tên gọi', 'Tên', '全名', '姓名', '名称'] }),
+    "Biên niên": A(O({ "Ngày tháng": S(), "Sự việc": Cut(160) }), { single: (v) => 'Sự việc' in v }),
+    "Tông môn lệnh": A(O({
+      "Lệnh": E(ORDER_KINDS, 'Khác', ALIAS['Tông môn lệnh']),
+      "Đối tượng": Cut(80),
+      "Giải thích": Cut(240),
+      "Hạ lệnh": S(),
+      "Trạng thái": E(['Chờ xử lý', 'Đã quyết toán', 'Bác bỏ'], 'Chờ xử lý', ALIAS['Trạng thái lệnh']),
+      "Kết quả": Cut(160),
+    }), { single: (v) => 'Lệnh' in v }),
+    "Lịch sử truyền thừa": O({ "Đời thứ": N(1, 1, 999, true), "Đổi đời": A(O({ "Ngày tháng": S(), "Phần": S(), "Từ": S(), "Đến": S(), "Hưng suy đợt": SN() }), { single: (v) => 'Đến' in v }) }),
+  });
+
   // ── Hồ sơ nhân vật (Nhân vật chính và NPC đồng cấu trúc; NPC có thêm có mặt, quan hệ v.v.) ──
   const base = {
     "Họ tên": S(), "Xưng hô": SN(), "Giới tính": E(['Nam', 'Nữ', 'Khác'], 'Nam', ALIAS['Giới tính']), "Tuổi": NN(0, 1e7, true),
@@ -991,10 +2144,11 @@ function buildSchema(z) {
     "Trang bị": Gear,
     "Nghề phụ trợ": RN(0, 10),
     "Thần đồ": Path,
+    "Huyết mạch": Bloods,
   };
   const npcExtra = {
     "Có mặt": B(false), "Vị trí": S(), "Hành động": S(), "Cảm xúc": S(), "Tiếng lòng": S(),
-    "Nhãn quan hệ": SA(/[、，,]/u), "Độ hảo cảm": N(0, -200, 200, true), "Giai đoạn hảo cảm": DV(), "Tình ý": NN(0, 100, true), "Chênh lệch cấp bậc": DV(),
+    "Nhãn quan hệ": SA(/[、，,]/u), "Độ hảo cảm": N(0, -200, 200, true), "Giai đoạn hảo cảm": DV(), "Tình ý": NN(0, 100, true), "Chênh lệch cấp bậc": DV(), "Quan hệ huyết mạch": DV(),
     "Phương thức liên lạc": B(false),
     "Căn cứ thiết lập": E(['Nguyên văn', 'Suy định', 'Quy tắc thẻ này'], 'Suy định', ALIAS['Căn cứ thiết lập']),
   };
@@ -1012,6 +2166,7 @@ function buildSchema(z) {
     "Cấp bậc tương đương": DV(), "Chênh lệch cấp bậc": DV(),
     "Tài nguyên": O({ "Khí huyết": N(100, 0, 100, true) }),
     "Trạng thái hiệu lực": R(Effect), "Giải thích": S(), "Hồ sơ": SN(),
+    "Huyết mạch": Bloods, "Áp chế huyết mạch": DV(),
   }, PERSON_KEYS);
 
   const Root = z.object({
@@ -1039,7 +2194,7 @@ function buildSchema(z) {
     "Lưu trữ nhân vật": R(O({ "Kết cục": S(), "Quan hệ": S() }), { keys: ['Họ tên'] }),
     "Nhân vật chính": Hero,
     "Nhân vật": R(Npc, { keys: ['Họ tên', 'Tên gọi'] }),
-    "Danh vọng thế lực": R(O({ "Danh vọng": N(0, -100, 100, true), "Thân phận": S(), "Điểm tích lũy": RN() })),
+    "Danh vọng thế lực": R(O({ "Danh vọng": N(0, -100, 100, true), "Thân phận": S(), "Điểm tích lũy": RN(), "Đối bản tông": EN(STANCES, ALIAS['Đối bản tông']) })),
     "Ví tiền": pre((v) => (isObj(v) ? v : {}), z.record(z.string(), z.any())).catch({}),
     "Hành trang": R(O({
       "Hạng mục": S('Tạp vật'), "Số lượng": N(1, 0, 1e9, true), "Giải thích": S(),
@@ -1049,6 +2204,8 @@ function buildSchema(z) {
       "Đang giao chiến": B(false), "Địa điểm": SN(), "Cục diện": SN(), "Định mức sát thương": DV(),
       "Phe ta": SA(/[、，,]/u), "Đối thủ": R(Opponent), "Điều kiện vượt cấp đã dùng": SA(),
     }),
+    "Tông môn": Sect,
+    "Nhắc nhở kịch bản": SA(),
   });
   return Root.transform(finishRoot);
 }
@@ -1224,6 +2381,7 @@ function cleanCallName(call, fullName) {
   return s;
 }
 function finishPerson(p, part, isHero) {
+  guardGodSoul(p, p['Họ tên'] || (isHero ? 'Nhân vật chính' : 'Nhân vật'));
   if ('Xưng hô' in p) p['Xưng hô'] = cleanCallName(p['Xưng hô'], p['Họ tên']);
   enforceRings(p);
   enforceLevel(p, part, isHero);
@@ -1270,11 +2428,13 @@ function finishLuck(L, today) {
 // ───────── Chiến đấu ─────────
 function finishBattle(b, r, H, part) {
   b['Định mức sát thương'] = b['Đang giao chiến'] ? DAMAGE_MODE[r['Thời không']['Tầng thời gian']] || 'Chân thực' : null;
+  const info = {};
   for (const [oppName, o] of entriesOf(b['Đối thủ'])) {
     const linked = o['Hồ sơ'] && r['Nhân vật'][o['Hồ sơ']];
     if (linked) {
       o['Cấp bậc tương đương'] = { "Hiện tại": linked['Cấp bậc tương đương']['Hiện tại'] };
       o['Chênh lệch cấp bậc'] = linked['Chênh lệch cấp bậc'];
+      info[oppName] = { "Trạng thái thường": linked['Cấp bậc tương đương']['Trạng thái thường'], "Thần vị": isTrueGod(linked) };
       continue;
     }
     let normal = isNum(o['Cấp bậc Hồn lực']) ? o['Cấp bậc Hồn lực'] : isNum(o['Niên hạn tu vi']) ? beastLevel(o['Niên hạn tu vi'], o['Hung thú']) : 0;
@@ -1287,11 +2447,14 @@ function finishBattle(b, r, H, part) {
     o['Cấp bậc tương đương'] = { "Hiện tại": currentLevel(normal, eff) };
     const oppGod = !!(o['Thần vị'] || (o['Thần giai'] && GOD_LEVEL[o['Thần giai']] >= 100) || (part === 'Thần Giới' && normal >= 100));
     o['Chênh lệch cấp bậc'] = gapOf(H, { "Hiện tại": o['Cấp bậc tương đương']['Hiện tại'], "Trạng thái thường": normal, "Thần vị": oppGod }, part);
+    info[oppName] = { "Trạng thái thường": normal, "Thần vị": oppGod };
   }
+  return info;
 }
 
 // ───────── Gốc ─────────
 function finishRoot(r) {
+  SBC_NOTES.length = 0;
   const t = r['Thời không'], g = r['Chỉ dẫn nguyên tác'];
   const key = fullDateKey(t['Ngày giới ngoại']);
   const part = key != null ? contentPart(ACT_INDEX, key) : t['Phần hiện tại'];
@@ -1308,16 +2471,29 @@ function finishRoot(r) {
   finishPerson(hero, P, true);
   finishLuck(hero['Khí vận'], key);
   if (hero['Họ tên'] && r['Nhân vật'][hero['Họ tên']]) delete r['Nhân vật'][hero['Họ tên']]; // Khi đóng vai nhân vật nguyên tác thì bản thân không vào hồ sơ NPC
+  hero['Huyết mạch'] = finishBloods(hero['Huyết mạch'], hero['Họ tên'] || 'Nhân vật chính');
   const H = { ...hero['Cấp bậc tương đương'], "Thần vị": isTrueGod(hero) };
   for (const [n, p] of entriesOf(r['Nhân vật'])) {
     if (!p['Họ tên']) p['Họ tên'] = n;
     finishPerson(p, P, false);
     p['Giai đoạn hảo cảm'] = affectionStage(p['Độ hảo cảm']);
     p['Chênh lệch cấp bậc'] = gapOf(H, { ...p['Cấp bậc tương đương'], "Thần vị": isTrueGod(p) }, P);
+    if (!Object.keys(p['Huyết mạch']).length) p['Huyết mạch'] = canonBloods(n, P, key) || (p['Xuất thân'] === 'Hồn thú' ? speciesBloods(p['Chủng tộc']) : null) || {};
+    p['Huyết mạch'] = finishBloods(p['Huyết mạch'], n);
   }
-  finishBattle(r['Chiến đấu'], r, H, P);
+  for (const [n, o] of entriesOf(r['Chiến đấu']['Đối thủ'])) o['Huyết mạch'] = finishBloods(o['Huyết mạch'], n);
+  const info = finishBattle(r['Chiến đấu'], r, H, P);
+  if (applyBloodRelations(r, P, info)) {
+    const H2 = { ...hero['Cấp bậc tương đương'], "Thần vị": isTrueGod(hero) };
+    for (const [, p] of entriesOf(r['Nhân vật'])) p['Chênh lệch cấp bậc'] = gapOf(H2, { ...p['Cấp bậc tương đương'], "Thần vị": isTrueGod(p) }, P);
+    for (const [n, o] of entriesOf(r['Chiến đấu']['Đối thủ'])) {
+      const m = info[n];
+      if (m) o['Chênh lệch cấp bậc'] = gapOf(H2, { "Hiện tại": o['Cấp bậc tương đương']['Hiện tại'], "Trạng thái thường": m['Trạng thái thường'], "Thần vị": m['Thần vị'] }, P);
+    }
+  }
   for (const [n, it] of entriesOf(r['Hành trang'])) if (it['Số lượng'] <= 0) delete r['Hành trang'][n];
   r['Ví tiền'] = normalizeWallet(r['Ví tiền'], part);
+  r['Tông môn'] = finishSect(r['Tông môn'], r, P, key);
   return r;
 }
 
@@ -4464,6 +5640,15 @@ return () => createDLExtHost({
 const Schema = buildSchema(z);
 
 // Chuyển cảnh xuyên phần, dọn sạch bảng chuyển màn và kiểm soát Khí vận đều phải đối chiếu dữ liệu trước và sau cập nhật, nên đặt trong sự kiện kết thúc cập nhật MVU
+function takeHeirPass() {
+  try {
+    const W = window.parent && window.parent !== window ? window.parent : window;
+    const t = W.__DL_SB_HEIR_PASS__;
+    if (t && typeof t.at === 'number' && Date.now() - t.at < 20000) { delete W.__DL_SB_HEIR_PASS__; return true; }
+  } catch (_) {}
+  return false;
+}
+
 async function watchCrossPart() {
   await waitGlobalInitialized('Mvu');
   eventOn(Mvu.events.VARIABLE_UPDATE_ENDED, (variables, before) => {
@@ -4480,6 +5665,12 @@ async function watchCrossPart() {
       if (log) console.warn('[Đấu La ZOD] Kiểm soát Khí vận', log);
     } catch (e) {
       console.error('[Đấu La ZOD] Kiểm soát Khí vận thất bại, Khí vận giữ nguyên như AI viết', e);
+    }
+    try {
+      const log = guardSect(prev, next, Math.random, { heir: takeHeirPass() });
+      if (log && log.log.length) console.info('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch', log.log);
+    } catch (e) {
+      console.error('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch thất bại, giữ nguyên như AI viết', e);
     }
   });
 }
