@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 1.3.1
+// DL-VN-REMOTE workshop.js 1.3.2
 (() => {
 'use strict';
 // shared/douluo.js
@@ -3997,7 +3997,7 @@ const { EntryError, createTavern, eventBinder, resolveHostWindow } = m_entry_src
 const { createSaveStore } = m_entry_src_saves;
 const { readState, touchLastCheck } = m_entry_src_store;
 const { createOverlay } = m_entry_src_ui;
-const SITE = "https://dlcygf.gcecilia.cn";
+const SITE = "https://douluo.730107129.xyz";
 const GLOBAL_KEY = '__DL_WORKSHOP__';
 const BUTTON = 'Công xưởng sáng tạo';
 const LINK_TIMEOUT = 15_000;
