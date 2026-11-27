@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "name": "【Mira】Vũ Trụ Đấu La - V1.6",
+  "count": 878,
+  "parts": [
+    {
+      "file": "worldbook-1.json",
+      "count": 220,
+      "bytes": 6337261,
+      "sha256": "41c8c669f64ddafcba48e667e95832d251094f59a607621ba75148e54db53c70"
+    },
+    {
+      "file": "worldbook-2.json",
+      "count": 223,
+      "bytes": 6343755,
+      "sha256": "a0b919828e70269455d9576a22d9fa7d88a82b4571ce264a2fe6d1a386d743be"
+    },
+    {
+      "file": "worldbook-3.json",
+      "count": 216,
+      "bytes": 6343437,
+      "sha256": "b48eec3ab6e71eb61aad904e5dfe1bc4454a39ad3898e73ff60df437311a0ad5"
+    },
+    {
+      "file": "worldbook-4.json",
+      "count": 219,
+      "bytes": 6339169,
+      "sha256": "9b101b921cda0afecba4c7a9b0bf4e3085e9a3b30ab041831d1e4828c35c815c"
+    }
+  ]
+}

@@ -1,0 +1,1900 @@
+// DL-VN-REMOTE floor.js 1.0.0
+;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
+const PROSE_CSS = "/* ═══════════════ Chính văn Đấu La: Thẻ màn, chuyển cảnh, đối thoại, tên, thẻ kỹ năng. Tất cả đều gắn dưới vùng chứa chính văn có data-dlp-theme, tên lớp và keyframes đều mang tiền tố dlp- ═══════════════ */\n[data-dlp-theme]{\n  container-type:inline-size;container-name:dlp;\n  --dlp-serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;\n  --dlp-sans:\"Open Sans\",\"Noto Sans\",\"Noto Sans SC\",\"Source Han Sans SC\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  --dlp-mono:\"JetBrains Mono\",\"Cascadia Mono\",\"Consolas\",monospace;\n  --dlp-on:#D9DDE1;--dlp-on2:#9AA5AE;--dlp-on-line:rgba(255,255,255,.24);\n}\n[data-dlp-theme][data-dlp-surface=\"light\"]{--dlp-on:#24262A;--dlp-on2:#5F656D;--dlp-on-line:rgba(0,0,0,.3)}\n[data-dlp-theme=\"shouzha\"]{\n  --dlp-bg:#F2EDE1;--dlp-bg2:#EBE4D3;--dlp-ink:#1E1C19;--dlp-ink2:#4C473D;--dlp-ink3:#6B6558;\n  --dlp-line:#B8AD95;--dlp-line2:#2B2924;--dlp-acc:#1F4E79;--dlp-acc-ink:#F4EFE3;--dlp-gold:#B88A1E;\n  --dlp-title:var(--dlp-serif);--dlp-num:inherit;--dlp-ring-edge:rgba(30,28,25,.5);\n}\n[data-dlp-theme=\"zhongduan\"]{\n  --dlp-bg:#14181B;--dlp-bg2:#1A2025;--dlp-ink:#D5DDE2;--dlp-ink2:#9BA9B3;--dlp-ink3:#7C8A94;\n  --dlp-line:#2F3C46;--dlp-line2:#4B5C68;--dlp-acc:#55C7DC;--dlp-acc-ink:#0C1114;--dlp-gold:#E8C25A;\n  --dlp-title:var(--dlp-sans);--dlp-num:var(--dlp-mono);--dlp-ring-edge:#8FA3B0;\n  --dlp-cut:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));\n}\n[data-dlp-theme=\"senlin\"]{\n  --dlp-bg:#0F1A15;--dlp-bg2:#15231C;--dlp-ink:#E6E0CF;--dlp-ink2:#AAB09A;--dlp-ink3:#8A957F;\n  --dlp-line:#2B3D31;--dlp-line2:#4E6A4B;--dlp-acc:#6FE3C4;--dlp-acc-ink:#0A130F;--dlp-gold:#E8C25A;\n  --dlp-title:var(--dlp-serif);--dlp-num:inherit;--dlp-ring-edge:#9DB3A0;\n}\n[data-dlp-theme] .dlp{box-sizing:border-box;position:relative;margin:.85em 0;font-family:var(--dlp-sans);font-style:normal;text-align:left;letter-spacing:0;line-height:1.6;font-variant-numeric:tabular-nums}\n[data-dlp-theme] .dlp *,[data-dlp-theme] .dlp *::before,[data-dlp-theme] .dlp *::after{box-sizing:border-box}\n[data-dlp-theme] p{margin:.85em 0;line-height:1.75}\n[data-dlp-theme] > p:first-child,[data-dlp-theme] [data-dl-zone] > p:first-child{margin-top:0}\n[data-dlp-theme] > p:last-child,[data-dlp-theme] [data-dl-zone] > p:last-child{margin-bottom:0}\n[data-dlp-theme] .dlp p{margin:0}\n[data-dlp-theme] .dlp strong,[data-dlp-theme] .dlp small,[data-dlp-theme] .dlp b,[data-dlp-theme] .dlp i{font-style:normal;text-decoration:none}\n[data-dlp-theme] .dlp:first-child{margin-top:0}\n.dlp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}\n\n/* ── Tên: 8 mã màu cộng màu nhân vật chính. d dùng trên nền tối, l dùng trên nền sáng. Chỉ tô màu các chữ được đánh dấu (chữ thứ 1 của tên hai, ba chữ; chữ thứ 1, 3 của tên bốn, năm chữ), các chữ còn lại cùng màu với văn bản xung quanh ── */\n[data-dlp-tone=\"0\"]{--d:#7CC7D9;--l:#1D6A80}\n[data-dlp-tone=\"1\"]{--d:#BFCB6A;--l:#5E6A12}\n[data-dlp-tone=\"2\"]{--d:#E28A9A;--l:#A23A52}\n[data-dlp-tone=\"3\"]{--d:#7FCB96;--l:#2A6E45}\n[data-dlp-tone=\"4\"]{--d:#B39BE6;--l:#5C3F9E}\n[data-dlp-tone=\"5\"]{--d:#E5A070;--l:#9A4E1C}\n[data-dlp-tone=\"6\"]{--d:#86A9EA;--l:#2C4F9E}\n[data-dlp-tone=\"7\"]{--d:#A9B8B0;--l:#4C5F56}\n[data-dlp-tone=\"hero\"]{--d:#F0CE6A;--l:#7A4B00}\n/* Tên trong chính văn: không phóng to, không in đậm, chỉ tô màu cho chữ được đánh dấu */\n.dlp-name{color:inherit;font-style:normal;white-space:nowrap}\n.dlp-name b{font-weight:600;color:var(--d)}\n[data-dlp-surface=\"light\"] .dlp-name b{color:var(--l)}\n/* Tên trong bong bóng và thẻ: đi theo màu nền của chủ đề */\n[data-dlp-theme=\"shouzha\"] .dlp .dlp-name b{color:var(--l)}\n[data-dlp-theme=\"zhongduan\"] .dlp .dlp-name b,[data-dlp-theme=\"senlin\"] .dlp .dlp-name b{color:var(--d)}\n/* Tên bên cạnh ảnh đại diện: phóng to tổng thể, chữ được đánh dấu lớn hơn một cỡ nữa; nó nằm trên màu nền quán rượu, màu sắc đi theo độ đậm nhạt của màu nền */\n[data-dlp-theme] .dlp-say > .dlp-col > .dlp-name{font:700 1.14em/1.3 var(--dlp-title);letter-spacing:.03em;color:var(--d)}\n[data-dlp-theme] .dlp-say > .dlp-col > .dlp-name b{font-size:1em;font-weight:700;color:var(--d)}\n[data-dlp-theme][data-dlp-surface=\"light\"] .dlp-say > .dlp-col > .dlp-name b{color:var(--l)}\n\n/* ── Thẻ màn ── */\n.dlp-story{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.2em .9em;padding:.65em .95em;background:var(--dlp-bg);color:var(--dlp-ink)}\n.dlp-st-mark{display:grid;place-items:center;color:var(--dlp-acc)}\n.dlp-st-mark .dlp-st-m{display:none}\n.dlp-st-mark svg.dlp-st-m{width:2.4em;height:2.4em}\n[data-dlp-theme=\"shouzha\"] .dlp-st-mark .dlp-st-m--seal,[data-dlp-theme=\"zhongduan\"] .dlp-st-mark .dlp-st-m--code,[data-dlp-theme=\"senlin\"] .dlp-st-mark .dlp-st-m--tree{display:block}\n.dlp-st-top{display:flex;flex-wrap:wrap;gap:0 .85em;font-size:.8em;color:var(--dlp-ink2)}\n.dlp-st-date{font-family:var(--dlp-num)}\n.dlp-st-title{display:block;font:700 1.22em/1.4 var(--dlp-title);letter-spacing:.09em;color:var(--dlp-ink);overflow-wrap:anywhere}\n.dlp-st-no{text-align:right;white-space:nowrap}\n.dlp-st-no b{display:block;font:600 .98em/1.4 var(--dlp-title);color:var(--dlp-ink)}\n.dlp-st-no small{display:block;font-size:.74em;color:var(--dlp-ink3);font-family:var(--dlp-num)}\n[data-dlp-theme=\"shouzha\"] .dlp-story{border-top:3px double var(--dlp-line2);border-bottom:3px double var(--dlp-line2)}\n[data-dlp-theme=\"shouzha\"] .dlp-st-mark{width:2.1em;height:2.1em;background:var(--dlp-acc);color:var(--dlp-acc-ink);font:700 1.15em/1 var(--dlp-serif);box-shadow:inset 0 0 0 2px var(--dlp-acc),inset 0 0 0 3px rgba(244,239,227,.7)}\n[data-dlp-theme=\"zhongduan\"] .dlp-story{background:var(--dlp-line2);clip-path:var(--dlp-cut);padding-left:1.1em}\n[data-dlp-theme=\"zhongduan\"] .dlp-story::before{content:\"\";position:absolute;inset:1px;z-index:0;clip-path:var(--dlp-cut);background:var(--dlp-bg) linear-gradient(rgba(85,199,220,.05) 1px,transparent 1px) 0 0/100% 4px}\n[data-dlp-theme=\"zhongduan\"] .dlp-story::after{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dlp-acc)}\n[data-dlp-theme=\"zhongduan\"] .dlp-story > *{position:relative;z-index:1}\n[data-dlp-theme=\"zhongduan\"] .dlp-st-mark{font:600 .8em/1 var(--dlp-mono);letter-spacing:.08em;padding:.45em .5em;border:1px solid var(--dlp-acc)}\n[data-dlp-theme=\"zhongduan\"] .dlp-st-title{letter-spacing:.05em}\n[data-dlp-theme=\"senlin\"] .dlp-story{border:1px solid var(--dlp-line);border-radius:2px;box-shadow:0 0 22px -10px var(--dlp-acc);background:var(--dlp-bg) radial-gradient(circle at 1.9em 50%,rgba(111,227,196,.12),transparent 4.5em)}\n.dlp-story[data-known=\"false\"] .dlp-st-no small{display:none}\n\n/* ── Khung mặc định cho thẻ khối cốt lõi khi script cốt lõi không chạy ── */\n.dlp-block{margin:1em 0;padding:.2em 0 .2em 1em;border-left:2px solid var(--dlp-on-line)}\n\n/* ── Chuyển cảnh: nằm trên màu nền quán rượu, màu chữ đi theo độ đậm nhạt của màu nền ── */\n.dlp-scene{display:flex;align-items:center;gap:.85em;margin:1.15em 0;color:var(--dlp-on)}\n.dlp-sc-rule{flex:1 1 0;height:1px;background:var(--dlp-on-line)}\n.dlp-sc-tag{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .7em;max-width:76%;text-align:center}\n.dlp-sc-tag b{font:600 .95em/1.5 var(--dlp-title)}\n.dlp-sc-tag small{font-size:.8em;color:var(--dlp-on2);font-family:var(--dlp-num)}\n[data-dlp-theme=\"shouzha\"] .dlp-sc-rule{height:3px;background:var(--dlp-on);opacity:.55;clip-path:polygon(0 45%,6% 10%,24% 30%,52% 0,81% 34%,100% 18%,97% 80%,70% 100%,38% 72%,9% 100%)}\n[data-dlp-theme=\"shouzha\"] .dlp-sc-tag b::before{content:\"〔\"}\n[data-dlp-theme=\"shouzha\"] .dlp-sc-tag b::after{content:\"〕\"}\n[data-dlp-theme=\"zhongduan\"] .dlp-sc-rule:first-child{background:linear-gradient(90deg,transparent,var(--dlp-acc))}\n[data-dlp-theme=\"zhongduan\"] .dlp-sc-rule:last-child{background:linear-gradient(90deg,var(--dlp-acc),transparent)}\n[data-dlp-theme=\"zhongduan\"] .dlp-sc-tag b::before{content:\"// \";font-family:var(--dlp-mono);opacity:.6}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule{position:relative}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule:first-child{background:linear-gradient(90deg,transparent,var(--dlp-on-line))}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule:last-child{background:linear-gradient(90deg,var(--dlp-on-line),transparent)}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule::after{content:\"\";position:absolute;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--dlp-acc);box-shadow:0 0 8px 1px var(--dlp-acc)}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule:first-child::after{right:0}\n[data-dlp-theme=\"senlin\"] .dlp-sc-rule:last-child::after{left:0}\n\n/* ── Đối thoại: ảnh đại diện tròn (viền ngoài là màu hồn hoàn cao nhất của người đó), tên, bong bóng; nhân vật chính xếp đối xứng bên phải ── */\n.dlp-say{display:flex;align-items:flex-start;gap:.75em;--dlp-face:64px;--dlp-tone:var(--d)}\n[data-dlp-theme=\"shouzha\"] .dlp-say{--dlp-tone:var(--l)}\n.dlp-say[data-side=\"me\"]{flex-direction:row-reverse}\n[data-dlp-theme] .dlp-say[data-cont]{margin-top:-.45em}\n.dlp-face,.dlp-gap{flex:none;width:var(--dlp-face)}\n.dlp-face{position:relative;display:grid;place-items:center;height:var(--dlp-face);border-radius:50%;background:var(--dlp-bg2);border:3px solid var(--dlp-rim,var(--dlp-line2));box-shadow:0 0 0 1px var(--dlp-ring-edge);overflow:hidden}\n.dlp-face img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}\n.dlp-face b{font:700 calc(var(--dlp-face) * .42)/1 var(--dlp-title);color:var(--dlp-tone)}\n[data-dlp-theme=\"senlin\"] .dlp-face{box-shadow:0 0 0 1px var(--dlp-ring-edge),0 0 14px -3px var(--dlp-rim,transparent)}\n.dlp-col{display:flex;flex-direction:column;align-items:flex-start;gap:.34em;min-width:0;max-width:min(34em,calc(100% - var(--dlp-face) - .75em))}\n.dlp-say[data-side=\"me\"] .dlp-col{align-items:flex-end}\n[data-dlp-theme] .dlp-bubble{position:relative;padding:.55em .9em;background:var(--dlp-bg);color:var(--dlp-ink);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}\n[data-dlp-theme=\"shouzha\"] .dlp-bubble{border:1px solid var(--dlp-line2);box-shadow:inset 0 0 0 3px var(--dlp-bg),inset 0 0 0 4px var(--dlp-line);padding:.65em 1em}\n[data-dlp-theme=\"shouzha\"] .dlp-bubble::before{content:\"\";position:absolute;top:-1px;left:-1px;width:9px;height:9px;background:var(--dlp-tone)}\n[data-dlp-theme=\"shouzha\"] .dlp-say[data-side=\"me\"] .dlp-bubble::before{left:auto;right:-1px}\n[data-dlp-theme=\"zhongduan\"] .dlp-bubble{background:var(--dlp-line2);clip-path:var(--dlp-cut);padding-left:1.1em}\n[data-dlp-theme=\"zhongduan\"] .dlp-bubble::before{content:\"\";position:absolute;inset:1px;z-index:-1;clip-path:var(--dlp-cut);background:var(--dlp-bg) linear-gradient(rgba(85,199,220,.045) 1px,transparent 1px) 0 0/100% 4px}\n[data-dlp-theme=\"zhongduan\"] .dlp-bubble{z-index:0}\n[data-dlp-theme=\"zhongduan\"] .dlp-bubble::after{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dlp-tone)}\n[data-dlp-theme=\"zhongduan\"] .dlp-say[data-side=\"me\"] .dlp-bubble{padding-left:.9em;padding-right:1.1em}\n[data-dlp-theme=\"zhongduan\"] .dlp-say[data-side=\"me\"] .dlp-bubble::after{left:auto;right:0}\n[data-dlp-theme=\"senlin\"] .dlp-bubble{background:var(--dlp-bg2);border:1px solid var(--dlp-line);border-radius:2px;box-shadow:0 8px 20px -14px var(--dlp-tone)}\n[data-dlp-theme=\"senlin\"] .dlp-bubble::before{content:\"\";position:absolute;top:-3px;left:12px;width:5px;height:5px;border-radius:50%;background:var(--dlp-tone);box-shadow:0 0 8px 1px var(--dlp-tone)}\n[data-dlp-theme=\"senlin\"] .dlp-say[data-side=\"me\"] .dlp-bubble::before{left:auto;right:12px}\n.dlp-caret{display:inline-block;width:.45em;height:1em;margin-left:.15em;vertical-align:-.12em;background:currentColor;opacity:.6;animation:dlp-blink 1s steps(2,jump-none) infinite}\n\n/* ── Thẻ kỹ năng ── */\n.dlp-skill{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.2em 1em;padding:.75em 1em;background:var(--dlp-bg);color:var(--dlp-ink);overflow:hidden;--dlp-rc:var(--dlp-line2);--dlp-rcv:var(--dlp-rc)}\n.dlp-skill[data-dark]{--dlp-rcv:var(--dlp-ring-edge)}\n.dlp-sk-em{width:5.4em;height:5.4em}\n.dlp-sk-em svg{display:block;width:100%;height:100%;overflow:visible}\n.dlp-sk-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em;font-size:.82em;color:var(--dlp-ink2)}\n.dlp-sk-top .dlp-name{font-weight:600;color:var(--dlp-ink)}\n.dlp-sk-kind{margin-left:auto;padding:0 .6em;font-weight:600;color:var(--dlp-ink);border:1px solid var(--dlp-line2);white-space:nowrap}\n.dlp-sk-name{display:block;font:700 1.32em/1.35 var(--dlp-title);letter-spacing:.07em;color:var(--dlp-ink);overflow-wrap:anywhere}\n.dlp-sk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 .6em;font-size:.82em;color:var(--dlp-ink2)}\n.dlp-sk-dot{flex:none;width:.72em;height:.72em;border-radius:50%;background:var(--dlp-rc);box-shadow:0 0 0 1px var(--dlp-ring-edge)}\n.dlp-sk-meta b{font-weight:600;color:var(--dlp-ink)}\n.dlp-sk-loose{padding:0 .45em;font-size:.9em;color:var(--dlp-ink3);border:1px dashed var(--dlp-line2)}\n[data-dlp-theme] .dlp-sk-fx{margin-top:.3em;font-size:.9em;line-height:1.7;color:var(--dlp-ink2)}\n.dlp-sk-em text{font-family:var(--dlp-title);font-weight:700;fill:var(--dlp-ink);text-anchor:middle;dominant-baseline:central}\n.dlp-rg-c,.dlp-rg-e,.dlp-rg-g,.dlp-em-line{fill:none}\n.dlp-rg-e{stroke:var(--dlp-ring-edge);opacity:.55}\n.dlp-rg-g{stroke:var(--dlp-gold)}\n.dlp-rg{opacity:.42}\n.dlp-rg--on,.dlp-rg--all{opacity:1}\n.dlp-rg-halo{fill:none;stroke:var(--dlp-rcv);opacity:0}\n.dlp-em-fill{fill:var(--dlp-rcv);opacity:.14}\n.dlp-em-line{stroke:var(--dlp-rcv)}\n.dlp-em-ink{fill:var(--dlp-ink)}\n.dlp-rg,.dlp-rg-halo,.dlp-em-rip,.dlp-em-a,.dlp-em-b,.dlp-sk-em text{transform-box:fill-box;transform-origin:center}\n[data-dlp-theme=\"shouzha\"] .dlp-skill{border:1px solid var(--dlp-line2);box-shadow:inset 0 0 0 3px var(--dlp-bg),inset 0 0 0 4px var(--dlp-line);padding:.9em 1.1em}\n[data-dlp-theme=\"shouzha\"] .dlp-sk-name{border-bottom:2px solid var(--dlp-rcv);display:inline-block;padding-bottom:.05em}\n[data-dlp-theme=\"zhongduan\"] .dlp-skill{background:var(--dlp-line2);clip-path:var(--dlp-cut);padding-left:1.25em}\n[data-dlp-theme=\"zhongduan\"] .dlp-skill::before{content:\"\";position:absolute;inset:1px;z-index:0;clip-path:var(--dlp-cut);background:var(--dlp-bg) linear-gradient(rgba(85,199,220,.05) 1px,transparent 1px) 0 0/100% 4px}\n[data-dlp-theme=\"zhongduan\"] .dlp-skill::after{content:\"\";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--dlp-rcv)}\n[data-dlp-theme=\"zhongduan\"] .dlp-skill > *{position:relative;z-index:1}\n[data-dlp-theme=\"zhongduan\"] .dlp-sk-kind{border-color:var(--dlp-acc);color:var(--dlp-acc);font-family:var(--dlp-mono)}\n[data-dlp-theme=\"senlin\"] .dlp-skill{border:1px solid var(--dlp-line);border-radius:2px;box-shadow:0 0 26px -12px var(--dlp-rcv);background:var(--dlp-bg) radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 16%,transparent),transparent 6.5em)}\n[data-dlp-theme=\"senlin\"] .dlp-sk-kind{border-radius:2px;border-color:var(--dlp-line2)}\n\n/* Hoạt ảnh: chỉ phát một lần khi tầng này xuất hiện lần đầu (phần tử có data-play), --dlp-t là thời gian đã phát qua, khi vẽ lại sẽ phát tiếp */\n@keyframes dlp-blink{50%{opacity:0}}\n@keyframes dlp-in{from{opacity:0;transform:translateY(6px)}}\n@keyframes dlp-fade{from{opacity:0}}\n@keyframes dlp-draw{from{stroke-dashoffset:100}}\n@keyframes dlp-halo{0%{opacity:.75;transform:scale(.86)}100%{opacity:0;transform:scale(1.5)}}\n@keyframes dlp-pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.12)}}\n@keyframes dlp-grow{from{opacity:0;transform:scale(.25)}}\n@keyframes dlp-left{from{opacity:0;transform:translateX(-16px)}}\n@keyframes dlp-right{from{opacity:0;transform:translateX(16px)}}\n@keyframes dlp-sweep{0%{opacity:0;transform:translateX(-120%)}30%{opacity:.5}100%{opacity:0;transform:translateX(320%)}}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play]{animation:dlp-in .42s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--dlp-t,0s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .25s + var(--i,0) * .07s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on{animation:none}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on .dlp-rg-c{animation:dlp-draw .85s cubic-bezier(.3,.6,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on .dlp-rg-g{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + 1s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--all{animation:dlp-grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .15s + var(--i,0) * .08s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg-halo{animation:dlp-halo .9s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .95s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-em text{animation:dlp-pop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .75s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-rip{animation:dlp-grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .15s + var(--i,0) * .16s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-a{animation:dlp-left .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-b{animation:dlp-right .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-name,[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-meta,[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-fx{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .45s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-fx{animation-delay:calc(var(--dlp-t,0s) + .7s)}\n.dlp-sk-sweep{display:none}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-sweep{display:block;position:absolute;z-index:2;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(100deg,transparent,var(--dlp-rcv),transparent);opacity:0;animation:dlp-sweep 1s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .55s)}\n[data-dlp-motion=\"reduced\"] .dlp-skill[data-play]{animation:dlp-fade .3s ease-out both}\n[data-dlp-motion=\"off\"] .dlp-caret,[data-dlp-motion=\"reduced\"] .dlp-caret{animation:none}\n@media (prefers-reduced-motion:reduce){[data-dlp-theme] .dlp-skill[data-play],[data-dlp-theme] .dlp-skill[data-play] *{animation:none !important}.dlp-caret{animation:none}}\n\n\n/* ═══════════════ Khí vận & Kết cục: thẻ <luck> và <ending> ═══════════════ */\n@property --dlp-qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n[data-dlp-theme] .dlp-qy{--qy-ease:cubic-bezier(.2,.7,.2,1);--qy-snap:cubic-bezier(.7,0,.2,1);color:#E8E4DA;font-family:var(--dlp-serif)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Trắng\"],[data-tier=\"Bạch\"],[data-tier=\"\\00767d\"]){--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Vàng\"],[data-tier=\"Hoàng\"],[data-tier=\"\\009ec4\"]){--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Tím\"],[data-tier=\"Tử\"],[data-tier=\"\\007d2b\"]){--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Đỏ\"],[data-tier=\"Hồng\"],[data-tier=\"\\007ea2\"]){--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Kim\"],[data-tier=\"\\0091d1\"]){--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"Bảy màu\"],[data-tier=\"\\005f69\"]){--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Ách\"],[data-tier=\"Tai ách\"],[data-tier=\"\\005384\"]){--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n[data-dlp-theme] :is(.dlp-qy,.dlp-qy *):is([data-tier=\"Tuyệt\"],[data-tier=\"Tuyệt mệnh\"],[data-tier=\"\\007edd\"]){--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n/* Mệnh bài đơn dòng */\n[data-dlp-theme] .dlp-qy-line{display:flex;align-items:baseline;gap:.7em;padding:.42em .9em .42em .8em;line-height:1.8;background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 17%,#0c0c11),rgba(12,12,17,.92) 72%,rgba(12,12,17,.8));border-left:2px solid var(--c1);overflow:hidden}\n[data-dlp-theme] .dlp-qy-gl{flex:none;align-self:center;width:.6em;height:.6em;background:var(--c1);box-shadow:0 0 8px var(--c1);transform:rotate(45deg)}\n[data-dlp-theme] .dlp-qy-line b{flex:none;color:var(--c1);font-weight:700;letter-spacing:.08em;text-shadow:0 0 10px var(--cg)}\n[data-dlp-theme] .dlp-qy-line span{min-width:0;color:#d6d2c8}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]){border-image:linear-gradient(180deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF) 1;background:linear-gradient(90deg,#221f14,#111020 45%,rgba(12,12,17,.85))}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]) .dlp-qy-gl{background:conic-gradient(from var(--dlp-qa),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F)}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]) b{background:linear-gradient(90deg,#FFB341,#FFE45C,#7CF5C8,#9FB4FF,#D96BFF,#FFB341);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Kim\"],[data-tier=\"\\0091d1\"])::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,241,184,.16) 50%,transparent 60%);background-size:260% 100%;background-position:130% 0;pointer-events:none}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Ách\"],[data-tier=\"Tai ách\"],[data-tier=\"\\005384\"]){background:linear-gradient(90deg,#0a080e,rgba(40,34,50,.92) 62%,rgba(20,18,26,.85))}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Ách\"],[data-tier=\"Tai ách\"],[data-tier=\"\\005384\"]) b{color:#c9c2d6;text-shadow:none}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Tuyệt\"],[data-tier=\"Tuyệt mệnh\"],[data-tier=\"\\007edd\"]){background:linear-gradient(90deg,#3c040c,rgba(20,4,8,.94) 62%,rgba(14,4,7,.86))}\n[data-dlp-theme] .dlp-qy-line:is([data-tier=\"Tuyệt\"],[data-tier=\"Tuyệt mệnh\"],[data-tier=\"\\007edd\"]) b{color:#FF5A6E}\n/* Khối lớn dùng chung */\n[data-dlp-theme] .dlp-qy-blk{isolation:isolate;margin:1.2em 0;padding:1.1em 1.35em 1em;overflow:hidden}\n[data-dlp-theme] .dlp-qy-blk>header{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .7em;margin-bottom:.5em}\n[data-dlp-theme] .dlp-qy-k{font:700 10.5px/1 var(--dlp-mono);letter-spacing:.22em}\n[data-dlp-theme] .dlp-qy-t{margin:.2em 0;font:900 1.6em/1.2 var(--dlp-serif);letter-spacing:.08em;color:#fff}\n[data-dlp-theme] .dlp-qy-eff{margin:0 0 .5em;font-size:.86em;line-height:1.7;color:#b8b3a8}\n[data-dlp-theme] .dlp-qy-body{color:#dcd8cf}\n[data-dlp-theme] .dlp-qy-body p{margin:.5em 0 0}\n[data-dlp-theme] .dlp-qy-body .dlp{margin:.6em 0}\n[data-dlp-theme] .dlp-qy-blk[data-writing] .dlp-qy-t::after{content:'▍';margin-left:.2em;letter-spacing:0;color:var(--c1)}\n/* Tấn giai */\n[data-dlp-theme] .dlp-qy-up{border:1px solid color-mix(in srgb,var(--c1) 45%,transparent);background:radial-gradient(70% 120% at 50% 110%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 70%),linear-gradient(180deg,#0d0c10,#08070b)}\n[data-dlp-theme] .dlp-qy-up .dlp-qy-k{color:var(--c1)}\n[data-dlp-theme] .dlp-qy-col{position:absolute;inset:0;z-index:-1;pointer-events:none}\n[data-dlp-theme] .dlp-qy-col s{position:absolute;left:var(--x);bottom:-10px;width:2px;height:26px;background:linear-gradient(0deg,transparent,var(--c1));opacity:0}\n[data-dlp-theme] .dlp-qy-tr{display:flex;align-items:center;gap:.6em}\n[data-dlp-theme] .dlp-qy-chip{padding:3px 9px;font:800 12px/1.4 var(--dlp-mono);letter-spacing:.08em;color:#0b0b10;background:var(--c1)}\n[data-dlp-theme] .dlp-qy-chip:first-child{opacity:.55;filter:grayscale(.4)}\n[data-dlp-theme] .dlp-qy-chip:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]){background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n[data-dlp-theme] .dlp-qy-arr{position:relative;width:46px;height:2px;background:linear-gradient(90deg,transparent,var(--c1))}\n[data-dlp-theme] .dlp-qy-arr::after{content:\"\";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left-color:var(--c1)}\n[data-dlp-theme] .dlp-qy-up .dlp-qy-t{text-shadow:0 0 22px var(--cg)}\n/* Hóa giải / Áp chế */\n[data-dlp-theme] .dlp-qy-fix{border:1px solid #3b3644;background:linear-gradient(180deg,#0c0a10,#07060a)}\n[data-dlp-theme] .dlp-qy-fix::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 80% at 50% 0%,rgba(160,240,210,.22),transparent 70%)}\n[data-dlp-theme] .dlp-qy-fix .dlp-qy-k{color:#7BE0A6}\n[data-dlp-theme] .dlp-qy-fix[data-kind=\"press\"]::before{background:radial-gradient(60% 80% at 50% 0%,rgba(164,159,177,.16),transparent 70%)}\n[data-dlp-theme] .dlp-qy-fix[data-kind=\"press\"] .dlp-qy-k{color:#C9C2D6}\n[data-dlp-theme] .dlp-qy-fix .dlp-qy-t s{text-decoration-color:rgba(123,224,166,.8);text-decoration-thickness:2px;color:#b9b3c4}\n[data-dlp-theme] .dlp-qy-chain{display:block;width:min(320px,70%);height:auto;margin:0 0 .4em;overflow:visible}\n[data-dlp-theme] .dlp-qy-chain rect{fill:none;stroke:#8e88a0;stroke-width:2.2}\n[data-dlp-theme] .dlp-qy-chain g{transform-box:fill-box;transform-origin:center}\n[data-dlp-theme] .dlp-qy-fix[data-kind=\"free\"] .dlp-qy-chain .l{transform:translate(-40px,6px) rotate(-6deg);opacity:.16}\n[data-dlp-theme] .dlp-qy-fix[data-kind=\"free\"] .dlp-qy-chain .r{transform:translate(40px,-4px) rotate(5deg);opacity:.16}\n[data-dlp-theme] .dlp-qy-fix[data-kind=\"press\"] .dlp-qy-chain .r{transform:translate(14px,2px) rotate(3deg);opacity:.5}\n/* Điềm kiếp */\n[data-dlp-theme] .dlp-qy-omen{border:1px solid #5a0f19;background:radial-gradient(80% 100% at 50% 0%,rgba(224,38,59,.22),transparent 70%),linear-gradient(180deg,#120307,#060204)}\n[data-dlp-theme] .dlp-qy-omen::before{content:\"\";position:absolute;inset:0;z-index:-1;box-shadow:inset 0 0 60px rgba(224,38,59,.45);opacity:.6}\n[data-dlp-theme] .dlp-qy-omen[data-stage=\"2\"]::before{box-shadow:inset 0 0 90px rgba(224,38,59,.7)}\n[data-dlp-theme] .dlp-qy-omen .dlp-qy-k{color:#FF5A6E}\n[data-dlp-theme] .dlp-qy-st{display:inline-flex;gap:2px;margin-left:auto}\n[data-dlp-theme] .dlp-qy-st i{padding:2px 8px;font:700 10.5px/1.4 var(--dlp-serif);font-style:normal;letter-spacing:.1em;color:#6c5a5e;background:rgba(255,255,255,.04)}\n[data-dlp-theme] .dlp-qy-st i.on{color:#fff;background:#7a1322}\n[data-dlp-theme] .dlp-qy-st i.cur{background:#E0263B}\n[data-dlp-theme] .dlp-qy-omen .dlp-qy-t{position:relative;font-size:1.95em;letter-spacing:.2em;color:#FF4D63;text-shadow:0 0 20px rgba(224,38,59,.8)}\n[data-dlp-theme] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::before,[data-dlp-theme] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;opacity:0}\n[data-dlp-theme] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::before{color:#5FE3F0;clip-path:inset(0 0 60% 0)}\n[data-dlp-theme] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::after{color:#fff;clip-path:inset(55% 0 0 0)}\n[data-dlp-theme] .dlp-qy-crack{position:absolute;inset:0;z-index:-1;width:100%;height:100%}\n[data-dlp-theme] .dlp-qy-crack path{fill:none;stroke:rgba(255,90,110,.45);stroke-width:1.2;stroke-dasharray:600;vector-effect:non-scaling-stroke}\n[data-dlp-theme] .dlp-qy-who{margin:0;font:600 13px/1.6 var(--dlp-mono);color:#c07a84;letter-spacing:.08em}\n[data-dlp-theme] .dlp-qy-who b{font-size:18px;color:#FF5A6E}\n[data-dlp-theme] .dlp-qy-warn{margin:.5em 0 0;padding-left:.8em;border-left:2px solid #E0263B;font-style:italic;line-height:1.8;color:#FF8A98}\n[data-dlp-theme] .dlp-qy-omen .dlp-qy-body{color:#e2c9cd}\n[data-dlp-theme] .dlp-qy-hint{margin:.8em 0 0;padding:.5em .8em;font-size:.86em;line-height:1.6;color:#a8d8bc;background:rgba(123,224,166,.06);border:1px dashed rgba(123,224,166,.35)}\n/* Kết cục (Khí vận tử kiếp) */\n[data-dlp-theme] .dlp-qy-end{padding:1.6em 1.6em 1.2em;text-align:center;background:radial-gradient(80% 60% at 50% 0%,rgba(224,38,59,.18),transparent 70%),#050304;border:1px solid #3a0a12}\n[data-dlp-theme] .dlp-qy-endc{position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#E0263B 20%,#fff 50%,#E0263B 80%,transparent);box-shadow:0 0 20px #E0263B}\n[data-dlp-theme] .dlp-qy-end>header{justify-content:center}\n[data-dlp-theme] .dlp-qy-end .dlp-qy-k{color:#E0263B;letter-spacing:.35em}\n[data-dlp-theme] .dlp-qy-end .dlp-qy-t{font-size:1.8em;letter-spacing:.18em;color:#F4E8EA}\n[data-dlp-theme] .dlp-qy-end .dlp-qy-t small{margin-left:.6em;font-size:.45em;letter-spacing:.2em;color:#E0263B}\n[data-dlp-theme] .dlp-qy-end dl{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 26px;margin:.6em 0 .4em}\n[data-dlp-theme] .dlp-qy-end dt{font:600 10px/1.6 var(--dlp-mono);letter-spacing:.2em;color:#8a5a62}\n[data-dlp-theme] .dlp-qy-end dd{margin:0;font-weight:700;line-height:1.5;color:#fff}\n[data-dlp-theme] .dlp-qy-end .dlp-qy-body{text-align:left;color:#cdbfc2}\n[data-dlp-theme] .dlp-qy-endf{margin:.9em 0 0;font:600 11px/1 var(--dlp-mono);letter-spacing:.2em;color:#6b4a50}\n@keyframes dlp-qy-hue{to{--dlp-qa:360deg}}\n@keyframes dlp-qy-flow{to{background-position:200% 0}}\n@keyframes dlp-qy-shine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes dlp-qy-flick{0%,86%,100%{opacity:1}87%{opacity:.2}89%{opacity:1}91%{opacity:.4}}\n@keyframes dlp-qy-rise{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-220px);opacity:0}}\n@keyframes dlp-qy-beat{0%,100%{opacity:.3}12%{opacity:1}24%{opacity:.45}36%{opacity:.85}}\n@keyframes dlp-qy-gl{0%,80%,100%{transform:none;opacity:0}82%{transform:translateX(-4px);opacity:.6}86%{transform:translateX(3px);opacity:.5}}\n@keyframes dlp-qy-flip{0%{transform:rotateX(90deg);filter:brightness(3)}100%{transform:none}}\n@keyframes dlp-qy-glow{0%{letter-spacing:.26em;opacity:0}100%{opacity:1}}\n@keyframes dlp-qy-snapL{0%{transform:none;opacity:1}30%{transform:translateX(-2px);opacity:1}}\n@keyframes dlp-qy-snapR{0%{transform:none;opacity:1}30%{transform:translateX(2px);opacity:1}}\n@keyframes dlp-qy-dawn{0%,40%{opacity:0}}\n@keyframes dlp-qy-crack{from{stroke-dashoffset:600}}\n@keyframes dlp-qy-end{0%,30%{filter:brightness(0)}34%{filter:brightness(2.5)}40%{filter:brightness(.4)}100%{filter:none}}\n@keyframes dlp-qy-sweep{from{clip-path:inset(0 100% 0 0)}}\n[data-dlp-motion=\"full\"] .dlp-qy-line:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]) .dlp-qy-gl{animation:dlp-qy-hue 3s linear infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-line:is([data-tier=\"Thải\"],[data-tier=\"Thất thải\"],[data-tier=\"Thất Sắc\"],[data-tier=\"\\005f69\"]) b{animation:dlp-qy-flow 4s linear infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-line:is([data-tier=\"Kim\"],[data-tier=\"\\0091d1\"])::after{animation:dlp-qy-shine 4.4s var(--qy-ease) infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-line:is([data-tier=\"Tuyệt\"],[data-tier=\"Tuyệt mệnh\"],[data-tier=\"\\007edd\"]) b{animation:dlp-qy-flick 3.4s steps(1) infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-line[data-play]{animation:dlp-qy-sweep .7s var(--qy-ease) both;animation-delay:var(--dlp-t,0s)}\n[data-dlp-motion=\"full\"] .dlp-qy-col s{animation:dlp-qy-rise 2.6s var(--d) linear infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-up[data-play] .dlp-qy-chip.to{animation:dlp-qy-flip .9s var(--qy-snap) both;animation-delay:calc(var(--dlp-t,0s) + .3s)}\n[data-dlp-motion=\"full\"] .dlp-qy-up[data-play] .dlp-qy-t{animation:dlp-qy-glow 1.4s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .6s)}\n[data-dlp-motion=\"full\"] .dlp-qy-fix[data-play] .dlp-qy-chain .l{animation:dlp-qy-snapL 1.2s var(--qy-snap) both;animation-delay:calc(var(--dlp-t,0s) + .3s)}\n[data-dlp-motion=\"full\"] .dlp-qy-fix[data-play] .dlp-qy-chain .r{animation:dlp-qy-snapR 1.2s var(--qy-snap) both;animation-delay:calc(var(--dlp-t,0s) + .3s)}\n[data-dlp-motion=\"full\"] .dlp-qy-fix[data-play]::before{animation:dlp-qy-dawn 2.4s ease-out both;animation-delay:var(--dlp-t,0s)}\n[data-dlp-motion=\"full\"] .dlp-qy-omen::before{animation:dlp-qy-beat 1.8s ease-in-out infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-omen[data-stage=\"2\"]::before{animation-duration:.85s}\n[data-dlp-motion=\"full\"] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::before{animation:dlp-qy-gl 2.6s steps(1) infinite}\n[data-dlp-motion=\"full\"] .dlp-qy-omen[data-stage=\"2\"] .dlp-qy-t::after{animation:dlp-qy-gl 2.2s steps(1) infinite reverse}\n[data-dlp-motion=\"full\"] .dlp-qy-omen[data-play] .dlp-qy-crack path{animation:dlp-qy-crack 1.2s var(--qy-snap) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-qy-end[data-play]{animation:dlp-qy-end 1.6s ease-out both;animation-delay:var(--dlp-t,0s)}\n[data-dlp-motion=\"reduced\"] .dlp-qy[data-play]{animation:dlp-fade .3s ease-out both}\n@media (prefers-reduced-motion:reduce){[data-dlp-theme] .dlp-qy,[data-dlp-theme] .dlp-qy *,[data-dlp-theme] .dlp-qy::before,[data-dlp-theme] .dlp-qy::after,[data-dlp-theme] .dlp-qy *::before,[data-dlp-theme] .dlp-qy *::after{animation:none !important}}\n@container dlp (max-width:520px){\n  .dlp-qy-blk{padding:.9em .9em .8em}\n  .dlp-qy-t{font-size:1.35em}\n  .dlp-qy-omen .dlp-qy-t{font-size:1.5em;letter-spacing:.14em}\n  .dlp-qy-st i{padding:2px 5px}\n  .dlp-qy-end{padding:1.2em 1em 1em}\n}\n\n/* Màn hình hẹp (điện thoại): ảnh đại diện 56, thẻ màn chuyển số màn xuống dưới, huy hiệu của thẻ kỹ năng thu nhỏ */\n@container dlp (max-width:520px){\n  .dlp-say{--dlp-face:56px;gap:.6em}\n  .dlp-story{grid-template-columns:auto minmax(0,1fr);padding:.6em .8em}\n  .dlp-st-no{grid-column:2;text-align:left;display:flex;gap:.6em;align-items:baseline}\n  .dlp-skill{gap:.2em .75em;padding:.65em .8em}\n  .dlp-sk-em{width:4.2em;height:4.2em}\n  .dlp-sc-tag{max-width:84%}\n}\n/* ── Định dạng văn bản nâng cao (mã điều khiển §) ── */\n[data-dlp-theme] .dlp-fx{display:inline}\n[data-dlp-theme] .dlp-fx-h{font-size:1.38em;font-weight:700;line-height:1.35}\n[data-dlp-theme] .dlp-fx-b{font-size:1.16em;font-weight:600}\n[data-dlp-theme] .dlp-fx-s{font-size:.86em;opacity:.9}\n[data-dlp-theme] .dlp-fx-t{font-size:.75em;opacity:.78}\n[data-dlp-theme] .dlp-fx-i{font-style:italic}\n[data-dlp-theme] .dlp-fx-l{font-weight:700}\n[data-dlp-theme] .dlp-fx-m{text-decoration:line-through;opacity:.78}\n[data-dlp-theme] .dlp-fx-g{padding:.04em .32em;border-radius:3px;background:color-mix(in srgb,var(--dlp-gold,#E8C25A) 22%,transparent);box-shadow:0 0 8px -2px color-mix(in srgb,var(--dlp-gold,#E8C25A) 45%,transparent)}\n[data-dlp-theme] .dlp-fx-f{opacity:.52;filter:blur(.2px)}\n[data-dlp-theme] .dlp-fx-k{display:inline-block;animation:dlp-fx-shake .38s linear infinite}\n[data-dlp-theme] .dlp-fx-p{display:inline-block;animation:dlp-fx-pulse 1.3s ease-in-out infinite}\n[data-dlp-theme] .dlp-fx-w{display:inline}\n[data-dlp-theme] .dlp-fx-wc{display:inline-block;animation:dlp-fx-wave 1.6s ease-in-out infinite;animation-delay:calc(var(--wi,0) * .06s)}\n[data-dlp-theme] .dlp-fx-r{background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#b388ff,#ff6b6b);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dlp-fx-rainbow 4s linear infinite}\n[data-dlp-theme] .dlp-fx-o{display:inline;padding:.02em .28em;border-radius:3px;background:currentColor;color:transparent;cursor:pointer;transition:background .2s,color .2s;user-select:none}\n[data-dlp-theme] .dlp-fx-o:hover,[data-dlp-theme] .dlp-fx-o.is-open{background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;user-select:auto}\n[data-dlp-theme] .dlp-fx-n{position:relative;display:inline;border-bottom:1px dashed currentColor;cursor:help}\n[data-dlp-theme] .dlp-fx-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:40;min-width:12em;max-width:22em;width:max-content;padding:.5em .75em;border-radius:4px;background:var(--dlp-bg,#14181B);color:var(--dlp-ink,#D5DDE2);border:1px solid var(--dlp-line2,#4B5C68);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:.84em;font-style:normal;font-weight:400;line-height:1.55;white-space:pre-wrap;text-align:left;pointer-events:none}\n[data-dlp-theme] .dlp-fx-n:hover > .dlp-fx-tip,[data-dlp-theme] .dlp-fx-n:focus > .dlp-fx-tip,[data-dlp-theme] .dlp-fx-n.is-open > .dlp-fx-tip{display:block}\n@keyframes dlp-fx-shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-.7px,.5px)}50%{transform:translate(.7px,-.5px)}75%{transform:translate(-.5px,-.4px)}}\n@keyframes dlp-fx-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.68;transform:scale(1.03)}}\n@keyframes dlp-fx-wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2px)}}\n@keyframes dlp-fx-rainbow{0%{background-position:0% 50%}100%{background-position:220% 50%}}\n[data-dlp-motion=\"reduced\"] .dlp-fx-k,[data-dlp-motion=\"reduced\"] .dlp-fx-p,[data-dlp-motion=\"reduced\"] .dlp-fx-wc,[data-dlp-motion=\"reduced\"] .dlp-fx-r,\n[data-dlp-motion=\"off\"] .dlp-fx-k,[data-dlp-motion=\"off\"] .dlp-fx-p,[data-dlp-motion=\"off\"] .dlp-fx-wc,[data-dlp-motion=\"off\"] .dlp-fx-r{animation:none !important}\n/* ═══════════════ 六套新主题（跟状态栏同名同色）：海神、星穹走环柱的潮光与星野；琉璃、冰晶走魂卡的彩窗与冰棱；雷霆、六翼圣辉走锋势的斜切 ═══════════════ */\n[data-dlp-theme=\"hai\"]{\n  --dlp-bg:#082d38;--dlp-bg2:#0b3c48;--dlp-ink:#E4F4F1;--dlp-ink2:#A4C8C4;--dlp-ink3:#80A6A3;\n  --dlp-line:rgba(88,222,211,.24);--dlp-line2:#1F6A73;--dlp-acc:#58DED3;--dlp-acc-ink:#04212A;--dlp-gold:#F1CB6C;\n  --dlp-title:var(--dlp-serif);--dlp-num:inherit;--dlp-ring-edge:#9FD9D2;\n  --dlp-wave:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5'%3E%3Cpath d='M0 3Q4 0 8 3T16 3' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E\");\n}\n[data-dlp-theme=\"xing\"]{\n  --dlp-bg:#080A14;--dlp-bg2:#0E1222;--dlp-ink:#EEF1FB;--dlp-ink2:#A9B2CA;--dlp-ink3:#7F88A2;\n  --dlp-line:rgba(164,234,255,.18);--dlp-line2:#2C3A5A;--dlp-acc:#A4EAFF;--dlp-acc-ink:#05060D;--dlp-gold:#FFD08F;\n  --dlp-title:var(--dlp-sans);--dlp-num:var(--dlp-sans);--dlp-ring-edge:#A2B6D2;\n  --dlp-star:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);\n}\n[data-dlp-theme=\"liu\"]{\n  --dlp-bg:#17121F;--dlp-bg2:#1F1929;--dlp-ink:#F1EAD9;--dlp-ink2:#B6AC92;--dlp-ink3:#8E866F;\n  --dlp-line:rgba(214,190,130,.26);--dlp-line2:#6B5A35;--dlp-acc:#E3B04B;--dlp-acc-ink:#1A1408;--dlp-gold:#E3B04B;\n  --dlp-title:var(--dlp-serif);--dlp-num:\"Constantia\",\"Palatino Linotype\",\"Book Antiqua\",Georgia,serif;--dlp-ring-edge:#C8B98E;\n  --dlp-glass:conic-gradient(from 210deg at 50% 62%,#8f2d74,#1f63ad,#1f8f5e,#c98a1e,#b0486a,#5b3aa6,#8f2d74);\n  --dlp-arch:polygon(0 100%,0 34%,14% 14%,50% 0,86% 14%,100% 34%,100% 100%);\n}\n[data-dlp-theme=\"bing\"]{\n  --dlp-bg:#F7FBFE;--dlp-bg2:#E4F1F9;--dlp-ink:#0F2C44;--dlp-ink2:#49677D;--dlp-ink3:#6A8599;\n  --dlp-line:rgba(26,92,134,.24);--dlp-line2:rgba(26,92,134,.5);--dlp-acc:#0F7EA8;--dlp-acc-ink:#FFFFFF;--dlp-gold:#B8862B;\n  --dlp-title:var(--dlp-sans);--dlp-num:var(--dlp-sans);--dlp-ring-edge:rgba(15,44,68,.45);\n  --dlp-cut:polygon(0 8px,8px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);\n  --dlp-fill:linear-gradient(155deg,#ffffff 0 34%,#eef7fc 34% 61%,#f7fbfe 61% 78%,#e6f2f9 78%);\n  --dlp-aurora:linear-gradient(90deg,#46e6b4,#5abeff,#a06eff,#ff82c8);\n  --dlp-hex:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%);\n}\n[data-dlp-theme=\"lei\"]{\n  --dlp-bg:#0E0C20;--dlp-bg2:#15122E;--dlp-ink:#EEF4FF;--dlp-ink2:#A8ADCD;--dlp-ink3:#7C81A5;\n  --dlp-line:rgba(170,192,255,.22);--dlp-line2:#3B3C78;--dlp-acc:#F4FF58;--dlp-acc-ink:#0A0912;--dlp-gold:#F4FF58;\n  --dlp-title:var(--dlp-sans);--dlp-num:\"Impact\",\"Haettenschweiler\",\"Bahnschrift\",\"Arial Narrow\",sans-serif;--dlp-ring-edge:#AAB8E8;\n  --dlp-cut:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);\n  --dlp-fill:linear-gradient(100deg,#15122e,#0e0c20 60%) ;\n  --dlp-hex:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%);\n}\n[data-dlp-theme=\"sheng\"]{\n  --dlp-bg:#FFFDF4;--dlp-bg2:#F6ECD0;--dlp-ink:#2A2110;--dlp-ink2:#6C5E40;--dlp-ink3:#8C7C58;\n  --dlp-line:rgba(150,112,34,.32);--dlp-line2:#B8923A;--dlp-acc:#9A6F12;--dlp-acc-ink:#FFFDF4;--dlp-gold:#D3A640;\n  --dlp-title:var(--dlp-serif);--dlp-num:\"Constantia\",\"Palatino Linotype\",Georgia,serif;--dlp-ring-edge:rgba(42,33,16,.45);\n  --dlp-cut:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);\n  --dlp-fill:linear-gradient(180deg,#fffdf4,#fbf4df);\n  --dlp-hex:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%);\n}\n/* 名字与气泡色：浅底主题（冰晶、圣辉）用深一号的色 */\n[data-dlp-theme=\"bing\"] .dlp-say,[data-dlp-theme=\"sheng\"] .dlp-say{--dlp-tone:var(--l)}\n[data-dlp-theme=\"bing\"] .dlp .dlp-name b,[data-dlp-theme=\"sheng\"] .dlp .dlp-name b{color:var(--l)}\n[data-dlp-theme=\"hai\"] .dlp .dlp-name b,[data-dlp-theme=\"xing\"] .dlp .dlp-name b,[data-dlp-theme=\"liu\"] .dlp .dlp-name b,[data-dlp-theme=\"lei\"] .dlp .dlp-name b{color:var(--d)}\n[data-dlp-theme=\"lei\"] .dlp-say > .dlp-col > .dlp-name,[data-dlp-theme=\"sheng\"] .dlp-say > .dlp-col > .dlp-name{font-style:italic}\n[data-dlp-theme=\"xing\"] .dlp-say > .dlp-col > .dlp-name{letter-spacing:.18em}\n/* 幕签角标：海神舷窗、星穹四芒星、琉璃尖拱彩窗、冰晶六角、雷霆斜块、圣辉金六角 */\n[data-dlp-theme=\"hai\"] .dlp-st-mark .dlp-st-m--seal,[data-dlp-theme=\"liu\"] .dlp-st-mark .dlp-st-m--seal,[data-dlp-theme=\"bing\"] .dlp-st-mark .dlp-st-m--seal,[data-dlp-theme=\"sheng\"] .dlp-st-mark .dlp-st-m--seal,[data-dlp-theme=\"xing\"] .dlp-st-mark .dlp-st-m--star,[data-dlp-theme=\"lei\"] .dlp-st-mark .dlp-st-m--code{display:block}\n[data-dlp-theme=\"hai\"] .dlp-st-mark .dlp-st-m--seal{display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:50%;border:1.5px solid var(--dlp-gold);box-shadow:inset 0 0 0 3px var(--dlp-bg),inset 0 0 0 4px rgba(241,203,108,.45),0 0 14px -4px var(--dlp-acc);color:var(--dlp-gold);font:700 1.05em/1 var(--dlp-serif)}\n[data-dlp-theme=\"xing\"] .dlp-st-mark{color:var(--dlp-acc);filter:drop-shadow(0 0 6px rgba(164,234,255,.55))}\n[data-dlp-theme=\"liu\"] .dlp-st-mark .dlp-st-m--seal{display:grid;place-items:end center;width:2.2em;height:2.7em;padding-bottom:.3em;clip-path:var(--dlp-arch);background:radial-gradient(circle at 50% 70%,rgba(255,240,200,.35),transparent 60%),var(--dlp-glass);color:#FFF7E0;font:700 1.05em/1 var(--dlp-serif);text-shadow:0 0 3px #17121F,0 0 1px #17121F}\n[data-dlp-theme=\"bing\"] .dlp-st-mark .dlp-st-m--seal{display:grid;place-items:center;width:2.3em;height:2.55em;clip-path:var(--dlp-hex);background:linear-gradient(135deg,#1d5a86,#0f2c44 55%,#4a3aa0);color:#fff;font:500 1em/1 var(--dlp-sans)}\n[data-dlp-theme=\"lei\"] .dlp-st-mark .dlp-st-m--code{padding:.4em .9em .4em .7em;font:italic 700 .82em/1 var(--dlp-num);letter-spacing:.06em;color:var(--dlp-acc-ink);background:var(--dlp-acc);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);box-shadow:0 0 18px -4px var(--dlp-acc)}\n[data-dlp-theme=\"sheng\"] .dlp-st-mark .dlp-st-m--seal{display:grid;place-items:center;width:2.3em;height:2.55em;clip-path:var(--dlp-hex);background:linear-gradient(150deg,#f6dc8a,#d3a640 50%,#9a6f12);color:#2A2110;font:700 1.05em/1 var(--dlp-serif)}\n\n/* ── 海神：潮光 ── */\n[data-dlp-theme=\"hai\"] .dlp-story{position:relative;background:radial-gradient(60% 140% at 12% 0,rgba(88,222,211,.16),transparent 70%),linear-gradient(180deg,#0b3c48,#072a35);box-shadow:inset 0 1px 0 rgba(88,222,211,.45);padding-bottom:.95em}\n[data-dlp-theme=\"hai\"] .dlp-story::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--dlp-gold);opacity:.7;-webkit-mask:var(--dlp-wave) 0 0/16px 5px repeat-x;mask:var(--dlp-wave) 0 0/16px 5px repeat-x}\n[data-dlp-theme=\"hai\"] .dlp-sc-rule{height:5px;background:var(--dlp-on-line);-webkit-mask:var(--dlp-wave) 0 0/16px 5px repeat-x;mask:var(--dlp-wave) 0 0/16px 5px repeat-x}\n[data-dlp-theme=\"hai\"] .dlp-face{border-color:var(--dlp-rim,var(--dlp-line2));box-shadow:0 0 0 1px var(--dlp-ring-edge),0 0 16px -4px var(--dlp-rim,var(--dlp-acc))}\n[data-dlp-theme=\"hai\"] .dlp-bubble{position:relative;overflow:hidden;border-radius:3px 12px 12px 10px;padding-bottom:.78em;background:radial-gradient(90% 130% at 14% 0,rgba(110,235,228,.24),transparent 58%),radial-gradient(70% 110% at 92% 100%,rgba(241,203,108,.12),transparent 55%),linear-gradient(168deg,#0f4d60 0%,#093646 56%,#062634 100%);border:1px solid rgba(98,228,220,.34);box-shadow:inset 3px 0 0 var(--dlp-tone),inset 0 1px 0 rgba(140,242,235,.42),0 4px 14px -6px rgba(4,28,40,.65)}\n[data-dlp-theme=\"hai\"] .dlp-bubble::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background:linear-gradient(90deg,rgba(88,222,211,.82),rgba(241,203,108,.74) 55%,rgba(88,222,211,.5));opacity:.78;-webkit-mask:var(--dlp-wave) 0 0/18px 5px repeat-x;mask:var(--dlp-wave) 0 0/18px 5px repeat-x}\n[data-dlp-theme=\"hai\"] .dlp-say[data-side=\"me\"] .dlp-bubble{border-radius:12px 3px 10px 12px;box-shadow:inset -3px 0 0 var(--dlp-tone),inset 0 1px 0 rgba(140,242,235,.42),0 4px 14px -6px rgba(4,28,40,.65)}\n[data-dlp-theme=\"hai\"] .dlp-skill{position:relative;border:1px solid var(--dlp-line);background:radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 20%,transparent),transparent 6.5em),linear-gradient(180deg,#0b3c48,#072a35);box-shadow:inset 0 1px 0 rgba(88,222,211,.4);padding-bottom:1em}\n[data-dlp-theme=\"hai\"] .dlp-skill::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--dlp-rcv);opacity:.75;-webkit-mask:var(--dlp-wave) 0 0/16px 5px repeat-x;mask:var(--dlp-wave) 0 0/16px 5px repeat-x}\n[data-dlp-theme=\"hai\"] .dlp-sk-kind{border-color:var(--dlp-gold);color:var(--dlp-gold)}\n\n/* ── 星穹：星野、角标、四芒星 ── */\n[data-dlp-theme=\"xing\"] .dlp-story,[data-dlp-theme=\"xing\"] .dlp-skill{position:relative;background:radial-gradient(70% 160% at 0 0,rgba(18,104,128,.32),transparent 60%),radial-gradient(60% 140% at 100% 100%,rgba(150,44,92,.26),transparent 60%),var(--dlp-bg)}\n[data-dlp-theme=\"xing\"] .dlp-story::before,[data-dlp-theme=\"xing\"] .dlp-story::after,[data-dlp-theme=\"xing\"] .dlp-skill::before,[data-dlp-theme=\"xing\"] .dlp-skill::after,[data-dlp-theme=\"xing\"] .dlp-bubble::before,[data-dlp-theme=\"xing\"] .dlp-bubble::after{content:\"\";position:absolute;width:10px;height:10px;pointer-events:none}\n[data-dlp-theme=\"xing\"] .dlp-story::before,[data-dlp-theme=\"xing\"] .dlp-skill::before,[data-dlp-theme=\"xing\"] .dlp-bubble::before{left:0;top:0;border-left:1px solid var(--dlp-acc);border-top:1px solid var(--dlp-acc)}\n[data-dlp-theme=\"xing\"] .dlp-story::after,[data-dlp-theme=\"xing\"] .dlp-skill::after,[data-dlp-theme=\"xing\"] .dlp-bubble::after{right:0;bottom:0;border-right:1px solid var(--dlp-acc);border-bottom:1px solid var(--dlp-acc)}\n[data-dlp-theme=\"xing\"] .dlp-skill::after{border-color:var(--dlp-rcv)}\n[data-dlp-theme=\"xing\"] .dlp-skill{background:radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 22%,transparent),transparent 6.5em),radial-gradient(60% 140% at 100% 100%,rgba(150,44,92,.22),transparent 60%),var(--dlp-bg)}\n[data-dlp-theme=\"xing\"] .dlp-st-title,[data-dlp-theme=\"xing\"] .dlp-sk-name{font-weight:300;letter-spacing:.2em}\n[data-dlp-theme=\"xing\"] .dlp-sk-kind{border:0;padding:0;color:var(--dlp-acc)}\n[data-dlp-theme=\"xing\"] .dlp-sk-kind::before{content:\"[ \";opacity:.6}\n[data-dlp-theme=\"xing\"] .dlp-sk-kind::after{content:\" ]\";opacity:.6}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule{position:relative}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule:first-child{background:linear-gradient(90deg,transparent,var(--dlp-on-line))}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule:last-child{background:linear-gradient(90deg,var(--dlp-on-line),transparent)}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule::after{content:\"\";position:absolute;top:-4px;width:9px;height:9px;background:var(--dlp-acc);clip-path:var(--dlp-star);filter:drop-shadow(0 0 4px var(--dlp-acc))}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule:first-child::after{right:-2px}\n[data-dlp-theme=\"xing\"] .dlp-sc-rule:last-child::after{left:-2px}\n[data-dlp-theme=\"xing\"] .dlp-sc-tag b{font-weight:400;letter-spacing:.3em}\n[data-dlp-theme=\"xing\"] .dlp-face{border-width:1px;box-shadow:0 0 0 3px var(--dlp-bg),0 0 0 4px var(--dlp-rim,var(--dlp-line2)),0 0 18px -4px var(--dlp-rim,var(--dlp-acc))}\n[data-dlp-theme=\"xing\"] .dlp-bubble{position:relative;background:linear-gradient(180deg,#0e1222,#080a14);border:1px solid var(--dlp-line)}\n[data-dlp-theme=\"xing\"] .dlp-bubble::after{border-color:var(--dlp-tone)}\n\n/* ── 琉璃：彩窗、铅条、尖拱 ── */\n[data-dlp-theme=\"liu\"] .dlp-story,[data-dlp-theme=\"liu\"] .dlp-skill{background:radial-gradient(120% 160% at 100% 0,rgba(35,28,51,.9),transparent 70%),var(--dlp-bg);box-shadow:inset 0 0 0 1px var(--dlp-line2),inset 0 0 0 3px var(--dlp-bg),inset 0 0 0 4px rgba(227,176,75,.38)}\n[data-dlp-theme=\"liu\"] .dlp-story{padding:.75em 1.05em}\n[data-dlp-theme=\"liu\"] .dlp-st-title,[data-dlp-theme=\"liu\"] .dlp-sk-name{color:#F3D58A}\n[data-dlp-theme=\"liu\"] .dlp-skill{background:radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 24%,transparent),transparent 6.5em),var(--dlp-bg);padding:.9em 1.1em}\n[data-dlp-theme=\"liu\"] .dlp-sk-kind{border-color:var(--dlp-line2);color:var(--dlp-acc)}\n[data-dlp-theme=\"liu\"] .dlp-bubble{background:var(--dlp-bg2);box-shadow:inset 0 0 0 1px var(--dlp-line2),inset 0 0 0 3px var(--dlp-bg2),inset 0 0 0 4px rgba(227,176,75,.3);padding:.7em 1em}\n[data-dlp-theme=\"liu\"] .dlp-bubble::before{content:\"\";position:absolute;top:-5px;left:10px;width:12px;height:9px;background:var(--dlp-tone);clip-path:var(--dlp-arch);box-shadow:none}\n[data-dlp-theme=\"liu\"] .dlp-say[data-side=\"me\"] .dlp-bubble::before{left:auto;right:10px}\n[data-dlp-theme=\"liu\"] .dlp-face{border-color:var(--dlp-rim,var(--dlp-line2));box-shadow:0 0 0 2px var(--dlp-bg),0 0 0 3px rgba(227,176,75,.55)}\n[data-dlp-theme=\"liu\"] .dlp-sc-rule{position:relative;height:1px;background:linear-gradient(90deg,transparent,var(--dlp-acc),transparent)}\n[data-dlp-theme=\"liu\"] .dlp-sc-rule::after{content:\"\";position:absolute;top:-4px;width:9px;height:9px;background:var(--dlp-glass);transform:rotate(45deg);box-shadow:0 0 0 1px var(--dlp-acc)}\n[data-dlp-theme=\"liu\"] .dlp-sc-rule:first-child::after{right:0}\n[data-dlp-theme=\"liu\"] .dlp-sc-rule:last-child::after{left:0}\n\n/* ── 冰晶（浅底）：冰棱切角、极光边 ── */\n[data-dlp-theme=\"bing\"] .dlp-story,[data-dlp-theme=\"bing\"] .dlp-skill,[data-dlp-theme=\"lei\"] .dlp-story,[data-dlp-theme=\"lei\"] .dlp-skill,[data-dlp-theme=\"sheng\"] .dlp-story,[data-dlp-theme=\"sheng\"] .dlp-skill{position:relative;background:var(--dlp-line2);clip-path:var(--dlp-cut)}\n[data-dlp-theme=\"bing\"] .dlp-story::before,[data-dlp-theme=\"bing\"] .dlp-skill::before,[data-dlp-theme=\"lei\"] .dlp-story::before,[data-dlp-theme=\"lei\"] .dlp-skill::before,[data-dlp-theme=\"sheng\"] .dlp-story::before,[data-dlp-theme=\"sheng\"] .dlp-skill::before{content:\"\";position:absolute;inset:1px;z-index:0;clip-path:var(--dlp-cut);background:var(--dlp-fill)}\n[data-dlp-theme=\"bing\"] .dlp-story > :not(.dlp-sk-sweep),[data-dlp-theme=\"bing\"] .dlp-skill > :not(.dlp-sk-sweep),[data-dlp-theme=\"lei\"] .dlp-story > :not(.dlp-sk-sweep),[data-dlp-theme=\"lei\"] .dlp-skill > :not(.dlp-sk-sweep),[data-dlp-theme=\"sheng\"] .dlp-story > :not(.dlp-sk-sweep),[data-dlp-theme=\"sheng\"] .dlp-skill > :not(.dlp-sk-sweep){position:relative;z-index:1}\n[data-dlp-theme=\"bing\"] .dlp-story::after,[data-dlp-theme=\"bing\"] .dlp-skill::after{content:\"\";position:absolute;left:8px;right:16px;top:1px;height:3px;z-index:1;background:var(--dlp-aurora);filter:blur(.6px)}\n[data-dlp-theme=\"bing\"] .dlp-skill::before{background:radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 18%,transparent),transparent 6.5em),var(--dlp-fill)}\n[data-dlp-theme=\"bing\"] .dlp-st-title,[data-dlp-theme=\"bing\"] .dlp-sk-name{font-weight:500;letter-spacing:.14em}\n[data-dlp-theme=\"bing\"] .dlp-sk-kind{border-color:var(--dlp-acc);color:var(--dlp-acc)}\n[data-dlp-theme=\"bing\"] .dlp-bubble{z-index:0;background:var(--dlp-line2);clip-path:var(--dlp-cut);padding:.6em 1.25em .6em 1.05em}\n[data-dlp-theme=\"bing\"] .dlp-bubble::before{content:\"\";position:absolute;inset:1px;z-index:-1;clip-path:var(--dlp-cut);background:var(--dlp-fill)}\n[data-dlp-theme=\"bing\"] .dlp-bubble::after{content:\"\";position:absolute;left:0;top:8px;bottom:0;width:3px;background:var(--dlp-tone)}\n[data-dlp-theme=\"bing\"] .dlp-say[data-side=\"me\"] .dlp-bubble::after{left:auto;right:0;top:16px}\n[data-dlp-theme=\"bing\"] .dlp-face{border-color:var(--dlp-rim,#7fc4e6);box-shadow:0 0 0 1px var(--dlp-ring-edge),0 4px 12px -6px rgba(15,44,68,.5);background:#e4f1f9}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule{position:relative;height:1px}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule:first-child{background:linear-gradient(90deg,transparent,var(--dlp-on-line))}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule:last-child{background:linear-gradient(90deg,var(--dlp-on-line),transparent)}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule::after{content:\"\";position:absolute;top:-4px;width:8px;height:9px;clip-path:var(--dlp-hex);background:var(--dlp-aurora)}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule:first-child::after{right:0}\n[data-dlp-theme=\"bing\"] .dlp-sc-rule:last-child::after{left:0}\n\n/* ── 雷霆：斜切、电光、斜纹 ── */\n[data-dlp-theme=\"lei\"] .dlp-story,[data-dlp-theme=\"lei\"] .dlp-skill{padding-left:1.4em;padding-right:1.5em}\n[data-dlp-theme=\"lei\"] .dlp-story::after,[data-dlp-theme=\"lei\"] .dlp-skill::after{content:\"\";position:absolute;left:4px;top:0;bottom:0;width:10px;z-index:1;background:var(--dlp-acc);clip-path:polygon(60% 0,100% 0,40% 100%,0 100%)}\n[data-dlp-theme=\"lei\"] .dlp-skill::after{background:var(--dlp-rcv)}\n[data-dlp-theme=\"lei\"] .dlp-skill::before{background:radial-gradient(circle at 3.9em 50%,color-mix(in srgb,var(--dlp-rcv) 22%,transparent),transparent 6.5em),repeating-linear-gradient(115deg,rgba(255,255,255,.028) 0 6px,transparent 6px 12px),var(--dlp-fill)}\n[data-dlp-theme=\"lei\"] .dlp-st-title,[data-dlp-theme=\"lei\"] .dlp-sk-name,[data-dlp-theme=\"lei\"] .dlp-st-no b{font-style:italic;letter-spacing:.06em}\n[data-dlp-theme=\"lei\"] .dlp-st-title{text-shadow:2px 0 0 rgba(143,233,255,.45),-1px 0 0 rgba(255,93,138,.4)}\n[data-dlp-theme=\"lei\"] .dlp-sk-kind{border:0;color:var(--dlp-acc-ink);background:var(--dlp-acc);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);padding:0 .9em;font-style:italic}\n[data-dlp-theme=\"lei\"] .dlp-bubble{z-index:0;background:var(--dlp-line2);clip-path:var(--dlp-cut);padding:.55em 1.5em .55em 1.35em}\n[data-dlp-theme=\"lei\"] .dlp-bubble::before{content:\"\";position:absolute;inset:1px;z-index:-1;clip-path:var(--dlp-cut);background:var(--dlp-fill)}\n[data-dlp-theme=\"lei\"] .dlp-bubble::after{content:\"\";position:absolute;left:3px;top:0;bottom:0;width:9px;background:var(--dlp-tone);clip-path:polygon(66% 0,100% 0,34% 100%,0 100%)}\n[data-dlp-theme=\"lei\"] .dlp-say[data-side=\"me\"] .dlp-bubble::after{left:auto;right:3px}\n[data-dlp-theme=\"lei\"] .dlp-face,[data-dlp-theme=\"sheng\"] .dlp-face{border:0;border-radius:0;padding:3px;background:var(--dlp-rim,var(--dlp-line2));clip-path:var(--dlp-hex);box-shadow:none}\n[data-dlp-theme=\"lei\"] .dlp-face::before,[data-dlp-theme=\"sheng\"] .dlp-face::before{content:\"\";position:absolute;inset:3px;clip-path:var(--dlp-hex);background:var(--dlp-bg2)}\n[data-dlp-theme=\"lei\"] .dlp-face img,[data-dlp-theme=\"sheng\"] .dlp-face img{position:relative;z-index:1;border-radius:0;clip-path:var(--dlp-hex)}\n[data-dlp-theme=\"lei\"] .dlp-face b,[data-dlp-theme=\"sheng\"] .dlp-face b{position:relative;z-index:1}\n[data-dlp-theme=\"lei\"] .dlp-sc-rule{height:6px;background:repeating-linear-gradient(115deg,var(--dlp-on-line) 0 3px,transparent 3px 8px)}\n[data-dlp-theme=\"lei\"] .dlp-sc-tag b{font-style:italic;letter-spacing:.12em}\n[data-dlp-theme=\"lei\"] .dlp-sc-tag b::before{content:\"⚡\";font-style:normal;margin-right:.3em;color:var(--dlp-acc)}\n\n/* ── 六翼圣辉（浅底）：金边、斜切、圣光 ── */\n[data-dlp-theme=\"sheng\"] .dlp-story,[data-dlp-theme=\"sheng\"] .dlp-skill{padding-right:1.6em;background:linear-gradient(120deg,#e6c873,#b8923a 50%,#f1dc9a)}\n[data-dlp-theme=\"sheng\"] .dlp-story::before{background:repeating-conic-gradient(from 0deg at 1.9em 50%,rgba(211,166,64,.09) 0 4deg,transparent 4deg 12deg),var(--dlp-fill)}\n[data-dlp-theme=\"sheng\"] .dlp-skill::before{background:radial-gradient(circle at 3.7em 50%,color-mix(in srgb,var(--dlp-rcv) 16%,transparent),transparent 6.5em),repeating-conic-gradient(from 0deg at 3.7em 50%,rgba(211,166,64,.08) 0 4deg,transparent 4deg 12deg),var(--dlp-fill)}\n[data-dlp-theme=\"sheng\"] .dlp-st-title,[data-dlp-theme=\"sheng\"] .dlp-sk-name{font-style:italic;color:#6B4A08;letter-spacing:.1em}\n[data-dlp-theme=\"sheng\"] .dlp-sk-kind{border-color:var(--dlp-line2);color:var(--dlp-acc);font-style:italic}\n[data-dlp-theme=\"sheng\"] .dlp-bubble{z-index:0;background:linear-gradient(120deg,#e6c873,#b8923a 50%,#f1dc9a);clip-path:var(--dlp-cut);padding:.55em 1.6em .55em 1.1em}\n[data-dlp-theme=\"sheng\"] .dlp-bubble::before{content:\"\";position:absolute;inset:1px;z-index:-1;clip-path:var(--dlp-cut);background:var(--dlp-fill)}\n[data-dlp-theme=\"sheng\"] .dlp-bubble::after{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dlp-tone)}\n[data-dlp-theme=\"sheng\"] .dlp-say[data-side=\"me\"] .dlp-bubble{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%);padding:.55em 1.1em .55em 1.6em}\n[data-dlp-theme=\"sheng\"] .dlp-say[data-side=\"me\"] .dlp-bubble::before{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}\n[data-dlp-theme=\"sheng\"] .dlp-say[data-side=\"me\"] .dlp-bubble::after{left:auto;right:0}\n[data-dlp-theme=\"sheng\"] .dlp-sc-rule{height:1px;background:linear-gradient(90deg,transparent,#d3a640,transparent);position:relative}\n[data-dlp-theme=\"sheng\"] .dlp-sc-rule::after{content:\"\";position:absolute;top:-4px;width:9px;height:9px;background:#d3a640;transform:rotate(45deg)}\n[data-dlp-theme=\"sheng\"] .dlp-sc-rule:first-child::after{right:0}\n[data-dlp-theme=\"sheng\"] .dlp-sc-rule:last-child::after{left:0}\n[data-dlp-theme=\"sheng\"] .dlp-sc-tag b{font-style:italic;letter-spacing:.14em}\n\n/* 动画：只在这一层第一次出现时播一次（元素带 data-play），--dlp-t 是已经播过的时间，重画时接着播 */\n@keyframes dlp-blink{50%{opacity:0}}\n@keyframes dlp-in{from{opacity:0;transform:translateY(6px)}}\n@keyframes dlp-fade{from{opacity:0}}\n@keyframes dlp-draw{from{stroke-dashoffset:100}}\n@keyframes dlp-halo{0%{opacity:.75;transform:scale(.86)}100%{opacity:0;transform:scale(1.5)}}\n@keyframes dlp-pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.12)}}\n@keyframes dlp-grow{from{opacity:0;transform:scale(.25)}}\n@keyframes dlp-left{from{opacity:0;transform:translateX(-16px)}}\n@keyframes dlp-right{from{opacity:0;transform:translateX(16px)}}\n@keyframes dlp-sweep{0%{opacity:0;transform:translateX(-120%)}30%{opacity:.5}100%{opacity:0;transform:translateX(320%)}}\n@keyframes dlp-rb-hue{to{filter:hue-rotate(360deg)}}\n[data-dlp-motion=\"full\"] .dlp-rg--rb .dlp-rg-c{animation:dlp-rb-hue 6s linear infinite}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play]{animation:dlp-in .42s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--dlp-t,0s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .25s + var(--i,0) * .07s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on{animation:none}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on .dlp-rg-c{animation:dlp-draw .85s cubic-bezier(.3,.6,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--on .dlp-rg-g{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + 1s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg--all{animation:dlp-grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .15s + var(--i,0) * .08s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-rg-halo{animation:dlp-halo .9s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .95s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-em text{animation:dlp-pop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .75s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-rip{animation:dlp-grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .15s + var(--i,0) * .16s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-a{animation:dlp-left .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-em-b{animation:dlp-right .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--dlp-t,0s) + .2s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-name,[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-meta,[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-fx{animation:dlp-fade .5s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .45s)}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-fx{animation-delay:calc(var(--dlp-t,0s) + .7s)}\n.dlp-sk-sweep{display:none}\n[data-dlp-motion=\"full\"] .dlp-skill[data-play] .dlp-sk-sweep{display:block;position:absolute;z-index:2;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(100deg,transparent,var(--dlp-rcv),transparent);opacity:0;animation:dlp-sweep 1s ease-out both;animation-delay:calc(var(--dlp-t,0s) + .55s)}\n[data-dlp-motion=\"reduced\"] .dlp-skill[data-play]{animation:dlp-fade .3s ease-out both}\n[data-dlp-motion=\"off\"] .dlp-caret,[data-dlp-motion=\"reduced\"] .dlp-caret{animation:none}\n@media (prefers-reduced-motion:reduce){[data-dlp-theme] .dlp-skill[data-play],[data-dlp-theme] .dlp-skill[data-play] *{animation:none !important}.dlp-caret{animation:none}}\n\n/* 窄屏（手机）：头像 56，幕签把幕号挪到下面，技能卡的徽记缩小 */\n@container dlp (max-width:520px){\n  .dlp-say{--dlp-face:56px;gap:.6em}\n  .dlp-story{grid-template-columns:auto minmax(0,1fr);padding:.6em .8em}\n  .dlp-st-no{grid-column:2;text-align:left;display:flex;gap:.6em;align-items:baseline}\n  .dlp-skill{gap:.2em .75em;padding:.65em .8em}\n  .dlp-sk-em{width:4.2em;height:4.2em}\n  .dlp-sc-tag{max-width:84%}\n}\n/* Tối ưu hiệu năng cuộn & streaming: bỏ qua vẽ các tầng chat cũ ngoài màn hình */\n\n/* Ảnh đại diện hộp thoại bấm xem ảnh lớn */\n[data-dlp-theme] .dlp-say .dlp-face,.dlp-face[data-dl-face]{cursor:pointer;transition:transform .16s ease,filter .16s ease}\n[data-dlp-theme] .dlp-say .dlp-face:hover,.dlp-face[data-dl-face]:hover{transform:scale(1.06);filter:brightness(1.08)}\n[data-dlp-theme] .dlp-say .dlp-face:active,.dlp-face[data-dl-face]:active{transform:scale(.97)}\n[data-dlp-theme] .dlp-say .dlp-face:focus-visible,.dlp-face[data-dl-face]:focus-visible{outline:2px solid var(--dlp-acc,#55C7DC);outline-offset:2px}\n.dlp-face[data-dl-face-active=\"1\"]{filter:brightness(1.12);box-shadow:0 0 0 2px var(--dlp-acc,#55C7DC),0 0 14px -2px var(--dlp-rim,var(--dlp-acc,#55C7DC))}\n"; const PROSE_CODE = "/* Thân chính văn Đấu La: vẽ thẻ màn, chuyển cảnh, đối thoại, thẻ kỹ năng trong một phản hồi AI thành các nút, và tô màu tên nhân vật.\n * Chỉ lo \"văn bản → nút\", không đụng tới Quán Rượu; máy chủ (script tầng) chịu trách nhiệm lấy chữ, lấy biến, đưa nút vào tầng.\n * Cách dùng: DLProse.build(text, env) → mảng nút; DLProse.look(vùng chứa, { theme, motion, surface }) gắn chủ đề cho vùng chứa.\n * env = {\n *   format(text) → html        Định dạng chính văn của Quán Rượu (đoạn văn, tô màu dấu ngoặc kép, v.v.)\n *   stat                       stat_data của tầng này, không có thì truyền null\n *   acts                       { resolve({ arc Tên thiên, no Màn thứ mấy, title Tên màn }) → { known, part, arc, no, title, at, of } | null }, có thể bỏ qua\n *   avatars                    Thư viện ảnh đại diện (window.DLAvatars), có thể bỏ qua\n *   chosen                     Ảnh đại diện lưu trong cài đặt thanh trạng thái { \"Tên đầy đủ\": { src } hoặc { pick } }, có thể bỏ qua\n *   persona                    Địa chỉ ảnh đại diện thiết lập nhân vật Quán Rượu, dùng khi nhân vật chính không có ảnh khác, có thể bỏ qua\n *   playAt(key) → giây | null  Hoạt ảnh của thẻ kỹ năng này đã phát được mấy giây; không nên phát trả về null\n *   floor                      Số tầng, chỉ dùng để đánh key cho thẻ kỹ năng\n * }\n */\n(function () {\n  'use strict';\n  const SVGNS = 'http://www.w3.org/2000/svg';\n  function setAttrs(el, attrs) {\n    for (const k in attrs || {}) {\n      const v = attrs[k];\n      if (v == null || v === false) continue;\n      if (k === 'class') el.setAttribute('class', v);\n      else if (k === 'text') el.textContent = v;\n      else if (k === 'style') { for (const p in v) if (v[p] != null) el.style.setProperty(p, v[p]); }\n      else el.setAttribute(k, v === true ? '' : v);\n    }\n  }\n  function add(el, kids) {\n    for (const c of kids.flat(Infinity)) {\n      if (c == null || c === false || c === '') continue;\n      el.append(c.nodeType ? c : document.createTextNode(String(c)));\n    }\n    return el;\n  }\n  const h = (tag, attrs, ...kids) => { const el = document.createElement(tag); setAttrs(el, attrs); return add(el, kids); };\n  const sv = (tag, attrs, ...kids) => { const el = document.createElementNS(SVGNS, tag); setAttrs(el, attrs); return add(el, kids); };\n  const f1 = (v) => +v.toFixed(1);\n  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));\n  const entries = (o) => Object.entries(o && typeof o === 'object' ? o : {});\n  const SEP = /[\\s·•・.\\-_]/u;\n\n  /* ═══════════════ 1. Chữ số, niên hạn, lấy màu hồn hoàn ═══════════════ */\n  const VI_DIGIT = { 'không': 0, 'linh': 0, 'lẻ': 0, 'một': 1, 'mốt': 1, 'hai': 2, 'lưỡng': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9, 'nhất': 1, 'nhị': 2, 'nhì': 2, 'tam': 3, 'tứ': 4, 'ngũ': 5, 'lục': 6, 'thất': 7, 'bát': 8, 'cửu': 9 };\n  const VI_NUM_WORD = 'không|linh|lẻ|một|mốt|hai|lưỡng|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín|nhất|nhị|nhì|tam|tứ|ngũ|lục|thất|bát|cửu|mười|mươi|thập|trăm|bách|nghìn|ngàn|vạn|triệu|ức';\n  // Một cụm chữ số: \"3\", \"4.3 vạn\", \"ba\", \"mười hai\", \"một vạn ba nghìn\"... (nguồn regex, không có neo)\n  const VI_NUM = '(?:[0-9][0-9.,]*(?:\\\\s*(?:mười vạn|nghìn vạn|vạn|triệu|nghìn|ngàn|trăm|ức))?|(?:' + VI_NUM_WORD + ')(?:\\\\s+(?:' + VI_NUM_WORD + '))*)';\n  const half = (t) => String(t == null ? '' : t).replace(/[０-９]/gu, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));\n  function viWordsToInt(text) {\n    const toks = String(text).toLowerCase().split(/\\s+/u).filter(Boolean);\n    let total = 0, section = 0, num = 0, seen = false;\n    for (const t of toks) {\n      if (t in VI_DIGIT) { num = VI_DIGIT[t]; seen = true; }\n      else if (t === 'mười' || t === 'mươi' || t === 'thập') { section += (num || 1) * 10; num = 0; seen = true; }\n      else if (t === 'trăm' || t === 'bách') { section += (num || 1) * 100; num = 0; seen = true; }\n      else if (t === 'nghìn' || t === 'ngàn') { section += (num || 1) * 1000; num = 0; seen = true; }\n      else if (t === 'vạn') { total += (section + num || 1) * 1e4; section = 0; num = 0; seen = true; }\n      else if (t === 'triệu') { total += (section + num || 1) * 1e6; section = 0; num = 0; seen = true; }\n      else if (t === 'ức') { total = (total + section + num || 1) * 1e8; section = 0; num = 0; seen = true; }\n      else return null;\n    }\n    return seen ? total + section + num : null;\n  }\n  // \"Ba\" \"Mười hai\" \"Hai mươi lăm\" \"Một vạn ba nghìn\" \"4.3 vạn\" \"13000\" → số; không nhận ra trả về null\n  function cnNumber(text) {\n    const s = half(text).replace(/[,，]/gu, '').replace(/\\s+/gu, ' ').trim();\n    if (!s) return null;\n    const m = /^(\\d+(?:\\.\\d+)?)\\s*(mười vạn|nghìn vạn|vạn|triệu|nghìn|ngàn|trăm|ức)?$/iu.exec(s);\n    if (m) return Math.round(parseFloat(m[1]) * ({ 'trăm': 100, 'nghìn': 1e3, 'ngàn': 1e3, 'vạn': 1e4, 'mười vạn': 1e5, 'triệu': 1e6, 'nghìn vạn': 1e7, 'ức': 1e8 }[(m[2] || '').toLowerCase()] || 1));\n    return viWordsToInt(s);\n  }\n  const CN = ['', 'Một', 'Hai', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười'];\n  const cnOrdinal = (n) => (n >= 1 && n <= 10 ? CN[n] : n > 10 && n < 20 ? 'Mười ' + CN[n - 10] : String(n));\n  // Niên hạn AI viết thêm: \"Nghìn năm\" \"Một vạn ba nghìn năm\" \"Khoảng năm vạn năm hồn hoàn\" \"Thần cấp\" → { years, god }\n  function yearsOf(text) {\n    const s = half(text).replace(/\\s+/gu, ' ').trim();\n    if (!s) return null;\n    if (/thần cấp|thần ban/iu.test(s)) return { years: null, god: true };\n    const m = new RegExp('^(?:khoảng|gần|hơn|vượt|sắp|ước chừng|xấp xỉ)?\\\\s*(' + VI_NUM + ')\\\\s*(?:dư|hơn|có thừa)?\\\\s*năm', 'iu').exec(s);\n    const n = m ? cnNumber(m[1]) : null;\n    return n ? { years: n, god: false } : null;\n  }\n  function fmtYears(n) {\n    if (n == null) return '';\n    if (n >= 1e4) return String(+(n / 1e4).toFixed(n % 1e4 ? 1 : 0)) + ' vạn năm';\n    return n.toLocaleString('en-US') + ' năm';\n  }\n\n  const hex2rgb = (x) => { const n = parseInt(x.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };\n  const rgb2hex = (a) => '#' + a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');\n  const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * t)); };\n  function luminance(x) {\n    const [r, g, b] = hex2rgb(x).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });\n    return 0.2126 * r + 0.7152 * g + 0.0722 * b;\n  }\n  // Dùng chung bộ lấy màu với thanh trạng thái: niên hạn định dải màu, trong dải làm đậm theo log10; Màu đặc biệt > Thần cấp > Hung thú > Triệu năm\n  const RING_BAND = { \"Trắng\": [10, '#F4F1EA', '#D6D0C2', 'Mười năm'], \"Vàng\": [100, '#F2D46B', '#C08A17', 'Trăm năm'], \"Tím\": [1000, '#B08AE0', '#4E2585', 'Nghìn năm'], \"Đen\": [10000, '#45434B', '#0D0C10', 'Vạn năm'], \"Đỏ\": [100000, '#C8323A', '#6E0F16', 'Mười vạn năm'] };\n  const RING_SPECIAL = {\"Trắng\":\"#F4F1EA\",\"Vàng\":\"#F2D46B\",\"Tím\":\"#B08AE0\",\"Đen\":\"#45434B\",\"Đỏ\":\"#C8323A\",\"Ngũ sắc\":\"#FF5A5F\",\"Vàng nhạt\":\"#F3E7BE\",\"Đỏ kim\":\"#C21F2E\",\"Lam kim\":\"#2B74C9\",\"Tím kim\":\"#6A34A8\",\"Lục\":\"#5ACB75\",\"Vàng hồng\":\"#E8A090\",\"Xám\":\"#A3A6AC\",\"Băng lam\":\"#C4EEFF\",\"Lục kim\":\"#5E9E3A\",\"Lam ngân\":\"#3576C8\",\"Kim ngân\":\"#E8C25A\",\"Băng hỏa\":\"#7FD3FF\",\"Lưu ly\":\"#A6EBFF\",\"Cực quang\":\"#3BF0C0\",\"Tinh không\":\"#232870\",\"Thần kim\":\"#FFF3C8\",\"Cam kim\":\"#F0A030\",\"Bạch kim\":\"#FAF6EA\",\"Đen kim\":\"#1A171D\",\"Đen đỏ\":\"#141116\",\"Ám kim\":\"#A9852F\",\"Ám xích kim\":\"#7A2A1C\",\"Bạc\":\"#E6EAEF\",\"Huyết hồng\":\"#A3101F\",\"Thanh\":\"#3CC4B3\",\"Bích\":\"#4FCB9F\",\"Hồng phấn\":\"#F9BCD5\",\"Lam\":\"#4A8BE0\",\"Vàng kim\":\"#F0CF6A\"};\n  const bandOf = (y) => (y >= 1e5 ? 'Đỏ' : y >= 1e4 ? 'Đen' : y >= 1000 ? 'Tím' : y >= 100 ? 'Vàng' : 'Trắng');\n  function ringLook(r) {\n    const y = r && typeof r['Niên hạn'] === 'number' ? r['Niên hạn'] : null;\n    let color, gold = 0, band;\n    if (!r || (y == null && !r['Màu đặc biệt'] && !r['Thần cấp'] && !r['Hung thú'])) return { color: null, gold: 0, band: '', dark: false, years: y };\n    if (r['Màu đặc biệt']) {\n      const sp = String(r['Màu đặc biệt']).trim();\n      const hm = sp.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b/);\n      const found = Object.entries(RING_SPECIAL).find(([k]) => k.toLowerCase() === sp.toLowerCase());\n      color = found ? found[1] : hm ? '#' + (hm[1].length === 3 ? hm[1][0]+hm[1][0]+hm[1][1]+hm[1][1]+hm[1][2]+hm[1][2] : hm[1]) : '#D9B95A';\n      band = hm ? 'Màu tùy chỉnh' : 'Màu ' + sp;\n      if (/kim/iu.test(sp) && !/^(vàng kim|thần kim|cam kim|bạch kim|ám kim)$/iu.test(sp)) gold = 3;\n    }\n    else if (r['Thần cấp']) { color = '#F3E2A6'; band = 'Thần cấp'; }\n    else if (r['Hung thú']) { color = mix('#F0A030', '#C8781A', y ? clamp(Math.log10(y) - 5, 0, 1) : 0.5); band = 'Hung thú'; }\n    else if (y >= 1e6) { color = '#E8C25A'; band = 'Triệu năm'; }\n    else {\n      const b = RING_BAND[bandOf(y || 10)];\n      color = mix(b[1], b[2], clamp(Math.log10(Math.max(y || 10, b[0])) - Math.log10(b[0]), 0, 1));\n      band = b[3];\n      if (y >= 1e5) gold = r['Vân vàng'] != null ? r['Vân vàng'] : Math.floor(y / 1e5);\n    }\n    return { color, gold, band, dark: luminance(color) < 0.06, years: y };\n  }\n  const topRing = (rings) => rings.reduce((best, r) => {\n    const rank = (x) => (x['Thần cấp'] ? 1e12 : x['Hung thú'] ? 1e10 : typeof x['Niên hạn'] === 'number' ? x['Niên hạn'] : x['Màu đặc biệt'] ? 1e9 : 0);\n    return !best || rank(r) >= rank(best) ? r : best;\n  }, null);\n\n  \nconst LUCK_NOTES = {\"Vị Diện Chung Linh\":{\"b\":\"Được trời đất ưu ái, gặp hiểm cảnh tự có khí số vị diện âm thầm che chở\"},\"Thụy Thú Lâm Thế\":{\"b\":\"Tường thụy tụ thân, tư dưỡng bách thú và dẫn động khí số tiếp dẫn\"},\"Chúng Niệm Quy Tông\":{\"b\":\"Ức triệu hương hỏa niệm lực hồi lưu, củng cố căn cơ Thần vị\"},\"Vạn Kiếp Bất Ma\":{\"b\":\"Gân cốt trăm rèn không sụp, gánh chịu phản phệ cực hạn mà bất hoại\"},\"Cơ Duyên Thiên Thành\":{\"b\":\"Vào hiểm địa ắt gặp kỳ ngộ, nhanh chân hơn người đoạt trước bí tàng\"},\"Nghịch Mệnh Tranh Phong\":{\"b\":\"Chiến ý áp đảo tuyệt cảnh, tử chiến vượt cấp luôn có thể phá hạn\"},\"Hồng Vận Tề Thiên\":{\"b\":\"Đường cùng thường hóa kỳ ngộ, chọn bảo tầm bí luôn chiếm tiên cơ\"},\"Tuyệt Xứ Phùng Sinh\":{\"b\":\"Tử cục ắt chừa sinh môn, mỗi phần truyện vào thời khắc nguy nan đều thoát chết trong gang tấc\"},\"Thiên Mệnh Quy Tâm\":{\"b\":\"Mang sẵn khí tượng thủ lĩnh, dễ thu phục hào kiệt đương thời và được các thế lực ủng hộ\"},\"Võ Hồn Thông Huyền\":{\"b\":\"Võ Hồn ẩn chứa tiềm năng lột xác sâu xa, dễ dẫn động thức tỉnh lần hai và cộng hưởng\"},\"Song Hạch Thiên Thành\":{\"b\":\"Hồn lực tự thành khí toàn, ngưng tụ Song Hồn Hạch giảm mạnh phản phệ\"},\"Hung Thú Chân Thân\":{\"b\":\"Trong thân ẩn bá huyết Hung thú viễn cổ, độ kiếp lẫn Hóa hình đều mang kỳ uy\"},\"Thần Giáng Vô Ngại\":{\"b\":\"Thấu hiểu trật tự hạ giới, hành tẩu phàm trần ít chịu bài xích của vị diện\"},\"Thần Khảo Thùy Thanh\":{\"b\":\"Khí tức phù hợp tàn ý cổ thần, cực dễ dẫn động Thần khảo cao giai\"},\"Dĩ Chiến Dưỡng Đạo\":{\"b\":\"Càng đánh càng hăng, trong huyết chiến kỳ phùng địch thủ phá cảnh thần tốc\"},\"Khí Đạo Thần Tượng\":{\"b\":\"Rèn đúc ám khí và Hồn đạo khí vừa điểm đã thông, thành khí dễ sinh linh tính\"},\"Linh Đài Minh Kính\":{\"b\":\"Thức hải trong trẻo như gương, muôn vàn huyễn mị khó xâm và nhìn thấu hư vọng\"},\"Tiên Thảo Thánh Thể\":{\"b\":\"Trăm cỏ thân hòa, dùng thiên tài địa bảo dược lực đều hóa thành căn cơ\"},\"Vượt Hạn Thừa Hoàn\":{\"b\":\"Kinh mạch cứng cỏi phi thường, giới hạn trên niên hạn hấp thu Hồn hoàn tăng vọt\"},\"Hồn Cốt Duyên Thâm\":{\"b\":\"Săn hồn thám bí dễ gặp kỳ cốt, dung hợp thuận lợi trưởng thành càng nhanh\"},\"Lĩnh Vực Tiên Giác\":{\"b\":\"Thấu tỏ vận luật Lĩnh vực, từ sớm đã chạm được ngưỡng cửa Lĩnh vực\"},\"Huyết Mạch Áp Chế\":{\"b\":\"Thân ẩn uy áp huyết mạch thượng vị, chấn nhiếp Thú Võ Hồn cùng nguồn và Hồn thú\"},\"Đại Khí Vãn Thành\":{\"b\":\"Nửa chặng đầu tích lũy dày dặn, bước vào cao giai liền phá cảnh như thủy triều\"},\"Dĩ Sát Chứng Đạo\":{\"b\":\"Sát khí ngưng tụ bất tán, trăm trận máu lửa tôi luyện sát ý lạnh lẽo\"},\"Đào Hoa Chiếu Mệnh\":{\"b\":\"Phong nghi xuất chúng hồng trần duyên sâu, dễ kết túc duyên cùng tuấn kiệt đương thời\"},\"Vạn Thú Cộng Tôn\":{\"b\":\"Trời sinh uy nghi vương giả rừng hoang, bách thú nghe điều động chẳng phạm lãnh địa\"},\"Kiếp Lôi Đoán Cốt\":{\"b\":\"Dẫn lôi đình Thiên kiếp tẩy luyện gân cốt, hóa kiếp sinh tử thành đại tạo hóa\"},\"Quyền Bính Dư Vận\":{\"b\":\"Dấu ấn quyền bính Thần vị lưu lại miên trường, ban phúc và phong ấn lập ra khó tan\"},\"Thần Trang Tự Dựng\":{\"b\":\"Thần trang, Thần khí tương dung cùng Thần thức, tổn hại tự lành và dần sinh diệu dụng\"},\"Nhiên Huyết Phần Khu\":{\"b\":\"Trong tuyệt cảnh chủ động đốt máu đổi lực, bộc phát chiến lực kinh thế trong chốc lát\"},\"Danh Sư Dẫn Lộ\":{\"b\":\"Duyên quý nhân sâu nặng, nơi ngã rẽ thường gặp cao nhân ẩn thế dốc lòng chỉ điểm\"},\"Tinh Thần Hải Khoát\":{\"b\":\"Thức hải rộng lớn hùng hậu, gánh chịu Hồn linh và lột xác Thần thức cực nhanh\"},\"Cơ Quan Toán Tận\":{\"b\":\"Thành phủ mưu lược thâm trầm, giỏi bày ám cục mượn thế kiềm chế quần hùng\"},\"Thương Hải Thông Thần\":{\"b\":\"Giám bảo sinh tài bách chiến bách thắng, lấy tài lực hùng hậu khuấy động tài nguyên\"},\"Tá Thế Hóa Lực\":{\"b\":\"Chiêu thức tròn chuyển như nước, giỏi triệt kình lực thô bạo và dẫn chiêu địch phản phệ\"},\"Tiềm Ảnh Vô Tung\":{\"b\":\"Thu liễm hơi thở giấu hình trời ban, ẩn nấp thám thính và độn tẩu xứng danh tuyệt kỹ\"},\"Hóa Hình Ẩn Tức\":{\"b\":\"Hóa hình trùng tu thú khí thu liễm sạch sẽ, khó bị Phong Hào Đấu La liếc mắt nhìn thấu\"},\"Thú Vực Thiên Thành\":{\"b\":\"Thân hợp địa lợi núi biển nguyên sinh, tác chiến sân nhà uy thế đại tăng\"},\"Thần Thức Động Vi\":{\"b\":\"Thần thức ngưng tơ dò xét kín đáo, khó chọc giận cường giả đồng giai\"},\"Bách Độc Bất Xâm\":{\"b\":\"Kinh mạch kỳ dị, kịch độc và mê yên phàm tục khó lòng tổn thương phế phủ\"},\"Thiên Sinh Thần Lực\":{\"b\":\"Gân cốt trầm hùng, chưa vận hồn lực đã mang vĩ lực nứt đá lở non\"},\"Hồn Kỹ Tinh Vi\":{\"b\":\"Thu phóng hồn kỹ cực kỳ tinh tế, tiết kiệm sức, tăng hiệu quả và giỏi phân tâm biến hóa\"},\"Đoán Thể Như Cương\":{\"b\":\"Da màng gân cốt tựa huyền thiết, sở trường chịu đòn nặng và huyết chiến trường kỳ\"},\"Khí Trận Kỳ Tài\":{\"b\":\"Tinh thông cơ quan trận văn, tu tập ám khí, hồn đạo khí và đấu khải hiệu quả gấp bội\"},\"Xảo Thiệt Như Hoàng\":{\"b\":\"Ngôn từ sắc bén viên dung, đàm phán, ly gián hay thoát thân đều nhờ tài ăn nói\"},\"Lâm Nguy Bất Loạn\":{\"b\":\"Núi sập trước mặt sắc không đổi, giữa tử cục đầu óc càng thêm thanh minh\"},\"Đan Dược Lương Tướng\":{\"b\":\"Nhìn cỏ biết tính, dùng thuốc hay thực bổ đều khử tạp tăng hiệu\"},\"Tật Phong Lược Ảnh\":{\"b\":\"Thân pháp linh động mau lẹ, đoạt tiên cơ và bôn tập vạn dặm đều xuất chúng\"},\"Thế Gia Để Uẩn\":{\"b\":\"Thừa hưởng di trạch ẩn mạch cổ tộc, thông hiểu bí văn và giữ lại ám tuyến năm xưa\"},\"Linh Mâu Đỗng Sát\":{\"b\":\"Thị lực thanh minh nhạy bén, giỏi quan sát quỹ tích hồn lực và sơ hở ngụy trang\"},\"Nguyên Tố Thân Hòa\":{\"b\":\"Được nguyên tố thiên địa ưu ái sâu sắc, công thủ đồng thuộc tính như cá gặp nước\"},\"Chúng Tinh Phủng Nguyệt\":{\"b\":\"Phong thái rạng ngời, sức hút tự nhiên tốt, nơi công khai rất dễ nổi bật xuất chúng\"},\"Tá Hoa Hiến Phật\":{\"b\":\"Giỏi quan sát cường địch tranh đấu, giữa hỗn chiến luôn khéo tay ngư ông đắc lợi\"},\"Nghịch Cảnh Thối Hồn\":{\"b\":\"Ở trong tuyệt địa áp lực cao càng gặp trắc trở càng dũng mãnh, hiệu suất khổ tu vượt hơn ngày thường\"},\"Linh Dược Tầm Tung\":{\"b\":\"Khứu giác nhạy bén, rừng rậm khe sâu dễ tìm kỳ hoa dị thảo và linh tuyền\"},\"Hương Hỏa Thường Tục\":{\"b\":\"Hạ giới còn lưu miếu cũ di dân, hương hỏa mỏng manh kéo dài không dứt\"},\"Minh Tưởng Tĩnh Tâm\":{\"b\":\"Nhập định cực nhanh, chợ ồn hay hoang dã đều có thể yên ổn tu tập hồn lực\"},\"Đao Đầu Thiểm Huyết\":{\"b\":\"Quen chốn giang hồ hiểm ác, đánh hơi sát ý và ám toán cực kỳ nhạy bén\"},\"Tính Toán Tỉ Mỉ\":{\"b\":\"Nhãn quan quản tài kinh thương độc đáo, mua bán huy động vốn tuyệt không chịu thiệt ngầm\"},\"Thể Kiện Như Ngưu\":{\"b\":\"Tinh lực dồi dào, sức bền dẻo dai, bôn ba đường dài hay đánh lâu khó mệt\"},\"Trưởng Bối Thiên Ái\":{\"b\":\"Hiểu lễ nghĩa hợp nhãn duyên, tại tông môn học viện rất dễ được tiền bối chiếu cố\"},\"Hồn Thú Thân Hòa\":{\"b\":\"Khí tức ôn hòa thuần tịnh, hồn thú không bạo lệ khó lòng chủ động thù địch\"},\"Thủ Xảo Tâm Tế\":{\"b\":\"Mười ngón cực vững, rèn đúc minh khắc và sửa lắp khí vật tinh vi ít sai sót\"},\"Thuận Đằng Sờ Dưa\":{\"b\":\"Trực giác tra án truy hung nhạy bén, luôn lần ra được dấu vết bí ẩn\"},\"Nghĩa Bạc Vân Thiên\":{\"b\":\"Trọng lời hứa giữ chữ tín, kết giao hào khách chiến hữu phần nhiều sẵn sàng vào sinh ra tử\"},\"Binh Pháp Thông Hiểu\":{\"b\":\"Giỏi quan sát chiến cục địa hình, dẫn đội đoàn chiến và bày trận vô cùng thuần thục\"},\"Bách Bộ Xuyên Dương\":{\"b\":\"Tay mắt phối hợp chuẩn kỳ lạ, hồn kỹ tầm xa và ám khí chỉ đâu trúng đó\"},\"Hỏa Hầu Lão Lạt\":{\"b\":\"Lâm trận giữ chắc lá bài tẩy, giỏi nắm kẽ hở, rất ít mạo tiến phạm sai lầm\"},\"Dạ Đồng Di Mạch\":{\"b\":\"Đôi đồng tử mang huyết vận dạ hành mỏng manh, vào đêm ám chiến thị thính thanh minh\"},\"Huyết Khí Sung Doanh\":{\"b\":\"Huyết mạch khí huyết nóng rực hùng hậu, kháng hàn kháng tà và lành thương nhanh chóng\"},\"Phùng Đổ Tất Doanh\":{\"b\":\"Vận hoạnh tài và tay may cực vượng, rút thăm, cá cược hay đặt cược hiểm thường chiếm thế thượng phong\"},\"Danh Môn Phong Phạm\":{\"b\":\"Cử chỉ quý khí thong dong, mới bước vào giới quyền quý đã tự có thể diện\"},\"Thú Ngữ Thông Tâm\":{\"b\":\"Hiểu thấu tiếng gầm và cảm xúc bách thú, giao thiệp dị tộc ít sinh hiểu lầm\"},\"Thần Uy Liễm Trần\":{\"b\":\"Thu liễm trọn vẹn thần nghi cửu thiên, lẫn giữa chốn thị tỉnh chẳng chút lộ liễu\"},\"Trù Nghệ Tuyệt Giai\":{\"b\":\"Tay nghề bếp núc bậc nhất, một bữa cơm ngon liền kéo gần lòng người\"},\"Tửu Lượng Kinh Nhân\":{\"b\":\"Ngàn chén chẳng say, trên bàn rượu dễ moi ra lời thật từ hào khách và thủ vệ nhất\"},\"Thị Tỉnh Bách Hiểu\":{\"b\":\"Lăn lộn trà lâu ngõ nhỏ như cá gặp nước, tin đồn phong thanh luôn lọt tai trước tiên\"},\"Biện Thức Khoáng Thạch\":{\"b\":\"Hiểu rõ vân sắc kim thạch, mua sắt đãi quặng khó lòng nhìn lầm\"},\"Tảo Khởi Tinh Thần\":{\"b\":\"Rạng đông tỉnh giấc tinh thần sảng khoái, tu hành buổi sớm đặc biệt chuyên tâm\"},\"Khắc Tinh Mù Đường\":{\"b\":\"Cảm giác phương hướng chuẩn xác lạ thường, rừng rậm mật đạo đi qua một lần liền không quên\"},\"Diện Thiện Vô Hại\":{\"b\":\"Mày mắt hiền hòa vẻ chất phác, lần đầu gặp mặt rất dễ khiến người khác buông lỏng đề phòng\"},\"Trả Giá Mặc Cả\":{\"b\":\"Khéo miệng giỏi kỳ kèo, đi chợ mua sắm luôn tiết kiệm được tiền và xin thêm phần bù\"},\"Bút Mặc Truyền Thần\":{\"b\":\"Nét chữ thanh tú vẽ đồ họa chỉnh tề, thư từ bái thiếp rất mực thể diện\"},\"Nhĩ Thông Mục Minh\":{\"b\":\"Ngũ giác hơi nhạy, tiếng nói khẽ cách vách cùng âm thanh nhỏ trong rừng dễ lọt vào tai\"},\"Da Thô Thịt Dày\":{\"b\":\"Từ nhỏ chịu đòn giỏi, giao đấu va chạm phần lớn chỉ bầm tím ngoài da\"},\"Tiểu Tài Thường Lâm\":{\"b\":\"Hay gặp món hời vụn vặt, túi tiền luôn chẳng đến nỗi rỗng không\"},\"Thủy Tính Cực Giai\":{\"b\":\"Xuống nước như cá, vượt sông lội biển nín thở lặn ngầm vượt xa người thường\"},\"Huyết Mạch Ôn Thuận\":{\"b\":\"Huyết khí Hồn lực bình hòa thông suốt, rất ít khi sinh bài xích với ngoại lực\"},\"Băng Bó Gọn Gàng\":{\"b\":\"Thông thạo cấp cứu ngoại thương, lúc nguy cấp có thể giữ trước một hơi cho người bị thương\"},\"Mèo Chó Thân Cận\":{\"b\":\"Chim thú sủng vật thông thường gặp liền hoan hỉ, hay dẫn đường báo vài tin khéo\"},\"Thiên Sát Cô Tinh\":{\"b\":\"Khắc thân khắc hữu khắc lương duyên, người thân cận liên tiếp gặp tai họa bất ngờ không dứt\"},\"Hoàn Phệ Chi Khu\":{\"b\":\"Mỗi lần nạp thêm Hồn hoàn mới tất sinh oán niệm phản phệ, tu vi càng cao đau đớn càng dữ dội\"},\"Độc Mạch Phản Phệ\":{\"b\":\"Kịch độc trào ngược phế phủ, mỗi độ trời âm u giờ Tý Ngọ thấu tim gặm xương\"},\"Chúng Bội Thân Ly\":{\"b\":\"Trời sinh dễ chuốc nghi kỵ bị đâm sau lưng, khó được đại thế lực tín nhiệm lâu dài\"},\"Vị Diện Yếm Khí\":{\"b\":\"Hồn lực trời đất bài xích thân này, khổ tu cực chậm lại dễ chọc giận thiên uy\"},\"Thú Huyết Chiêu Thú\":{\"b\":\"Quanh thân ẩn tỏa dị hương Hồn cốt cực phẩm, hóa thành bia sống cho Hồn sư thiên hạ\"},\"Thần Vị Sinh Liệt\":{\"b\":\"Thần vị ẩn giấu vết nứt thương tích cũ, hễ vận dụng quyền bính liền rò rỉ thần lực và phản phệ\"},\"Tâm Ma Phệ Hồn\":{\"b\":\"Thức hải ẩn náu chấp niệm tâm ma, phá cảnh huyết chiến bất cứ lúc nào cũng làm loạn thần trí\"},\"Bệnh Cốt Chi Ly\":{\"b\":\"Khí huyết hư tổn thể phách cực yếu, sợ đòn nặng lại kỵ đánh lâu cưỡng công\"},\"Xui Xẻo Quấn Thân\":{\"b\":\"Trăm việc ngang nhiên sinh biến, việc tốt lắm trắc trở còn hiểm họa tất đâm sầm trúng đích\"},\"Hồn Lực Lậu Đẩu\":{\"b\":\"Kinh mạch giữ khí không bền, thi triển kỹ năng tiêu hao Hồn lực tăng vọt rất dễ cạn kiệt\"},\"Sát Khí Ngoại Lộ\":{\"b\":\"Giữa mày toát ra khí hung sát, đi tới nơi đâu cũng dễ rước đại họa\"},\"Huyết Mạch Bài Xích\":{\"b\":\"Huyết mạch trong thân cô ngạo bài ngoại, khó dung nạp Hồn hoàn khác nguồn cùng phụ trợ\"},\"Tình Kiếp Phệ Tâm\":{\"b\":\"Động tình liền chiêu mời thảm biến, người chí ái tất thành tử địch lập trường hoặc trở mặt thành thù\"},\"Tán Tài Đồng Tử\":{\"b\":\"Tiền bạc không tụ tay, tài sản kỳ trân vào tay tất gặp tai họa bất ngờ hao tán\"},\"Tàn Khu Tảo Yêu\":{\"b\":\"Thọ nguyên tiên thiên đoạn tuyệt, sinh thần hai mươi bốn tuổi khí huyết khô cạn\"},\"Tảo Tuệ Tảo Chiết\":{\"b\":\"Sắc bén quá mức bị trời đố kỵ, ba mươi tuổi chưa bước lên Phong Hào thì Hồn hải sụp đổ\"},\"Túc Địch Sách Mệnh\":{\"b\":\"Số mệnh trêu phải đại địch tuyệt thế, mãn hạn ba năm bị vây săn tất sát\"},\"Huyết Trái Nan Thường\":{\"b\":\"Mang trên mình nợ máu cũ cấp tông môn, mãn hạn hai năm bị tử sĩ tuyệt sát\"},\"Võ Hồn Băng Giải\":{\"b\":\"Bản nguyên Võ Hồn ẩn giấu vết nứt chí tử, xông qua đại quan bất cứ lúc nào cũng phản phệ nổ tung thân thể\"},\"Thiên Kiếp Bội Chí\":{\"b\":\"Đại hạn Hồn thú đến sớm lại thêm Lôi kiếp nhân đôi, độ kiếp thông thường tất hóa tro bụi\"},\"Thần Vẫn Thiên Phạt\":{\"b\":\"Phạm điều kiêng kỵ của Thần giới hoặc bị vị diện cưỡng chế bài xích, trong một năm rưỡi giáng thiên phạt diệt thần\"},\"Tà Niệm Đoạt Xá\":{\"b\":\"Trong Thức hải ẩn nấp tàn hồn hung tàn viễn cổ, mãn hạn một năm cưỡng đoạt nhục thân\"},\"Tuyệt Mệnh Tử Khế\":{\"b\":\"Thân trói buộc huyết khế cổ xưa bị cấm, trốn tránh hay bội ước liền thiêu hồn xóa sổ\"},\"Chúng Nộ Công Địch\":{\"b\":\"Nhân quả rước họa cả đời đều là địch, đại thế giao hội bị chính tà hợp vây tất sát\"}};\nconst LUCK_CN_MAP = {\"\\u4f4d\\u9762\\u949f\\u7075\":\"Vị Diện Chung Linh\",\"\\u745e\\u517d\\u4e34\\u4e16\":\"Thụy Thú Lâm Thế\",\"\\u4f17\\u5ff5\\u5f52\\u5b97\":\"Chúng Niệm Quy Tông\",\"\\u4e07\\u52ab\\u4e0d\\u78e8\":\"Vạn Kiếp Bất Ma\",\"\\u673a\\u7f18\\u5929\\u6210\":\"Cơ Duyên Thiên Thành\",\"\\u9006\\u547d\\u4e89\\u950b\":\"Nghịch Mệnh Tranh Phong\",\"\\u9e3f\\u8fd0\\u9f50\\u5929\":\"Hồng Vận Tề Thiên\",\"\\u6c14\\u8fd0\\u6240\\u949f\":\"Khí Vận Sở Chung\",\"\\u7edd\\u5904\\u9022\\u751f\":\"Tuyệt Xứ Phùng Sinh\",\"\\u5929\\u547d\\u5f52\\u5fc3\":\"Thiên Mệnh Quy Tâm\",\"\\u4eba\\u7687\\u6c14\\u8c61\":\"Nhân Hoàng Khí Tượng\",\"\\u6b66\\u9b42\\u901a\\u7384\":\"Võ Hồn Thông Huyền\",\"\\u672c\\u6e90\\u901a\\u795e\":\"Bản Nguyên Thông Thần\",\"\\u53cc\\u6838\\u5929\\u6210\":\"Song Hạch Thiên Thành\",\"\\u6df7\\u5143\\u9b42\\u6838\":\"Hỗn Nguyên Hồn Hạch\",\"\\u51f6\\u517d\\u771f\\u8eab\":\"Hung Thú Chân Thân\",\"\\u592a\\u53e4\\u517d\\u7687\":\"Thái Cổ Thú Hoàng\",\"\\u795e\\u964d\\u65e0\\u788d\":\"Thần Giáng Vô Ngại\",\"\\u8e0f\\u5c18\\u795e\\u5c0a\":\"Đạp Trần Thần Tôn\",\"\\u795e\\u8003\\u5782\\u9752\":\"Thần Khảo Thùy Thanh\",\"\\u795e\\u9009\\u4e4b\\u5b50\":\"Thần Tuyển Chi Tử\",\"\\u4ee5\\u6218\\u517b\\u9053\":\"Dĩ Chiến Dưỡng Đạo\",\"\\u5668\\u9053\\u795e\\u5320\":\"Khí Đạo Thần Tượng\",\"\\u9020\\u5316\\u795e\\u5de5\":\"Tạo Hóa Thần Công\",\"\\u7075\\u53f0\\u660e\\u955c\":\"Linh Đài Minh Kính\",\"\\u592a\\u865a\\u795e\\u955c\":\"Thái Hư Thần Kính\",\"\\u4ed9\\u8349\\u5723\\u4f53\":\"Tiên Thảo Thánh Thể\",\"\\u4e07\\u6728\\u671d\\u5b97\":\"Vạn Mộc Triều Tông\",\"\\u8d8a\\u9650\\u627f\\u73af\":\"Vượt Hạn Thừa Hoàn\",\"\\u4e07\\u73af\\u5f52\\u5b97\":\"Vạn Hoàn Quy Tông\",\"\\u9b42\\u9aa8\\u7f18\\u6df1\":\"Hồn Cốt Duyên Thâm\",\"\\u795e\\u9aa8\\u5929\\u6210\":\"Thần Cốt Thiên Thành\",\"\\u9886\\u57df\\u5148\\u89c9\":\"Lĩnh Vực Tiên Giác\",\"\\u4e07\\u57df\\u72ec\\u5c0a\":\"Vạn Vực Độc Tôn\",\"\\u8840\\u8109\\u538b\\u5236\":\"Huyết Mạch Áp Chế\",\"\\u7687\\u8840\\u9547\\u4e16\":\"Hoàng Huyết Trấn Thế\",\"\\u5927\\u5668\\u665a\\u6210\":\"Đại Khí Vãn Thành\",\"\\u4ee5\\u6740\\u8bc1\\u9053\":\"Dĩ Sát Chứng Đạo\",\"\\u4fee\\u7f57\\u5251\\u5fc3\":\"Tu La Kiếm Tâm\",\"\\u6843\\u82b1\\u7167\\u547d\":\"Đào Hoa Chiếu Mệnh\",\"\\u7ea2\\u5c18\\u7edd\\u604b\":\"Hồng Trần Tuyệt Luyến\",\"\\u4e07\\u517d\\u5171\\u5c0a\":\"Vạn Thú Cộng Tôn\",\"\\u767e\\u517d\\u4e4b\\u738b\":\"Bách Thú Chi Vương\",\"\\u52ab\\u96f7\\u953b\\u9aa8\":\"Kiếp Lôi Đoán Cốt\",\"\\u96f7\\u52ab\\u5316\\u9f99\":\"Lôi Kiếp Hóa Long\",\"\\u6743\\u67c4\\u4f59\\u97f5\":\"Quyền Bính Dư Vận\",\"\\u795e\\u6cfd\\u4e07\\u53e4\":\"Thần Trạch Vạn Cổ\",\"\\u795e\\u88c5\\u81ea\\u5b55\":\"Thần Trang Tự Dựng\",\"\\u795e\\u5175\\u5316\\u4e00\":\"Thần Binh Hóa Nhất\",\"\\u71c3\\u8840\\u711a\\u8eaf\":\"Nhiên Huyết Phần Khu\",\"\\u6d74\\u8840\\u4fee\\u7f57\":\"Dục Huyết Tu La\",\"\\u540d\\u5e08\\u5f15\\u8def\":\"Danh Sư Dẫn Lộ\",\"\\u85aa\\u706b\\u4f20\\u4eba\":\"Tân Hỏa Truyền Nhân\",\"\\u7cbe\\u795e\\u6d77\\u9614\":\"Tinh Thần Hải Khoát\",\"\\u6ca7\\u6e9f\\u8bc6\\u6d77\":\"Thương Minh Thức Hải\",\"\\u673a\\u5173\\u7b97\\u5c3d\":\"Cơ Quan Toán Tận\",\"\\u6267\\u68cb\\u5929\\u4e0b\":\"Chấp Kỳ Thiên Hạ\",\"\\u5546\\u6d77\\u901a\\u795e\":\"Thương Hải Thông Thần\",\"\\u5bcc\\u53ef\\u654c\\u56fd\":\"Phú Khả Địch Quốc\",\"\\u501f\\u52bf\\u5316\\u529b\":\"Tá Thế Hóa Lực\",\"\\u56db\\u4e24\\u62e8\\u5343\\u65a4\":\"Tứ Lượng Bạt Thiên Cân\",\"\\u6f5c\\u5f71\\u65e0\\u8e2a\":\"Tiềm Ảnh Vô Tung\",\"\\u65e0\\u5f71\\u65e0\\u76f8\":\"Vô Ảnh Vô Tướng\",\"\\u5316\\u5f62\\u9690\\u606f\":\"Hóa Hình Ẩn Tức\",\"\\u4eba\\u517d\\u65e0\\u95f4\":\"Nhân Thú Vô Gian\",\"\\u517d\\u57df\\u5929\\u6210\":\"Thú Vực Thiên Thành\",\"\\u6ca7\\u6d77\\u6851\\u7530\":\"Thương Hải Tang Điền\",\"\\u795e\\u8bc6\\u6d1e\\u5fae\":\"Thần Thức Động Vi\",\"\\u660e\\u5bdf\\u79cb\\u6beb\":\"Minh Sát Thu Hào\",\"\\u767e\\u6bd2\\u4e0d\\u4fb5\":\"Bách Độc Bất Xâm\",\"\\u5929\\u751f\\u795e\\u529b\":\"Thiên Sinh Thần Lực\",\"\\u9b42\\u6280\\u7cbe\\u5fae\":\"Hồn Kỹ Tinh Vi\",\"\\u6280\\u8fd1\\u4e4e\\u9053\":\"Kỹ Cận Hồ Đạo\",\"\\u953b\\u4f53\\u5982\\u94a2\":\"Đoán Thể Như Cương\",\"\\u91d1\\u521a\\u4e0d\\u574f\":\"Kim Cương Bất Hoại\",\"\\u5668\\u9635\\u5947\\u624d\":\"Khí Trận Kỳ Tài\",\"\\u9635\\u7eb9\\u901a\\u7075\":\"Trận Văn Thông Linh\",\"\\u5de7\\u820c\\u5982\\u7c27\":\"Xảo Thiệt Như Hoàng\",\"\\u4e34\\u5371\\u4e0d\\u4e71\":\"Lâm Nguy Bất Loạn\",\"\\u4e39\\u836f\\u826f\\u76f8\":\"Đan Dược Lương Tướng\",\"\\u836f\\u738b\\u5723\\u624b\":\"Dược Vương Thánh Thủ\",\"\\u75be\\u98ce\\u63a0\\u5f71\":\"Tật Phong Lược Ảnh\",\"\\u7f29\\u5730\\u6210\\u5bf8\":\"Súc Địa Thành Thốn\",\"\\u4e16\\u5bb6\\u5e95\\u8574\":\"Thế Gia Để Uẩn\",\"\\u6743\\u503e\\u6697\\u5e55\":\"Quyền Khuynh Ám Mạc\",\"\\u7075\\u7738\\u6d1e\\u5bdf\":\"Linh Mâu Đỗng Sát\",\"\\u7834\\u5984\\u91d1\\u77b3\":\"Phá Vọng Kim Đồng\",\"\\u5143\\u7d20\\u4eb2\\u548c\":\"Nguyên Tố Thân Hòa\",\"\\u5143\\u7d20\\u4e4b\\u4e3b\":\"Nguyên Tố Chi Chủ\",\"\\u4f17\\u661f\\u6367\\u6708\":\"Chúng Tinh Phủng Nguyệt\",\"\\u4e07\\u4f17\\u5f52\\u671b\":\"Vạn Chúng Quy Vọng\",\"\\u501f\\u82b1\\u732e\\u4f5b\":\"Tá Hoa Hiến Phật\",\"\\u9e6c\\u868c\\u5f97\\u5229\":\"Duật Bạng Đắc Lợi\",\"\\u9006\\u5883\\u6dec\\u9b42\":\"Nghịch Cảnh Thối Hồn\",\"\\u767e\\u70bc\\u6210\\u94a2\":\"Bách Luyện Thành Cương\",\"\\u7075\\u836f\\u5bfb\\u8e2a\":\"Linh Dược Tầm Tung\",\"\\u767e\\u8349\\u7075\\u9f3b\":\"Bách Thảo Linh Tị\",\"\\u9999\\u706b\\u5e38\\u7eed\":\"Hương Hỏa Thường Tục\",\"\\u9999\\u706b\\u9f0e\\u76db\":\"Hương Hỏa Đỉnh Thịnh\",\"\\u51a5\\u60f3\\u9759\\u5fc3\":\"Minh Tưởng Tĩnh Tâm\",\"\\u5fc3\\u5982\\u6b62\\u6c34\":\"Tâm Như Chỉ Thủy\",\"\\u5200\\u5934\\u8214\\u8840\":\"Đao Đầu Thiểm Huyết\",\"\\u9e70\\u96bc\\u8b66\\u89c9\":\"Ưng Chuẩn Cảnh Giác\",\"\\u7cbe\\u6253\\u7ec6\\u7b97\":\"Tính Toán Tỉ Mỉ\",\"\\u70b9\\u77f3\\u6210\\u91d1\":\"Điểm Thạch Thành Kim\",\"\\u4f53\\u5065\\u5982\\u725b\":\"Thể Kiện Như Ngưu\",\"\\u957f\\u8f88\\u504f\\u7231\":\"Trưởng Bối Thiên Ái\",\"\\u638c\\u4e0a\\u660e\\u73e0\":\"Chưởng Thượng Minh Châu\",\"\\u9b42\\u517d\\u4eb2\\u548c\":\"Hồn Thú Thân Hòa\",\"\\u4e07\\u7075\\u4e4b\\u53cb\":\"Vạn Linh Chi Hữu\",\"\\u624b\\u5de7\\u5fc3\\u7ec6\":\"Thủ Xảo Tâm Tế\",\"\\u5de7\\u593a\\u5929\\u5de5\":\"Xảo Đoạt Thiên Công\",\"\\u987a\\u85e4\\u6478\\u74dc\":\"Thuận Đằng Sờ Dưa\",\"\\u6d1e\\u82e5\\u89c2\\u706b\":\"Đỗng Nhược Quan Hỏa\",\"\\u4e49\\u8584\\u4e91\\u5929\":\"Nghĩa Bạc Vân Thiên\",\"\\u809d\\u80c6\\u76f8\\u7167\":\"Can Đảm Tương Chiếu\",\"\\u5175\\u6cd5\\u901a\\u6653\":\"Binh Pháp Thông Hiểu\",\"\\u8fd0\\u7b79\\u5e37\\u5e44\":\"Vận Trù Duy Ác\",\"\\u767e\\u6b65\\u7a7f\\u6768\":\"Bách Bộ Xuyên Dương\",\"\\u706b\\u5019\\u8001\\u8fa3\":\"Hỏa Hầu Lão Lạt\",\"\\u6ef4\\u6c34\\u4e0d\\u6f0f\":\"Tích Thủy Bất Lậu\",\"\\u591c\\u77b3\\u9057\\u8109\":\"Dạ Đồng Di Mạch\",\"\\u6697\\u591c\\u884c\\u8005\":\"Ám Dạ Hành Giả\",\"\\u8840\\u6c14\\u5145\\u76c8\":\"Huyết Khí Sung Doanh\",\"\\u6c14\\u8840\\u5982\\u7089\":\"Khí Huyết Như Lô\",\"\\u9022\\u8d4c\\u5fc5\\u8d62\":\"Phùng Đổ Tất Doanh\",\"\\u540d\\u95e8\\u98ce\\u8303\":\"Danh Môn Phong Phạm\",\"\\u738b\\u4faf\\u6c14\\u5ea6\":\"Vương Hầu Khí Độ\",\"\\u517d\\u8bed\\u901a\\u5fc3\":\"Thú Ngữ Thông Tâm\",\"\\u767e\\u517d\\u901a\\u8a00\":\"Bách Thú Thông Ngôn\",\"\\u795e\\u5a01\\u655b\\u5c18\":\"Thần Uy Liễm Trần\",\"\\u5927\\u9690\\u4e8e\\u5e02\":\"Đại Ẩn Vu Thị\",\"\\u53a8\\u827a\\u7edd\\u4f73\":\"Trù Nghệ Tuyệt Giai\",\"\\u9152\\u91cf\\u60ca\\u4eba\":\"Tửu Lượng Kinh Nhân\",\"\\u5e02\\u4e95\\u767e\\u6653\":\"Thị Tỉnh Bách Hiểu\",\"\\u4e09\\u6559\\u4e5d\\u6d41\":\"Tam Giáo Cửu Lưu\",\"\\u8fa8\\u8bc6\\u77ff\\u77f3\":\"Biện Thức Khoáng Thạch\",\"\\u70b9\\u94c1\\u8bc6\\u91d1\":\"Điểm Thiết Thức Kim\",\"\\u65e9\\u8d77\\u7cbe\\u795e\":\"Tảo Khởi Tinh Thần\",\"\\u8def\\u75f4\\u514b\\u661f\":\"Khắc Tinh Mù Đường\",\"\\u5c71\\u6cb3\\u5728\\u80f8\":\"Sơn Hà Tại Hung\",\"\\u9762\\u5584\\u65e0\\u5bb3\":\"Diện Thiện Vô Hại\",\"\\u7b11\\u9762\\u85cf\\u950b\":\"Tiếu Diện Tàng Phong\",\"\\u8ba8\\u4ef7\\u8fd8\\u4ef7\":\"Trả Giá Mặc Cả\",\"\\u5546\\u8c08\\u5999\\u624b\":\"Thương Đàm Diệu Thủ\",\"\\u7b14\\u58a8\\u4f20\\u795e\":\"Bút Mặc Truyền Thần\",\"\\u5999\\u7b14\\u751f\\u82b1\":\"Diệu Bút Sinh Hoa\",\"\\u8033\\u806a\\u76ee\\u660e\":\"Nhĩ Thông Mục Minh\",\"\\u987a\\u98ce\\u7075\\u8033\":\"Thuận Phong Linh Nhĩ\",\"\\u76ae\\u7cd9\\u8089\\u539a\":\"Da Thô Thịt Dày\",\"\\u94dc\\u76ae\\u94c1\\u9aa8\":\"Đồng Bì Thiết Cốt\",\"\\u5c0f\\u8d22\\u5e38\\u4e34\":\"Tiểu Tài Thường Lâm\",\"\\u8d22\\u661f\\u9ad8\\u7167\":\"Tài Tinh Cao Chiếu\",\"\\u6c34\\u6027\\u6781\\u4f73\":\"Thủy Tính Cực Giai\",\"\\u8840\\u8109\\u6e29\\u987a\":\"Huyết Mạch Ôn Thuận\",\"\\u767e\\u5ddd\\u7eb3\\u6d77\":\"Bách Xuyên Nạp Hải\",\"\\u5305\\u624e\\u5229\\u843d\":\"Băng Bó Gọn Gàng\",\"\\u674f\\u6797\\u5de7\\u624b\":\"Hạnh Lâm Xảo Thủ\",\"\\u732b\\u72d7\\u4eb2\\u8fd1\":\"Mèo Chó Thân Cận\",\"\\u7075\\u517d\\u968f\\u884c\":\"Linh Thú Tùy Hành\",\"\\u5929\\u715e\\u5b64\\u661f\":\"Thiên Sát Cô Tinh\",\"\\u73af\\u566c\\u4e4b\\u8eaf\":\"Hoàn Phệ Chi Khu\",\"\\u6bd2\\u8109\\u53cd\\u566c\":\"Độc Mạch Phản Phệ\",\"\\u4f17\\u53db\\u4eb2\\u79bb\":\"Chúng Bội Thân Ly\",\"\\u4f4d\\u9762\\u538c\\u5f03\":\"Vị Diện Yếm Khí\",\"\\u517d\\u8840\\u62db\\u72e9\":\"Thú Huyết Chiêu Thú\",\"\\u795e\\u4f4d\\u751f\\u88c2\":\"Thần Vị Sinh Liệt\",\"\\u5fc3\\u9b54\\u566c\\u9b42\":\"Tâm Ma Phệ Hồn\",\"\\u75c5\\u9aa8\\u652f\\u79bb\":\"Bệnh Cốt Chi Ly\",\"\\u9709\\u8fd0\\u7f20\\u8eab\":\"Xui Xẻo Quấn Thân\",\"\\u9b42\\u529b\\u6f0f\\u6597\":\"Hồn Lực Lậu Đẩu\",\"\\u715e\\u6c14\\u5916\\u9732\":\"Sát Khí Ngoại Lộ\",\"\\u8840\\u8109\\u6392\\u65a5\":\"Huyết Mạch Bài Xích\",\"\\u60c5\\u52ab\\u566c\\u5fc3\":\"Tình Kiếp Phệ Tâm\",\"\\u6563\\u8d22\\u7ae5\\u5b50\":\"Tán Tài Đồng Tử\",\"\\u6b8b\\u8eaf\\u65e9\\u592d\":\"Tàn Khu Tảo Yêu\",\"\\u65e9\\u6167\\u65e9\\u6298\":\"Tảo Tuệ Tảo Chiết\",\"\\u5bbf\\u654c\\u7d22\\u547d\":\"Túc Địch Sách Mệnh\",\"\\u8840\\u503a\\u96be\\u507f\":\"Huyết Trái Nan Thường\",\"\\u6b66\\u9b42\\u5d29\\u89e3\":\"Võ Hồn Băng Giải\",\"\\u5929\\u52ab\\u500d\\u81f3\":\"Thiên Kiếp Bội Chí\",\"\\u795e\\u9668\\u5929\\u7f5a\":\"Thần Vẫn Thiên Phạt\",\"\\u90aa\\u5ff5\\u593a\\u820d\":\"Tà Niệm Đoạt Xá\",\"\\u7edd\\u547d\\u6b7b\\u5951\":\"Tuyệt Mệnh Tử Khế\",\"\\u4f17\\u6012\\u516c\\u654c\":\"Chúng Nộ Công Địch\"};\nfunction luckNoteLookup(name) {\n  const raw = String(name || '').trim();\n  const vn = LUCK_CN_MAP[raw] || raw;\n  let ext = null;\n  try {\n    const rt = window.__DL_LUCK__;\n    if (rt && typeof rt.notes === 'function') ext = rt.notes();\n  } catch (_) {}\n  const hit = (ext && (ext[raw] || ext[vn])) || LUCK_NOTES[vn] || LUCK_NOTES[raw];\n  if (!hit) return {};\n  return {\n    brief: hit['Giới thiệu'] || hit['简介'] || hit.b || '',\n    warns: Array.isArray(hit.w) ? hit.w : (hit['Cảnh báo'] ? [hit['Cảnh báo']['Chưa hiện'], hit['Cảnh báo']['Sắp tới'], hit['Cảnh báo']['Giáng lâm']] : hit['预警'] || []),\n  };\n}\n\n  /* ═══════════════ 2. Tách đoạn: văn bản → một chuỗi đoạn (chính văn, thẻ màn, chuyển cảnh, thẻ kỹ năng, đối thoại). Chỉ nhận chữ, không đụng nút ═══════════════ */\n  const TAGS = ['story', 'scene', 'skill'];\n  const TAG_OPEN = /<(story|scene|skill)\\s*>/giu;\n  // Ký tự không được có trong tên: ngoặc nhọn, xuống dòng, dấu ngoặc kép, hai chấm phẩy chấm hỏi chấm than, ngoặc góc bằng gạch chéo (mở rộng độ dài cho tên tiếng Việt)\n  const NAME_BODY = '[^{}｛｝\\\\n「」『』“”\"\\'：:，,。！？!?<>=;/\\\\\\\\]{1,60}?';\n  const OPEN_QUOTES = '「『“”\"«';\n  const SAY_START = new RegExp(`^[ \\\\t\\\\u3000]*(?:\\\\*\\\\*|__)?[\\\\{｛]\\\\s*(${NAME_BODY})\\\\s*[\\\\}｝](?:\\\\*\\\\*|__)?[ \\\\t\\\\u3000]*[：:]?[ \\\\t\\\\u3000]*(?=[${OPEN_QUOTES}])`, 'u');\n  const SAY_TOKEN = new RegExp(`(?:\\\\*\\\\*|__)?[\\\\{｛]\\\\s*(${NAME_BODY})\\\\s*[\\\\}｝](?:\\\\*\\\\*|__)?[ \\\\t\\\\u3000]*[：:]?[ \\\\t\\\\u3000]*(?=[${OPEN_QUOTES}])`, 'gu');\n  const NAME_ONLY = new RegExp(`^[ \\\\t\\\\u3000*+>\\\\-–—•·]*(?:\\\\*\\\\*|__)?[\\\\{｛]\\\\s*(${NAME_BODY})\\\\s*[\\\\}｝](?:\\\\*\\\\*|__)?[ \\\\t\\\\u3000]*[：:]?[ \\\\t\\\\u3000]*$`, 'u');\n  const INLINE_NAME = `(?<![\\\\{｛])[\\\\{｛]\\\\s*(${NAME_BODY})\\\\s*[\\\\}｝](?![\\\\}｝])`;\n  const INLINE_NAME_RE = new RegExp(INLINE_NAME, 'gu');\n  const CLOSE_OF = { '「': '」', '『': '』', '“': '”', '”': '”', '\"': '\"', '«': '»' };\n\n  /* ═══════════════ 2b. Khối mở rộng từ Cốt lõi tự sự & Khí vận (<luck>/<ending>/...) ═══════════════ */\n  const TIER_MAP = {\n    'trắng': 'Trắng', 'bạch': 'Trắng', '\\u767d': 'Trắng',\n    'vàng': 'Vàng', 'hoàng': 'Vàng', '\\u9ec4': 'Vàng',\n    'tím': 'Tím', 'tử': 'Tím', '\\u7d2b': 'Tím',\n    'đỏ': 'Đỏ', 'hồng': 'Đỏ', '\\u7ea2': 'Đỏ',\n    'kim': 'Kim', '\\u91d1': 'Kim',\n    'thải': 'Thải', 'thất thải': 'Thải', 'thất sắc': 'Thải', 'bảy màu': 'Thải', '\\u5f69': 'Thải',\n    'ách': 'Ách', 'tai ách': 'Ách', '\\u5384': 'Ách',\n    'tuyệt': 'Tuyệt', 'tuyệt mệnh': 'Tuyệt', '\\u7edd': 'Tuyệt',\n  };\n  const normTier = (t) => TIER_MAP[String(t || '').trim().toLowerCase()] || 'Vàng';\n  function qyEnded(stat) {\n    const h = stat && (stat['Nhân vật chính'] || stat['\\u4e3b\\u89d2']);\n    const q = h && (h['Khí vận'] || h['\\u6c14\\u8fd0']);\n    const e = q && (q['Kết cục'] || q['\\u7ed3\\u5c40']);\n    return e && typeof e === 'object' && (e['Đã kết thúc'] === true || e['\\u5df2\\u7ec8\\u7ed3'] === true) ? e : null;\n  }\n  function qyEntry(stat, name) {\n    const h = stat && (stat['Nhân vật chính'] || stat['\\u4e3b\\u89d2']);\n    const q = h && (h['Khí vận'] || h['\\u6c14\\u8fd0']);\n    const m = q && (q['Từ khóa'] || q['\\u8bcd\\u6761']);\n    if (!m || typeof m !== 'object') return null;\n    const raw = String(name || '').trim();\n    const vn = LUCK_CN_MAP[raw] || raw;\n    return m[raw] || m[vn] || null;\n  }\n  function qyHead(inner) {\n    const meta = {};\n    const body = [];\n    for (const rawLine of String(inner || '').split(/\\r?\\n/u)) {\n      const ln = rawLine.trim();\n      if (!ln) continue;\n      const m = /^([^|｜:：]{1,30})\\s*[|｜:：]\\s*(.+)$/u.exec(ln);\n      if (m && !body.length && !/^[\\{｛「『“\"]/u.test(ln)) {\n        meta[m[1].trim().toLowerCase()] = m[2].trim();\n      } else {\n        body.push(rawLine);\n      }\n    }\n    return { meta, body: body.join('\\n').trim() };\n  }\n  const qyMeta = (meta, ...keys) => {\n    for (const k of keys) {\n      const v = meta[k.toLowerCase()];\n      if (v) return v;\n    }\n    return '';\n  };\n  function qyBodyNodes(text, kit) {\n    if (!text) return [];\n    if (kit && typeof kit.sub === 'function') return kit.sub(text);\n    return formatTextPart(text, (kit && kit.env) || {}, kit && kit.ctx);\n  }\n  function qyBlock(part, kit) {\n    const { env, ctx, decorate } = kit;\n    const stat = env && env.stat;\n    const raw = String(part.inner || '').trim();\n    const play = kit && typeof kit.playAt === 'function' ? kit.playAt() : (env && env.playAt ? env.playAt(kit.key) : null);\n    const attrs = (cls, extra) => Object.assign({ class: 'dlp dlp-qy ' + cls }, extra || {}, play != null ? { 'data-play': '1', style: { '--dlp-t': (-play).toFixed(2) + 's' } } : {});\n    // 1. Dòng đơn: <luck>Tên từ khóa｜Một câu mô tả</luck>\n    if (!raw.includes('\\n')) {\n      const sep = /^([^|｜:：]+?)\\s*[|｜:：]\\s*(.+)$/u.exec(raw);\n      const name = (sep ? sep[1] : raw).trim();\n      const summary = sep ? sep[2].trim() : '';\n      const ent = qyEntry(stat, name);\n      const tier = normTier((ent && (ent['Phẩm cấp'] || ent['\\u54c1\\u9636'])) || 'Vàng');\n      const sumEl = h('span', { text: summary });\n      if (decorate && summary) decorate(sumEl);\n      return h('div', attrs('dlp-qy-line', { 'data-tier': tier }),\n        h('i', { class: 'dlp-qy-gl', 'aria-hidden': 'true' }),\n        h('b', { text: name }),\n        sumEl);\n    }\n    // 2. Cả khối: Tấn giai / Hóa giải / Áp chế / Triệu chứng\n    const { meta, body } = qyHead(raw);\n    const kindRaw = qyMeta(meta, 'sự kiện', 'loại', '\\u4e8b\\u4ef6', '\\u7c7b\\u578b');\n    const name = qyMeta(meta, 'từ khóa', 'tên từ khóa', 'tên', '\\u8bcd\\u6761', '\\u540d\\u5b57', '\\u540d\\u79f0') || 'Khí vận';\n    const ent = qyEntry(stat, name);\n    const tier = normTier(qyMeta(meta, 'phẩm cấp', 'bậc', '\\u54c1\\u9636') || (ent && (ent['Phẩm cấp'] || ent['\\u54c1\\u9636'])) || 'Vàng');\n    const writing = !part.closed ? '1' : null;\n    const bodyEl = body ? h('div', { class: 'dlp-qy-body' }, qyBodyNodes(body, kit)) : null;\n\n    if (/tấn giai|\\u664b\\u9636/iu.test(kindRaw)) {\n      const tierOrder = ['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải'];\n      const toRaw = qyMeta(meta, 'đến', 'bậc mới', 'từ bậc', '\\u5230', '\\u65b0\\u54c1\\u9636');\n      const fromRaw = qyMeta(meta, 'từ', 'bậc cũ', '\\u4ece', '\\u539f\\u54c1\\u9636');\n      const idx = tierOrder.indexOf(tier);\n      const fromT = normTier(fromRaw || (idx > 0 ? tierOrder[idx - 1] : tier));\n      const toT = normTier(toRaw || (idx >= 0 && idx + 1 < tierOrder.length && !fromRaw ? tierOrder[idx + 1] : tier));\n      const newName = qyMeta(meta, 'tên mới', 'tên sau tấn giai', '\\u65b0\\u540d', '\\u664b\\u9636\\u540e\\u540d\\u79f0');\n      const eff = qyMeta(meta, 'hiệu quả', 'hiệu quả mới', '\\u6548\\u679c') || (ent && (ent['Hiệu quả'] || ent['\\u6548\\u679c'])) || '';\n      const colEls = [14, 28, 45, 63, 79, 91].map((x, i) => h('s', { style: { '--x': x + '%', '--d': (i * 0.35).toFixed(2) + 's' } }));\n      return h('div', attrs('dlp-qy-blk dlp-qy-up', { 'data-tier': toT, 'data-writing': writing }),\n        h('div', { class: 'dlp-qy-col', 'aria-hidden': 'true' }, colEls),\n        h('header', null,\n          h('span', { class: 'dlp-qy-k', text: 'THĂNG BẬC KHÍ VẬN · TẤN GIAI' }),\n          h('span', { class: 'dlp-qy-tr' },\n            h('span', { class: 'dlp-qy-chip', 'data-tier': fromT, text: fromT }),\n            h('i', { class: 'dlp-qy-arr', 'aria-hidden': 'true' }),\n            h('span', { class: 'dlp-qy-chip to', 'data-tier': toT, text: toT }),\n          ),\n        ),\n        h('h4', { class: 'dlp-qy-t', text: newName && newName !== name ? (name + ' → ' + newName) : name }),\n        eff ? h('p', { class: 'dlp-qy-eff', text: eff }) : null,\n        bodyEl,\n      );\n    }\n\n    if (/hóa giải|áp chế|\\u5316\\u89e3|\\u538b\\u5236/iu.test(kindRaw)) {\n      const press = /áp chế|\\u538b\\u5236/iu.test(kindRaw);\n      const chain = sv('svg', { class: 'dlp-qy-chain', viewBox: '0 0 280 28', 'aria-hidden': 'true' },\n        sv('g', { class: 'l' }, [4, 40, 76].map((x) => sv('rect', { x, y: 8, width: 44, height: 12, rx: 6 })), sv('rect', { x: 112, y: 8, width: 32, height: 12, rx: 6 })),\n        sv('g', { class: 'r' }, sv('rect', { x: 136, y: 8, width: 32, height: 12, rx: 6 }), [160, 196, 232].map((x) => sv('rect', { x, y: 8, width: 44, height: 12, rx: 6 }))),\n      );\n      const cost = qyMeta(meta, 'cái giá', '\\u4ee3\\u4ef7') || (ent && (ent['Cái giá'] || ent['\\u4ee3\\u4ef7'])) || '';\n      return h('div', attrs('dlp-qy-blk dlp-qy-fix', { 'data-tier': tier, 'data-kind': press ? 'press' : 'free', 'data-writing': writing }),\n        chain,\n        h('header', null, h('span', { class: 'dlp-qy-k', text: press ? 'ÁP CHẾ ÁC VẬN' : 'HÓA GIẢI ÁC VẬN · ĐOẠN TUYỆT' })),\n        h('h4', { class: 'dlp-qy-t' }, press ? name : h('s', { text: name })),\n        cost ? h('p', { class: 'dlp-qy-eff', text: 'Cái giá: ' + cost }) : null,\n        bodyEl,\n      );\n    }\n\n    // Mặc định: Triệu chứng tử kiếp (Điềm kiếp)\n    const stageTxt = qyMeta(meta, 'giai đoạn', 'triệu chứng', '\\u9636\\u6bb5', '\\u5146\\u5934') || (ent && ent['Tử kiếp'] && ent['Tử kiếp']['Triệu chứng']) || 'Sắp tới';\n    const isEndStage = /giáng lâm|ứng nghiệm|\\u964d\\u4e34|\\u5e94\\u9a8c|2/iu.test(stageTxt);\n    const stageIdx = isEndStage ? 2 : 1;\n    const notes = luckNoteLookup(name);\n    const warn = qyMeta(meta, 'cảnh báo', '\\u9884\\u8b66') || (notes.warns && notes.warns[stageIdx]) || '';\n    const doomCond = (ent && ent['Tử kiếp'] && (ent['Tử kiếp']['Điều kiện'] || ent['Tử kiếp']['\\u6761\\u4ef6'])) || qyMeta(meta, 'điều kiện', '\\u6761\\u4ef6') || '';\n    const ddl = (ent && ent['Tử kiếp'] && (ent['Tử kiếp']['Thời hạn'] || ent['Tử kiếp']['\\u671f\\u9650'])) || qyMeta(meta, 'thời hạn', '\\u671f\\u9650') || '';\n    const fixCond = (ent && ent['Hóa giải'] && (ent['Hóa giải']['Điều kiện'] || ent['Hóa giải']['\\u6761\\u4ef6'])) || qyMeta(meta, 'hóa giải', '\\u5316\\u89e3') || '';\n    const crack = sv('svg', { class: 'dlp-qy-crack', viewBox: '0 0 400 200', preserveAspectRatio: 'none', 'aria-hidden': 'true' },\n      sv('path', { d: 'M0,18 L78,48 L120,38 L195,88 L268,72 L345,126 L400,118' }),\n      sv('path', { d: 'M120,38 L142,96 L112,155' }),\n      sv('path', { d: 'M268,72 L248,136 L292,190' }),\n    );\n    const stTabs = [['Chưa hiện', 0], ['Sắp tới', 1], ['Giáng lâm', 2]].map(([lbl, idx]) =>\n      h('i', { class: idx <= stageIdx ? (idx === stageIdx ? 'on cur' : 'on') : '', text: lbl }));\n    return h('div', attrs('dlp-qy-blk dlp-qy-omen', { 'data-tier': tier, 'data-stage': String(stageIdx), 'data-writing': writing }),\n      crack,\n      h('header', null,\n        h('span', { class: 'dlp-qy-k', text: isEndStage ? 'TỬ KIẾP GIÁNG LÂM · NGUY CẤP' : 'TRIỆU CHỨNG TỬ KIẾP' }),\n        h('span', { class: 'dlp-qy-st' }, stTabs),\n      ),\n      h('h4', { class: 'dlp-qy-t', 'data-text': name, text: name }),\n      (doomCond || ddl) ? h('p', { class: 'dlp-qy-who' }, doomCond ? ['Điều kiện ứng kiếp: ', h('b', { text: doomCond })] : null, ddl ? (' · Thời hạn: ' + ddl) : '') : null,\n      warn ? h('blockquote', { class: 'dlp-qy-warn', text: warn }) : null,\n      bodyEl,\n      fixCond ? h('div', { class: 'dlp-qy-hint', text: 'Manh mối hóa giải: ' + fixCond }) : null,\n    );\n  }\n  function qyEnding(part, kit) {\n    const { env, ctx, key } = kit;\n    const { meta, body } = qyHead(part.inner);\n    const stat = env && env.stat;\n    const hObj = stat && (stat['Nhân vật chính'] || stat['\\u4e3b\\u89d2']);\n    const heroName = (hObj && (hObj['Họ tên'] || hObj['\\u59d3\\u540d'] || hObj['Tên'])) || (ctx && ctx.heroId) || 'Nhân vật chính';\n    const cause = qyMeta(meta, 'nguyên nhân tử vong', 'nguyên nhân', 'lý do', '\\u6b7b\\u56e0');\n    const killer = qyMeta(meta, 'kẻ ra tay', 'thủ phạm', 'hung thủ', '\\u6740\\u624b', '\\u4e0b\\u624b', '\\u51f6\\u624b');\n    const date = qyMeta(meta, 'ngày', 'thời gian', '\\u65e5\\u671f', '\\u65f6\\u95f4');\n    const play = kit && typeof kit.playAt === 'function' ? kit.playAt() : (env && env.playAt ? env.playAt(kit.key) : null);\n    const pairs = [];\n    if (cause) pairs.push(h('dt', { text: 'Nguyên nhân' }), h('dd', { text: cause }));\n    if (killer) pairs.push(h('dt', { text: 'Kẻ ra tay' }), h('dd', { text: killer }));\n    if (date) pairs.push(h('dt', { text: 'Ngày kết cục' }), h('dd', { text: date }));\n    return h('div', Object.assign({ class: 'dlp dlp-qy dlp-qy-blk dlp-qy-end', 'data-writing': !part.closed ? '1' : null }, play != null ? { 'data-play': '1', style: { '--dlp-t': (-play).toFixed(2) + 's' } } : {}),\n      h('i', { class: 'dlp-qy-endc', 'aria-hidden': 'true' }),\n      h('header', null, h('span', { class: 'dlp-qy-k', text: 'KHÍ VẬN TỬ KIẾP · ĐÃ CHUNG CỤC' })),\n      h('h4', { class: 'dlp-qy-t' }, heroName, h('small', { text: 'KẾT THÚC' })),\n      pairs.length ? h('dl', null, pairs) : null,\n      body ? h('div', { class: 'dlp-qy-body' }, qyBodyNodes(body, kit)) : null,\n      h('p', { class: 'dlp-qy-endf', text: 'VÁN NÀY ĐÃ KHÉP LẠI · XÓA TẦNG CUỐI ĐỂ CHƠI LẠI' }),\n    );\n  }\n  const OWN_BLOCKS = new Map([\n    ['luck', { render: qyBlock }],\n    ['khí_vận', { render: qyBlock }],\n    ['\\u6c14\\u8fd0', { render: qyBlock }],\n    ['ending', { render: qyEnding }],\n    ['kết_cục', { render: qyEnding }],\n    ['\\u7ed3\\u5c40', { render: qyEnding }],\n  ]);\n  const LUCK_PROTECTED = new Set(['luck', 'khí_vận', '\\u6c14\\u8fd0']);\n  const END_TAGS = new Set(['ending', 'kết_cục', '\\u7ed3\\u5c40']);\n  function mergeBlockSpec(all, rawTag, spec) {\n    const tag = String(rawTag || '').trim().toLowerCase();\n    if (!tag || TAGS.includes(tag) || LUCK_PROTECTED.has(tag)) return;\n    if (END_TAGS.has(tag) && spec && typeof spec.render === 'function') {\n      all.set(tag, {\n        render: (part, kit) => (qyEnded(kit.env && kit.env.stat) ? qyEnding(part, kit) : spec.render(part, kit)),\n      });\n    } else {\n      all.set(tag, spec);\n    }\n  }\n  function blockTable() {\n    const all = new Map(OWN_BLOCKS);\n    try {\n      const pb = window.__DL_PROSE_BLOCKS__;\n      if (pb && typeof pb.entries === 'function') {\n        for (const [rawTag, spec] of pb.entries()) mergeBlockSpec(all, rawTag, spec);\n      }\n      const m = window.__DL_EXT__ && window.__DL_EXT__.cores;\n      if (m && typeof m.values === 'function') {\n        for (const core of m.values()) {\n          if (!core || !core.blocks || typeof core.blocks !== 'object') continue;\n          for (const [rawTag, spec] of Object.entries(core.blocks)) mergeBlockSpec(all, rawTag, spec);\n        }\n      }\n    } catch (_) {}\n    return all;\n  }\n  function ownTagSet() {\n    const all = new Set(OWN_BLOCKS.keys());\n    const table = blockTable();\n    for (const k of table.keys()) all.add(k);\n    return all;\n  }\n  function blockRanges(masked) {\n    const tags = ownTagSet();\n    if (!tags.size) return [];\n    const list = [...tags].map((t) => escRe(t)).sort((a, b) => b.length - a.length);\n    const re = new RegExp('^[ \\\\t]*<(' + list.join('|') + ')\\\\s*>', 'gimu');\n    const out = [];\n    re.lastIndex = 0;\n    for (let m = re.exec(masked); m; m = re.exec(masked)) {\n      const tag = m[1].toLowerCase();\n      const from = m.index + m[0].length;\n      const closeRe = new RegExp('<\\\\/' + escRe(tag) + '\\\\s*>', 'iu');\n      const close = closeRe.exec(masked.slice(from));\n      const innerEnd = close ? from + close.index : masked.length;\n      const end = close ? innerEnd + close[0].length : masked.length;\n      out.push({ tag, start: m.index, from, innerEnd, end, closed: !!close });\n      re.lastIndex = end;\n    }\n    return out;\n  }\n\n  const TRAILING = /^[\\s\\u3000。．.，,、！!？?…—\\-~～）)*_]*$/u;\n  const LEADING_JUNK = /^[\\s\\u3000*+>\\-–—•·]*$/u;\n  const NAME_LIMIT = 64;\n  const cleanName = (s) => String(s == null ? '' : s).replace(/^[*_\\s\\u3000]+|[*_\\s\\u3000]+$/gu, '').trim();\n  const isName = (name) => /\\p{L}/u.test(cleanName(name));\n\n  // Xóa chú thích HTML <!--...--> (ngoài khối mã), giữ lại ngắt đoạn \\n\\n nếu chú thích nằm giữa các dòng để các đoạn văn không bị dính vào nhau\n  function stripHtmlComments(text) {\n    const s = String(text == null ? '' : text);\n    if (!s.includes('<!--')) return s;\n    return s.replace(/```[\\s\\S]*?(?:```|(?![\\s\\S]))|`[^`\\n]*`|<!--[\\s\\S]*?(?:-->|(?![\\s\\S]))/gu, (m, offset) => {\n      if (!m.startsWith('<!--')) return m;\n      const prev = offset > 0 ? s[offset - 1] : '';\n      const next = offset + m.length < s.length ? s[offset + m.length] : '';\n      if (m.includes('\\n') || prev === '\\n' || next === '\\n' || next === '\\r') return '\\n\\n';\n      return ' ';\n    });\n  }\n\n  // Thay chữ trong khối mã và chú thích HTML <!--...--> thành khoảng trắng (giữ xuống dòng), khi tìm thẻ và hội thoại sẽ bỏ qua chúng\n  const maskCode = (text) => {\n    const s = String(text == null ? '' : text);\n    if (!s.includes('`') && !s.includes('<!--')) return s;\n    return s.replace(/```[\\s\\S]*?(?:```|(?![\\s\\S]))|`[^`\\n]*`|<!--[\\s\\S]*?(?:-->|(?![\\s\\S]))/gu, (m) => m.replace(/[^\\n]/gu, ' '));\n  };\n\n  // Nửa chừng đang viết: <sto, <ski, <!-- chưa đóng, {tên ở đầu dòng, viết xong tên nhưng chưa viết tới dấu ngoặc kép; trả về vị trí cần giấu đi, không có trả về -1\n  function pendingCut(masked, rawText) {\n    let cut = -1;\n    if (typeof rawText === 'string' && rawText.includes('<!--')) {\n      const noCode = rawText.includes('`') ? rawText.replace(/```[\\s\\S]*?(?:```|(?![\\s\\S]))|`[^`\\n]*`/gu, (m) => ' '.repeat(m.length)) : rawText;\n      const cmt = noCode.lastIndexOf('<!--');\n      if (cmt !== -1 && noCode.indexOf('-->', cmt + 4) === -1) cut = cmt;\n    }\n    const lt = masked.lastIndexOf('<');\n    if (lt !== -1) {\n      const tail = masked.slice(lt).toLowerCase();\n      if (!tail.includes('>') && !/\\n/u.test(tail) && (tail === '<' || tail === '</' || tail === '<!' || tail === '<!-' || [...ownTagSet(), ...TAGS].some((t) => `<${t}>`.startsWith(tail) || `</${t}>`.startsWith(tail)))) cut = cut === -1 ? lt : Math.min(cut, lt);\n    }\n    const brace = Math.max(masked.lastIndexOf('{'), masked.lastIndexOf('｛'));\n    if (brace !== -1 && !/[}｝\\n]/u.test(masked.slice(brace)) && masked.length - brace <= NAME_LIMIT) cut = cut === -1 ? brace : Math.min(cut, brace);\n    const lineStart = masked.lastIndexOf('\\n') + 1;\n    const only = NAME_ONLY.exec(masked.slice(lineStart));\n    if (only && isName(only[1])) cut = cut === -1 ? lineStart : Math.min(cut, lineStart);\n    return cut;\n  }\n  function closeQuote(text, at) {\n    const open = text[at], close = CLOSE_OF[open];\n    if (!close) return -1;\n    let depth = 0;\n    for (let i = at; i < text.length; i++) {\n      const ch = text[i];\n      if (open === '”' && i > at && (ch === '”' || ch === '“' || ch === '\"')) return i;\n      if (open === close) { if (i > at && ch === close) return i; }\n      else if (ch === open) depth++;\n      else if (ch === close && --depth === 0) return i;\n    }\n    if (open === '“') {\n      for (let i = at + 1; i < text.length; i++) if (text[i] === '“' || text[i] === '\"') return i;\n    }\n    return -1;\n  }\n  // Nhận diện đối thoại {Tên}「...」 ở cả đầu dòng lẫn giữa đoạn văn (bỏ qua trong <!--...--> và khối mã)\n  function textParts(text, masked, out) {\n    if (!masked.includes('{') && !masked.includes('｛')) {\n      if (text) out.push({ type: 'text', text });\n      return;\n    }\n    let cursor = 0;\n    SAY_TOKEN.lastIndex = 0;\n    for (let m = SAY_TOKEN.exec(masked); m; m = SAY_TOKEN.exec(masked)) {\n      const name = cleanName(m[1]);\n      if (!isName(name)) continue;\n      const before = text.slice(cursor, m.index);\n      if (before) {\n        const lastNl = before.lastIndexOf('\\n');\n        const prevLines = lastNl === -1 ? '' : before.slice(0, lastNl + 1);\n        const linePrefix = lastNl === -1 ? before : before.slice(lastNl + 1);\n        if (prevLines) out.push({ type: 'text', text: prevLines });\n        if (linePrefix && !LEADING_JUNK.test(linePrefix)) out.push({ type: 'text', text: linePrefix });\n      }\n      const quoteAt = m.index + m[0].length;\n      const end = closeQuote(masked, quoteAt);\n      let speechEnd, after;\n      if (end !== -1) {\n        speechEnd = end;\n        after = end + 1;\n        const nlAfter = masked.indexOf('\\n', after);\n        const lineTailEnd = nlAfter === -1 ? masked.length : nlAfter;\n        const lineTail = masked.slice(after, lineTailEnd);\n        if (lineTail && TRAILING.test(lineTail)) after = lineTailEnd;\n      } else {\n        const nl = masked.indexOf('\\n', quoteAt);\n        speechEnd = nl === -1 ? text.length : nl;\n        after = speechEnd;\n      }\n      out.push({ type: 'say', name, speech: text.slice(quoteAt + 1, speechEnd).trim(), closed: end !== -1 });\n      cursor = after;\n      SAY_TOKEN.lastIndex = after;\n    }\n    if (cursor < text.length) out.push({ type: 'text', text: text.slice(cursor) });\n  }\n  const cells = (inner) => String(inner).split(/[｜|]/u).map((c) => c.trim());\n\n  // Ba cột trong <story>: ngày tháng｜thiên｜Màn thứ mấy Tên màn. Cũng nhận cả nhãn kiểu \"Thời gian hiện tại:\"\n  function storyFields(inner) {\n    const out = { date: '', arc: '', no: null, title: '' };\n    const raw = String(inner).replace(/(?:Thời gian hiện tại|Ngày hiện tại|Thiên hiện tại|Màn hiện tại)\\s*[:：]\\s*/gu, '｜').replace(/\\s{2,}/gu, '｜');\n    for (const cell of cells(raw)) {\n      if (!cell) continue;\n      const act = new RegExp('^Màn\\\\s*(?:thứ\\\\s*)?(' + VI_NUM + ')\\\\s*(?:[·:：、.\\\\-—]+\\\\s*|\\\\s+|$)(.*)$', 'iu').exec(cell);\n      if (act) { out.no = cnNumber(act[1]); out.title = act[2].trim(); continue; }\n      if (!out.date && /\\d+\\s*năm|năm\\s*\\d+|^\\d{1,6}[-/.]\\d{1,2}[-/.]\\d{1,2}$/iu.test(half(cell))) { out.date = cell; continue; }\n      const both = new RegExp('^(.+?thiên)[\\\\s·]*Màn\\\\s*(?:thứ\\\\s*)?(' + VI_NUM + ')\\\\s*(?:[·:：、.\\\\-—]+\\\\s*|\\\\s+|$)(.*)$', 'iu').exec(cell);\n      if (both) { out.arc = both[1]; out.no = cnNumber(both[2]); out.title = both[3].trim(); continue; }\n      if (!out.arc && /thiên$/iu.test(cell)) { out.arc = cell; continue; }\n      if (!out.title) out.title = cell;\n    }\n    return out;\n  }\n  function storyDate(text) {\n    const s = half(text).replace(/\\s+/gu, ' ').toLowerCase();\n    const bc = /trước/u.test(s);\n    let m = /ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,6})/u.exec(s);\n    if (m) return { bc, y: +m[3], m: +m[2], d: +m[1] };\n    m = /năm\\s*(\\d{1,6})\\s*tháng\\s*(\\d{1,2})\\s*ngày\\s*(\\d{1,2})/u.exec(s);\n    if (m) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    m = /năm\\s*(\\d{1,6})\\s*ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})/u.exec(s);\n    if (m) return { bc, y: +m[1], m: +m[3], d: +m[2] };\n    m = /(\\d{1,6})\\s*(?:năm|[\\-/.])\\s*(\\d{1,2})\\s*(?:tháng|[\\-/.])\\s*(\\d{1,2})/u.exec(s);\n    return m ? { bc, y: +m[1], m: +m[2], d: +m[3] } : null;\n  }\n  function skillFields(inner) {\n    const c = cells(inner);\n    if (c.length < 2 || !c[0]) return null;\n    return c.length === 2 ? { who: c[0], kind: '', name: c[1], years: '', effect: '' } : { who: c[0], kind: c[1], name: c[2] || '', years: c[3] || '', effect: c.slice(4).join('｜') };\n  }\n\n  // Tách thành một chuỗi: text chính văn, story thẻ màn, scene chuyển cảnh, skill thẻ kỹ năng, say đối thoại; cùng một người nói liên tiếp mấy câu, phía sau cont là true\n  function flatParts(text, masked, parts) {\n    const marks = [];\n    TAG_OPEN.lastIndex = 0;\n    for (let m = TAG_OPEN.exec(masked); m; m = TAG_OPEN.exec(masked)) {\n      const tag = m[1].toLowerCase(), from = m.index + m[0].length;\n      const nl = masked.indexOf('\\n', from), lineEnd = nl === -1 ? masked.length : nl;\n      const close = new RegExp(`</${tag}\\\\s*>`, 'iu').exec(masked.slice(from, lineEnd));\n      // Dòng này chưa viết xong, cũng chưa kết thúc: đang viết, tạm giấu đi\n      if (!close && nl === -1) { marks.push({ start: m.index, end: masked.length, part: null }); break; }\n      const innerEnd = close ? from + close.index : lineEnd, end = close ? innerEnd + close[0].length : lineEnd;\n      const inner = text.slice(from, innerEnd).trim();\n      let part = null;\n      if (tag === 'story') { const f = storyFields(inner); if (f.date || f.arc || f.no || f.title) part = { type: 'story', fields: f }; }\n      else if (tag === 'scene') { const c = cells(inner); if (c[0] || c[1]) part = { type: 'scene', place: c[0] || '', time: c.slice(1).join(' ') }; }\n      else { const f = skillFields(inner); if (f) part = { type: 'skill', ...f }; }\n      marks.push({ start: m.index, end, part });\n      TAG_OPEN.lastIndex = end;\n    }\n    let cursor = 0;\n    for (const mark of marks) {\n      textParts(text.slice(cursor, mark.start), masked.slice(cursor, mark.start), parts);\n      if (mark.part) parts.push(mark.part);\n      cursor = mark.end;\n    }\n    textParts(text.slice(cursor), masked.slice(cursor), parts);\n  }\n  function parse(raw) {\n    const rawStr = String(raw == null ? '' : raw);\n    let text = stripHtmlComments(rawStr), masked = maskCode(text);\n    const cut = pendingCut(masked, rawStr);\n    if (cut !== -1) { text = text.slice(0, cut); masked = masked.slice(0, cut); }\n    const parts = [];\n    let at = 0;\n    for (const b of blockRanges(masked)) {\n      flatParts(text.slice(at, b.start), masked.slice(at, b.start), parts);\n      parts.push({\n        type: 'block',\n        tag: b.tag,\n        inner: text.slice(b.from, b.innerEnd).replace(/^[ \\t]*\\r?\\n/u, '').replace(/\\s+$/u, ''),\n        closed: b.closed,\n      });\n      at = b.end;\n    }\n    flatParts(text.slice(at), masked.slice(at), parts);\n    // Chính văn liền kề gộp thành một đoạn; khoảng trắng không làm gián đoạn \"cùng một người nói liên tiếp\"\n    const merged = [];\n    let last = null;\n    for (const part of parts) {\n      if (part.type === 'text') {\n        if (!part.text) continue;\n        const prev = merged[merged.length - 1];\n        if (prev && prev.type === 'text') prev.text += part.text; else merged.push({ ...part });\n        if (part.text.trim()) last = null;\n      } else if (part.type === 'say') { merged.push({ ...part, cont: last === part.name }); last = part.name; }\n      else { merged.push(part); last = null; }\n    }\n    return { parts: merged, cut: cut !== -1 };\n  }\n  // Có tiếp nhận vẽ tầng này không: có thẻ màn, chuyển cảnh, thẻ kỹ năng, {tên}, hoặc đang viết dở nửa chừng\n  function has(text) {\n    const rawStr = String(text == null ? '' : text);\n    const value = maskCode(stripHtmlComments(rawStr));\n    if (/<\\/?(?:story|scene|skill)\\s*>/iu.test(value)) return true;\n    if (blockRanges(value).length) return true;\n    if (value.includes('{') || value.includes('｛')) {\n      INLINE_NAME_RE.lastIndex = 0;\n      for (let m = INLINE_NAME_RE.exec(value); m; m = INLINE_NAME_RE.exec(value)) if (isName(m[1])) return true;\n    }\n    return pendingCut(value, rawStr) !== -1;\n  }\n\n  /* ═══════════════ 3. Nhận diện nhân vật: tên → cùng một người, màu sắc, ảnh đại diện, hồ sơ trong biến ═══════════════ */\n  let cachedFinderKey = '';\n  let cachedFinder = null;\n  const toneHashCache = new Map();\n  const escRe = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/gu, '\\\\$&');\n\n  function context(env) {\n    const stat = env.stat || null, lib = env.avatars || null;\n    const wk = (stat && (stat['Thời không'] || stat['\\u65f6\\u7a7a'])) || null;\n    const part = (wk && (wk['Phần hiện tại'] || wk['\\u5f53\\u524d\\u90e8'])) || null;\n    const hero = (stat && (stat['Nhân vật chính'] || stat['\\u4e3b\\u89d2'])) || null;\n    const idOf = (name) => (lib && typeof lib.identity === 'function' ? lib.identity(name, part) : String(name).trim());\n    const heroName = (hero && (hero['Họ tên'] || hero['\\u59d3\\u540d'] || hero['Tên'])) || env.userName || null;\n    const heroId = heroName ? idOf(heroName) : null;\n    const userId = env.userName ? idOf(env.userName) : null;\n    const isHeroId = (id) => (!!heroId && id === heroId) || (!!userId && id === userId);\n    const personCache = new Map();\n    const rimCache = new Map();\n    // Hồ sơ trong biến: chính văn viết tên đầy đủ, trong biến có thể ghi biệt danh, thử cả hai bên\n    function person(name) {\n      if (!stat) return null;\n      const key = String(name).trim();\n      if (personCache.has(key)) return personCache.get(key);\n      const tries = [key].concat(lib && typeof lib.alsoKnownAs === 'function' ? lib.alsoKnownAs(key, part) : []);\n      let found = null;\n      for (const n of tries) {\n        if (hero && (hero['Họ tên'] === n || hero['Tên'] === n)) { found = hero; break; }\n        if (stat['Nhân vật'] && stat['Nhân vật'][n]) { found = Object.assign({ \"Họ tên\": n }, stat['Nhân vật'][n]); break; }\n      }\n      personCache.set(key, found);\n      return found;\n    }\n    function tone(name) {\n      const id = idOf(name);\n      if (isHeroId(id)) return 'hero';\n      if (toneHashCache.has(id)) return toneHashCache.get(id);\n      let hash = 2166136261;\n      for (const ch of id) { hash ^= ch.codePointAt(0); hash = Math.imul(hash, 16777619); }\n      const res = String((hash >>> 0) % 8);\n      toneHashCache.set(id, res);\n      return res;\n    }\n    const chosen = env.chosen || {};\n    function avatar(name) {\n      const n = String(name).trim(), p = person(n);\n      const canon = lib && typeof lib.canon === 'function' ? lib.canon(n, part) : null;\n      const mine = chosen[n] || (canon && chosen[canon]) || (p && chosen[p['Họ tên']]) || null;\n      if (mine && mine.src) return mine.src;\n      const hit = lib && typeof lib.pick === 'function' ? lib.pick(n, { part, age: p ? p['Tuổi'] : null, choice: mine && mine.pick }) || (p ? lib.pick(p['Họ tên'], { part, age: p['Tuổi'], choice: mine && mine.pick }) : null) : null;\n      if (hit) return hit.src;\n      return isHeroId(idOf(n)) ? env.persona || null : null;\n    }\n    // Vòng ngoài ảnh đại diện: màu hồn hoàn cao nhất của võ hồn người này đang sử dụng; hồn thú theo niên hạn tu vi\n    function rim(name) {\n      const key = String(name).trim();\n      if (rimCache.has(key)) return rimCache.get(key);\n      const p = person(key);\n      let c = null;\n      if (p) {\n        const souls = entries(p['Võ Hồn']).map(([, w]) => w);\n        const soul = souls.find((w) => w['Đang sử dụng'] && (w['Hồn hoàn'] || []).length) || souls.find((w) => (w['Hồn hoàn'] || []).length);\n        if (soul) c = ringLook(topRing(soul['Hồn hoàn'])).color;\n        else if (p['Niên hạn tu vi']) c = ringLook({ \"Niên hạn\": p['Niên hạn tu vi'], \"Hung thú\": p['Hung thú'] }).color;\n      }\n      rimCache.set(key, c);\n      return c;\n    }\n    // Tên có thể tự động nhận diện trong lời kể: cache lại RegExp để không phải biên dịch lại ở mỗi lần render\n    const charKeys = stat && stat['Nhân vật'] ? Object.keys(stat['Nhân vật']).join('|') : '';\n    const fKey = `${lib ? '1' : '0'}\\u0000${part || ''}\\u0000${heroName || ''}\\u0000${charKeys}`;\n    if (fKey !== cachedFinderKey || !cachedFinder) {\n      const known = new Set(lib && typeof lib.names === 'function' ? lib.names(part) : []);\n      if (heroName) known.add(heroName);\n      for (const [n] of entries(stat && stat['Nhân vật'])) known.add(n);\n      const list = [...known].filter((n) => [...n].length >= 2 && !(lib && typeof lib.ambiguous === 'function' && lib.ambiguous(n))).sort((a, b) => b.length - a.length);\n      cachedFinder = new RegExp(INLINE_NAME + (list.length ? '|(' + list.map(escRe).join('|') + ')' : ''), 'gu');\n      cachedFinderKey = fKey;\n    }\n    function validCall(c,n){const s=String(c==null?'':c).trim();if(!s)return null;if(n&&s.toLowerCase()===String(n).trim().toLowerCase())return null;if(/[|↔→←/]| - /u.test(s))return null;if(/^(?:cậu|tớ|mình|tôi|ta|ngươi|hắn|gã|mụ|nàng|chàng|cô|chú|bác|dì|dượng|mợ|thím|ông|bà|anh|chị|em|bé|ả|thầy|bạn|cha|mẹ|bố|má|con|vợ|chồng|lão sư|sư phụ|sư tôn|sư mẫu|sư bá|sư thúc|sư tổ|sư huynh|sư tỷ|sư đệ|sư muội|đại sư huynh|đại sư tỷ|nhị sư huynh|nhị sư tỷ|tam sư huynh|tam sư tỷ|tiểu sư đệ|tiểu sư muội|huynh trưởng|tiền bối|hậu bối|vãn bối|tiểu bối|lão nhân|lão giả|lão đầu|lão phu|lão hủ|lão gia|lão thái|đại thúc|đại thẩm|thúc thúc|bá phụ|bá mẫu|phụ thân|mẫu thân|dưỡng phụ|dưỡng mẫu|nghĩa phụ|nghĩa mẫu|nhi tử|nữ nhi|phu quân|thê tử|nương tử|trượng phu|chủ thượng|chủ nhân|điện hạ|bệ hạ|giáo viên|thầy giáo|cô giáo|giảng viên|chủ nhiệm|lớp trưởng|đồng học|bạn học|học sinh|học viên|tân sinh|thiếu niên|thiếu nữ|thanh niên|cậu bé|cô bé|đứa bé|đứa trẻ|nhóc|nha đầu|tiểu nha đầu|tiểu cô nương|tiểu gia hỏa|tiểu quái vật)(?=$|[ ,./|()–—:;=-])/iu.test(s))return null;if(/^(?:y|ba|lão|nhỏ|huynh|đệ|tỷ|muội|ca|ca ca|đại ca|nhị ca|tam ca|tứ ca|tỷ tỷ|đại tỷ|nhị tỷ|tam tỷ|đệ đệ|tiểu đệ|muội muội|tiểu muội|thúc|bá|con trai|con gái|con nuôi|cha nuôi|mẹ nuôi|thái tử|hoàng tử|công chúa|giáo hoàng|tông chủ|môn chủ|viện trưởng|phó viện trưởng|trưởng lão|cung phụng|đội trưởng|phó đội trưởng|đoàn trưởng|tháp chủ|phó tháp chủ|điện chủ|thành chủ|các chủ)$/iu.test(s))return null;if(/ (?:lão sư|sư phụ|sư tôn|sư huynh|sư tỷ|sư đệ|sư muội|tiền bối|thúc thúc|đại thúc|đại thẩm|ca ca|tỷ tỷ|đệ đệ|muội muội|phụ thân|mẫu thân|giáo viên|chủ nhiệm|ca|đệ|muội|huynh|thúc)$/iu.test(s))return null;return s;}\n    function shown(name) {\n      const n = String(name == null ? '' : name).trim(), p = person(n), c = p && validCall(p['Xưng hô'], n);\n      if (c && (p['Họ tên'] === n || p['Tên'] === n)) return c;\n      return n;\n    }\n    return { env, stat, lib, part, hero, heroId, isHeroId, idOf, person, shown, tone, avatar, rim, finder: cachedFinder, finderKey: fKey };\n  }\n\n  // Tô màu toàn bộ tên nhân vật tiếng Việt thay vì chỉ 1 chữ cái đầu tiên, đồng thời giảm số node DOM tạo ra cho mỗi tên\n  function nameGlyphs(name) {\n    const chars = [...String(name == null ? '' : name)];\n    return chars.map((ch) => ({ ch, hi: true }));\n  }\n  function nameTag(name, ctx) {\n    const s = cleanName(name);\n    return h('span', { class: 'dlp-name', 'data-dlp-tone': ctx.tone(s), 'data-id': ctx.idOf(s) }, h('b', { text: s }));\n  }\n\n  /* ═══════════════ 4. Thẻ kỹ năng: tra biến trước, trong biến không có mới dùng phần chính văn viết thêm ═══════════════ */\n  function skillKind(raw) {\n    const s = String(raw || '').replace(/\\s+/gu, ' ').trim();\n    let m = new RegExp('^(?:(.+?)\\\\s*[·・\\\\-—:：]\\\\s*)?(?:hồn kỹ|hồn hoàn kỹ|hồn hoàn|hoàn)\\\\s*(?:thứ\\\\s*)?(' + VI_NUM + ')$', 'iu').exec(s);\n    if (m) { const n = cnNumber(m[2]); return { kind: 'ring', soul: m[1] || null, n, label: `Hồn kỹ thứ ${cnOrdinal(n)}` }; }\n    m = /^(?:(.+?)\\s*[·・\\-—:：]\\s*)?(?:v[õũ] hồn\\s*)?chân thân$/iu.exec(s);\n    if (m) return { kind: 'body', soul: m[1] || null, label: 'Võ Hồn Chân Thân' };\n    if (/hồn cốt/iu.test(s)) return { kind: 'bone', part: (s.replace(/\\s*hồn cốt.*$/iu, '').replace(/[·・\\s]+$/u, '') || s.replace(/^.*?hồn cốt\\s*[·・\\-—:：]?\\s*/iu, '')), label: s || 'Hồn cốt' };\n    if (/Lĩnh vực/iu.test(s)) return { kind: 'domain', label: 'Lĩnh vực' };\n    if (/Dung hợp/iu.test(s)) return { kind: 'fusion', label: 'Võ hồn dung hợp kỹ' };\n    if (/Hồn thú|Thiên phú/iu.test(s)) return { kind: 'beast', label: 'Hồn thú kỹ' };\n    if (/Hồn kỹ/iu.test(s)) return { kind: 'ring', soul: null, n: null, label: 'Hồn kỹ' };\n    return { kind: 'other', label: s || 'Kỹ năng' };\n  }\n  const sameName = (a, b) => !!a && !!b && (a === b || a.includes(b) || b.includes(a));\n  function findRing(p, k, name) {\n    const souls = entries(p['Võ Hồn']).filter(([, w]) => w && Array.isArray(w['Hồn hoàn']));\n    const named = k.soul ? souls.filter(([n]) => sameName(n, k.soul)) : [];\n    const pool = named.length ? named : souls.slice().sort((a, b) => (b[1]['Đang sử dụng'] ? 1 : 0) - (a[1]['Đang sử dụng'] ? 1 : 0));\n    const hasSkill = (r, exact) => (r['Hồn kỹ'] || []).find((s) => (exact ? s['Tên gọi'] === name : sameName(s['Tên gọi'], name)));\n    // Tìm \"trên vòng thứ n đúng lúc có hồn kỹ này\" trước, rồi tìm \"trên vòng nào có hồn kỹ này\", cuối cùng mới chỉ lấy theo vòng thứ n\n    for (const exact of [true, false]) {\n      if (k.n) for (const [sn, w] of pool) { const r = w['Hồn hoàn'][k.n - 1]; if (r && hasSkill(r, exact)) return { soul: sn, rings: w['Hồn hoàn'], index: k.n - 1, skill: hasSkill(r, exact) }; }\n      if (name) for (const [sn, w] of pool) { const i = w['Hồn hoàn'].findIndex((r) => hasSkill(r, exact)); if (i !== -1) return { soul: sn, rings: w['Hồn hoàn'], index: i, skill: hasSkill(w['Hồn hoàn'][i], exact) }; }\n    }\n    if (k.n) for (const [sn, w] of pool) if (w['Hồn hoàn'][k.n - 1]) return { soul: sn, rings: w['Hồn hoàn'], index: k.n - 1, skill: null };\n    return null;\n  }\n  // Trả về toàn bộ nội dung cần để vẽ thẻ; loose là true nghĩa là niên hạn hoặc hiệu quả không đến từ biến\n  function resolveSkill(tag, ctx) {\n    const k = skillKind(tag.kind), p = ctx.person(tag.who);\n    const said = yearsOf(tag.years);\n    const out = { who: tag.who, kind: k.kind, label: k.label, name: tag.name, sub: '', look: null, rings: null, index: -1, gold: 0, years: null, beast: '', cost: '', effect: '', extra: '', loose: false, numeral: '' };\n    let hit = false;\n    if (p && k.kind === 'ring') {\n      const f = findRing(p, k, tag.name);\n      if (f) {\n        hit = true;\n        const r = f.rings[f.index];\n        Object.assign(out, { sub: f.soul, rings: f.rings.map(ringLook), index: f.index, look: ringLook(r), beast: r['Hồn thú nguồn gốc'] || (r['Hồn linh'] && r['Hồn linh']['Tên gọi']) || '', label: `Hồn kỹ thứ ${cnOrdinal(f.index + 1)}`, numeral: cnOrdinal(f.index + 1) });\n        if (f.skill) { out.effect = f.skill['Hiệu quả'] || ''; out.cost = f.skill['Tiêu hao'] || ''; if (!out.name) out.name = f.skill['Tên gọi']; }\n      }\n    } else if (p && k.kind === 'body') {\n      const souls = entries(p['Võ Hồn']).filter(([, w]) => w && (w['Hồn hoàn'] || []).length);\n      const f = souls.find(([n]) => k.soul && sameName(n, k.soul)) || souls.find(([n]) => sameName(n, tag.name)) || souls.find(([, w]) => w['Đang sử dụng']) || souls[0];\n      if (f) { hit = true; Object.assign(out, { sub: f[0], rings: f[1]['Hồn hoàn'].map(ringLook), look: ringLook(topRing(f[1]['Hồn hoàn'])) }); }\n    } else if (p && k.kind === 'bone') {\n      const f = entries(p['Hồn cốt']).find(([, b]) => b['Tên gọi'] === tag.name || (b['Kỹ năng'] || []).some((s) => s['Tên gọi'] === tag.name)) || entries(p['Hồn cốt']).find(([part]) => k.part && sameName(part, k.part));\n      if (f) {\n        hit = true;\n        const [part, b] = f, sk = (b['Kỹ năng'] || []).find((s) => s['Tên gọi'] === tag.name) || (b['Kỹ năng'] || [])[0];\n        Object.assign(out, { sub: b['Tên gọi'] === out.name ? '' : b['Tên gọi'], label: (part === 'Ngoại phụ' ? 'Ngoại phụ hồn cốt' : part + ' hồn cốt'), look: ringLook({ \"Niên hạn\": b['Niên hạn'] }), beast: b['Hồn thú nguồn gốc'] || '', effect: sk ? sk['Hiệu quả'] || '' : '' });\n      }\n    } else if (p && k.kind === 'domain') {\n      const f = entries(p['Lĩnh vực']).find(([n]) => sameName(n, tag.name));\n      if (f) { hit = true; Object.assign(out, { effect: f[1]['Hiệu quả'] || '', extra: f[1]['Tầng bậc'] === 'Thần cấp' ? 'Lĩnh vực thần cấp' : '', look: f[1]['Tầng bậc'] === 'Thần cấp' ? ringLook({ \"Thần cấp\": true }) : null, sub: f[1]['Gia thành môi trường'] || '' }); }\n    } else if (p && k.kind === 'fusion') {\n      const f = entries(p['Dung hợp kỹ']).find(([n]) => sameName(n, tag.name));\n      if (f) { hit = true; Object.assign(out, { effect: f[1]['Hiệu quả'] || '', partners: f[1]['Cộng sự'] || [], extra: f[1]['Độ ăn ý'] != null ? `Độ ăn ý ${f[1]['Độ ăn ý']}%` : '' }); }\n    } else if (p && k.kind === 'beast') {\n      const f = entries(p['Năng lực thiên phú']).find(([n]) => sameName(n, tag.name));\n      if (f) { out.effect = f[1]['Hiệu quả'] || ''; out.cost = f[1]['Tiêu hao'] || ''; }\n      if (p['Niên hạn tu vi']) { hit = true; out.look = ringLook({ \"Niên hạn\": p['Niên hạn tu vi'], \"Hung thú\": p['Hung thú'] }); out.sub = p['Chủng tộc'] || ''; }\n    }\n    // Những gì trong biến không có thì dùng niên hạn và hiệu quả viết thêm trong chính văn\n    if (!out.look && said) { out.look = ringLook({ \"Niên hạn\": said.years, \"Thần cấp\": said.god }); out.loose = true; }\n    if (!out.effect && tag.effect) { out.effect = tag.effect; out.loose = true; }\n    if (!hit && !out.loose && (tag.years || tag.effect)) out.loose = true;\n    if (out.kind === 'ring' && !out.numeral) { out.numeral = k.n ? cnOrdinal(k.n) : ''; if (!out.rings && out.look) { out.rings = [out.look]; out.index = 0; } }\n    if (out.look) { out.years = out.look.years; out.gold = out.look.gold; }\n    // Nửa còn lại của dung hợp kỹ: màu hồn hoàn cao nhất của võ hồn cộng sự đang sử dụng\n    if (out.kind === 'fusion') {\n      const mine = ctx.rim(tag.who), other = (out.partners || []).map((n) => ctx.rim(n)).find(Boolean);\n      out.pair = [mine, other || mine];\n    }\n    return out;\n  }\n\n  /* ═══════════════ 5. Vẽ: thẻ màn, chuyển cảnh, đối thoại, thẻ kỹ năng ═══════════════ */\n  const PART_MARK = { \"Đấu 1\": ['一', 'DL-01'], \"Đấu 2\": ['二', 'DL-02'], \"Thần Giới\": ['神', 'DL-TG'], \"Đấu 3\": ['三', 'DL-03'] };\n  const two = (v) => String(v).padStart(2, '0');\n  function storyCard(fields, ctx) {\n    const act = ctx.env.acts && ctx.env.acts.resolve ? ctx.env.acts.resolve({ arc: fields.arc, no: fields.no, title: fields.title, part: ctx.part }) : null;\n    const known = !!(act && act.known);\n    const part = (act && act.part) || ctx.part;\n    const ymd = storyDate(fields.date);\n    const no = known ? act.no : fields.no;\n    const mark = PART_MARK[part] || ['幕', 'DL-00'];\n    return h('div', { class: 'dlp dlp-story', 'data-known': String(known) },\n      h('span', { class: 'dlp-st-mark', 'aria-hidden': 'true' },\n        h('span', { class: 'dlp-st-m dlp-st-m--seal', text: mark[0] }), h('span', { class: 'dlp-st-m dlp-st-m--code', text: mark[1] }),\n        sv('svg', { class: 'dlp-st-m dlp-st-m--tree', viewBox: '0 0 40 40' }, [6, 11, 16].map((r, i) => sv('circle', { cx: 20, cy: 20, r, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-dasharray': `${r * 3.6} ${r * 1.1}`, 'stroke-dashoffset': i * 9, opacity: 1 - i * 0.22 })), sv('circle', { cx: 20, cy: 20, r: 2, fill: 'currentColor' }))),\n      h('span', { class: 'dlp-st-main' },\n        h('span', { class: 'dlp-st-top' },\n          fields.date ? h('span', { class: 'dlp-st-date', text: ymd ? `Ngày ${two(ymd.d)} tháng ${two(ymd.m)} năm ${ymd.y}${ymd.bc ? ' trước' : ''} Đấu La lịch` : fields.date }) : null,\n          (known ? act.arc : fields.arc) ? h('span', { text: known ? act.arc : fields.arc }) : null),\n        h('strong', { class: 'dlp-st-title', text: (known ? act.title : fields.title) || (no ? `Màn thứ ${cnOrdinal(no)}` : '') })),\n      no ? h('span', { class: 'dlp-st-no' }, h('b', { text: `Màn thứ ${cnOrdinal(no)}` }), known ? h('small', { text: `Thiên này ${act.at} / ${act.of}` }) : null) : null);\n  }\n  function sceneLine(part) {\n    return h('div', { class: 'dlp dlp-scene' },\n      h('i', { class: 'dlp-sc-rule', 'aria-hidden': 'true' }),\n      h('span', { class: 'dlp-sc-tag' }, h('span', { class: 'dlp-sr', text: 'Chuyển cảnh: ' }), part.place ? h('b', { text: part.place }) : null, part.time ? h('small', { text: part.time }) : null),\n      h('i', { class: 'dlp-sc-rule', 'aria-hidden': 'true' }));\n  }\n  function face(name, ctx, dispName) {\n    const rawName = String(name || '').trim();\n    const label = String(dispName || rawName || '?').trim();\n    const p = typeof ctx.person === 'function' ? ctx.person(rawName) : null;\n    const canonName = ctx.lib && typeof ctx.lib.canon === 'function' ? ctx.lib.canon(rawName, ctx.part) : null;\n    const keyName = canonName || (p && p['Họ tên']) || (ctx.idOf ? ctx.idOf(rawName) : rawName) || label;\n    const src = ctx.avatar(name), rim = ctx.rim(name);\n    const glyph = () => h('b', { text: ([...label].find((ch) => !SEP.test(ch)) || '?').toUpperCase() });\n    const box = h('span', {\n      class: 'dlp-face',\n      role: 'button',\n      tabindex: '0',\n      title: 'Bấm để xem ảnh nhân vật',\n      'aria-label': 'Xem ảnh ' + label,\n      'data-dl-face': '1',\n      'data-dl-face-name': label,\n      'data-dl-face-key': keyName,\n      'data-dl-face-raw': rawName,\n      'data-dl-face-part': ctx.part || '',\n      'data-dl-face-rim': rim || '',\n      'data-dl-face-tone': ctx.tone ? ctx.tone(rawName) : '',\n      style: { '--dlp-rim': rim },\n    });\n    if (!src) return add(box, [glyph()]);\n    const img = h('img', { src, alt: '', decoding: 'async', draggable: 'false' });\n    img.addEventListener('error', () => img.replaceWith(glyph()), { once: true });\n    return add(box, [img]);\n  }\n  function sayRow(part, ctx) {\n    const me = ctx.isHeroId ? ctx.isHeroId(ctx.idOf(part.name)) : (!!ctx.heroId && ctx.idOf(part.name) === ctx.heroId);\n    const disp = ctx.shown ? ctx.shown(part.name) : part.name;\n    const bubble = h('p', { class: 'dlp-bubble' }, part.speech, part.closed ? null : h('i', { class: 'dlp-caret', 'aria-hidden': 'true' }));\n    decorateNames(bubble, ctx);\n    const row = h('div', { class: 'dlp dlp-say', 'data-side': me ? 'me' : 'them', 'data-cont': part.cont || null, 'data-dlp-tone': ctx.tone(part.name) },\n      part.cont ? h('span', { class: 'dlp-gap', 'aria-hidden': 'true' }) : face(disp !== part.name && ctx.avatar(disp) ? disp : part.name, ctx, disp),\n      h('div', { class: 'dlp-col' },\n        part.cont ? h('span', { class: 'dlp-sr', text: disp + ': ' }) : nameTag(disp, ctx),\n        bubble));\n    row.__dlSayKey = `${part.name}|${me ? '1' : '0'}|${part.cont ? '1' : '0'}`;\n    row.__dlKey = `say:p6:${row.__dlSayKey}:${part.closed ? '1' : '0'}:${part.speech}`;\n    return row;\n  }\n\n  // Huy hiệu: bức vẽ nhỏ 100×100, cách vẽ chia theo loại kỹ năng\n  function ringSet(looks, active, all) {\n    const n = looks.length, inner = n > 1 ? 21 : 34, step = n > 1 ? (45 - inner) / (n - 1) : 0;\n    return looks.map((look, i) => {\n      const r = inner + step * i, C = 2 * Math.PI * r, on = i === active;\n      const w = all ? clamp(step * 0.6 || 5, 2, 5) : on ? clamp(step * 0.95 || 6, 3.6, 6) : clamp(step * 0.36 || 2, 1.1, 2.2);\n      const g = sv('g', { class: 'dlp-rg' + (all ? ' dlp-rg--all' : on ? ' dlp-rg--on' : ''), style: { '--i': String(i) } },\n        sv('circle', { class: 'dlp-rg-e', cx: 50, cy: 50, r: f1(r), 'stroke-width': f1(w + 1.1) }),\n        sv('circle', { class: 'dlp-rg-c', cx: 50, cy: 50, r: f1(r), stroke: look.color || 'var(--dlp-line2)', 'stroke-width': f1(w), pathLength: 100, 'stroke-dasharray': 100, transform: 'rotate(-90 50 50)' }));\n      if (look.gold && (on || all)) {\n        const k = Math.min(look.gold, 9), dl = Math.min(C * 0.05, (C / k) * 0.5);\n        g.append(sv('circle', { class: 'dlp-rg-g', cx: 50, cy: 50, r: f1(r), 'stroke-width': f1(Math.max(w * 0.6, 0.9)), 'stroke-dasharray': `${f1(dl)} ${f1(C / k - dl)}` }));\n      }\n      return g;\n    });\n  }\n  function emblem(info) {\n    const svg = sv('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });\n    const glyph = (t, size) => sv('text', { x: 50, y: 50, 'font-size': size || 22, text: t });\n    if (info.kind === 'ring' && info.rings) {\n      const n = info.rings.length, r = n > 1 ? 21 + ((45 - 21) / (n - 1)) * info.index : 34;\n      add(svg, [ringSet(info.rings, info.index, false), sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: f1(r), 'stroke-width': 3 }), info.numeral ? glyph(info.numeral, n > 6 ? 17 : 21) : null]);\n    } else if (info.kind === 'body' && info.rings) {\n      add(svg, [ringSet(info.rings, -1, true), sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: 45, 'stroke-width': 3 }), glyph('Chân', info.rings.length > 6 ? 17 : 21)]);\n    } else if (info.kind === 'domain') {\n      add(svg, [[44, 31, 18].map((r, i) => sv('g', { class: 'dlp-em-rip', style: { '--i': String(2 - i) } }, sv('circle', { class: 'dlp-em-fill', cx: 50, cy: 50, r }), sv('circle', { class: 'dlp-em-line', cx: 50, cy: 50, r, 'stroke-width': i ? 1.2 : 2.4, 'stroke-dasharray': i === 1 ? '2 4' : null }))), glyph('Vực', 20)]);\n    } else if (info.kind === 'fusion') {\n      const [a, b] = info.pair || [];\n      add(svg, [sv('g', { class: 'dlp-em-a' }, sv('circle', { class: 'dlp-rg-e', cx: 37, cy: 50, r: 25, 'stroke-width': 6.6, fill: 'none' }), sv('circle', { cx: 37, cy: 50, r: 25, fill: 'none', stroke: a || 'var(--dlp-rcv)', 'stroke-width': 5.5 })),\n        sv('g', { class: 'dlp-em-b' }, sv('circle', { class: 'dlp-rg-e', cx: 63, cy: 50, r: 25, 'stroke-width': 6.6, fill: 'none' }), sv('circle', { cx: 63, cy: 50, r: 25, fill: 'none', stroke: b || 'var(--dlp-rcv)', 'stroke-width': 5.5 })),\n        sv('path', { class: 'dlp-em-ink', d: 'M50 28.6A25 25 0 0 1 50 71.4A25 25 0 0 1 50 28.6Z', opacity: 0.16 }), sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: 30, 'stroke-width': 3 })]);\n    } else if (info.kind === 'bone') {\n      add(svg, [sv('circle', { class: 'dlp-rg-e', cx: 50, cy: 50, r: 42, 'stroke-width': 4.6, fill: 'none' }), sv('g', { class: 'dlp-rg dlp-rg--on' }, sv('circle', { class: 'dlp-rg-c', cx: 50, cy: 50, r: 42, stroke: (info.look && info.look.color) || 'var(--dlp-line2)', 'stroke-width': 3.6, pathLength: 100, 'stroke-dasharray': 100, transform: 'rotate(-90 50 50)' })),\n        sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: 42, 'stroke-width': 3 }),\n        sv('g', { class: 'dlp-em-ink', transform: 'rotate(-45 50 50)' }, sv('rect', { x: 31, y: 45.5, width: 38, height: 9, rx: 3 }), [[31, 44], [31, 56], [69, 44], [69, 56]].map(([x, y]) => sv('circle', { cx: x, cy: y, r: 6.4 })))]);\n    } else if (info.kind === 'beast') {\n      add(svg, [[44, 36, 28, 20, 12].map((r, i) => sv('g', { class: 'dlp-em-rip', style: { '--i': String(4 - i) } }, sv('circle', { class: 'dlp-em-line', cx: 50, cy: 50, r, 'stroke-width': i ? 1.3 : 2.6, 'stroke-dasharray': `${f1(r * (2.2 + i * 0.7))} ${f1(r * 0.5)}`, 'stroke-dashoffset': i * 17, opacity: f1(1 - i * 0.13) }))), sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: 44, 'stroke-width': 3 })]);\n    } else {\n      add(svg, [sv('circle', { class: 'dlp-em-line', cx: 50, cy: 50, r: 38, 'stroke-width': 2, 'stroke-dasharray': '3 5' }), sv('circle', { class: 'dlp-rg-halo', cx: 50, cy: 50, r: 38, 'stroke-width': 3 }), glyph('Kỹ', 22)]);\n    }\n    return svg;\n  }\n  function skillCard(part, ctx, key) {\n    const info = resolveSkill(part, ctx);\n    const look = info.look;\n    const color = look && look.color ? look.color : info.kind === 'fusion' && info.pair && info.pair[0] ? info.pair[0] : null;\n    const t = ctx.env.playAt ? ctx.env.playAt(key) : null;\n    const meta = [];\n    if (info.kind === 'body' && info.rings) {\n      meta.push(h('span', { class: 'dlp-sk-dot', 'aria-hidden': 'true' }), h('b', { text: `${info.rings.length} hồn hoàn` }));\n      if (info.years != null) meta.push(h('span', { text: 'Cao nhất ' + fmtYears(info.years) }));\n    } else if (look && look.color) {\n      meta.push(h('span', { class: 'dlp-sk-dot', 'aria-hidden': 'true' }));\n      const what = info.kind === 'ring' ? ' hồn hoàn' : info.kind === 'bone' ? ' hồn cốt' : info.kind === 'beast' ? ' tu vi' : '';\n      meta.push(h('b', { text: look.band + what }));\n      if (info.years != null) meta.push(h('span', { text: fmtYears(info.years) }));\n    }\n    if (info.beast) meta.push(h('span', { text: info.beast }));\n    if (info.gold && info.kind !== 'body') meta.push(h('span', { text: `Vân vàng ${info.gold} đạo` }));\n    if (info.partners && info.partners.length) meta.push(h('span', {}, 'Cộng sự ', info.partners.map((n, i) => [i ? ', ' : '', nameTag(n, ctx)])));\n    if (info.extra) meta.push(h('span', { text: info.extra }));\n    if (info.cost) meta.push(h('span', { text: 'Tiêu hao ' + info.cost }));\n    if (info.kind !== 'ring' && info.kind !== 'bone' && info.kind !== 'body' && info.sub && info.kind !== 'beast') meta.push(h('span', { text: (info.kind === 'domain' ? 'Cộng thêm môi trường: ' : '') + info.sub }));\n    if (info.loose) meta.push(h('span', { class: 'dlp-sk-loose', title: 'Niên hạn hoặc hiệu quả của thẻ này lấy từ chính văn, chưa được ghi lại trong biến', text: 'Chưa lưu hồ sơ' }));\n    return h('div', { class: 'dlp dlp-skill', 'data-kind': info.kind, 'data-dark': look && look.dark ? true : null, 'data-play': t != null ? true : null, 'data-dlp-tone': ctx.tone(info.who),\n      style: { '--dlp-rc': color, '--dlp-t': t != null ? `-${t.toFixed(2)}s` : null } },\n      h('span', { class: 'dlp-sk-em' }, emblem(info)),\n      h('div', { class: 'dlp-sk-body' },\n        h('div', { class: 'dlp-sk-top' }, nameTag(info.who, ctx),\n          (info.kind === 'ring' || info.kind === 'body' || info.kind === 'bone' || info.kind === 'beast') && info.sub ? h('span', { text: info.sub }) : null,\n          h('b', { class: 'dlp-sk-kind', text: info.label })),\n        h('strong', { class: 'dlp-sk-name', text: info.name || info.label }),\n        meta.length ? h('div', { class: 'dlp-sk-meta' }, meta) : null,\n        info.effect ? h('p', { class: 'dlp-sk-fx', text: info.effect }) : null),\n      h('i', { class: 'dlp-sk-sweep', 'aria-hidden': 'true' }));\n  }\n\n/* ── Định dạng mã điều khiển § (tương thích preset Liwe) ── */\n  const FX_CODES = new Set(['c', 'h', 'b', 's', 't', 'i', 'l', 'm', 'g', 'k', 'p', 'w', 'f', 'r', 'o', 'n']);\n  const FX_SKIP = 'code, pre, textarea, script, style, .dlp-fx-tip';\n  function renderFxSegment(text, allowSpecial) {\n    const str = String(text == null ? '' : text);\n    if (!str.includes('§')) return [document.createTextNode(str)];\n    const tokenRe = /§([a-zA-Z])(?:#([0-9a-fA-F]{6}|[0-9a-fA-F]{3}(?![0-9a-fA-F])))?/gu;\n    const stack = [{ code: null, color: null, nodes: [] }];\n    let cursor = 0;\n    const pushText = (s) => { if (s) stack[stack.length - 1].nodes.push(document.createTextNode(s)); };\n    const makeWave = (nodes) => {\n      let wi = 0;\n      const out = [];\n      for (const n of nodes) {\n        if (n.nodeType === 3) {\n          for (const ch of n.nodeValue) {\n            if (ch === ' ' || ch === '\\t' || ch === '\\n') out.push(document.createTextNode(ch));\n            else out.push(h('span', { class: 'dlp-fx-wc', style: { '--wi': String(wi++) }, text: ch }));\n          }\n        } else out.push(n);\n      }\n      return out;\n    };\n    const buildFrame = (fr) => {\n      const code = fr.code;\n      if (code === 'n' && allowSpecial) {\n        const rawText = fr.nodes.map((n) => n.textContent || '').join('');\n        const bar = rawText.indexOf('|');\n        if (bar !== -1) {\n          const labelStr = rawText.slice(0, bar);\n          const tipStr = rawText.slice(bar + 1).replace(/\\\\n/g, '\\n');\n          const tipEl = h('span', { class: 'dlp-fx-tip' }, ...renderFxSegment(tipStr, false));\n          const wrap = h('span', { class: 'dlp-fx dlp-fx-n', tabindex: '0', style: fr.color ? { color: '#' + fr.color } : null }, ...renderFxSegment(labelStr, false), tipEl);\n          wrap.addEventListener('click', (ev) => { ev.stopPropagation(); wrap.classList.toggle('is-open'); });\n          return wrap;\n        }\n      }\n      const cls = 'dlp-fx dlp-fx-' + code;\n      const attrs = { class: cls, style: fr.color ? { color: '#' + fr.color } : null };\n      const kids = code === 'w' ? makeWave(fr.nodes) : fr.nodes;\n      const el = h('span', attrs, ...kids);\n      if (code === 'o') {\n        el.addEventListener('click', (ev) => { ev.stopPropagation(); el.classList.toggle('is-open'); });\n      }\n      return el;\n    };\n    let m;\n    while ((m = tokenRe.exec(str))) {\n      const code = m[1].toLowerCase();\n      const color = m[2] || null;\n      if (!FX_CODES.has(code)) continue;\n      if (!allowSpecial && (code === 'o' || code === 'n')) continue;\n      pushText(str.slice(cursor, m.index));\n      cursor = tokenRe.lastIndex;\n      let matchIdx = -1;\n      if (!color) {\n        for (let i = stack.length - 1; i >= 1; i--) {\n          if (stack[i].code === code) { matchIdx = i; break; }\n        }\n      }\n      if (matchIdx !== -1) {\n        while (stack.length - 1 >= matchIdx) {\n          const fr = stack.pop();\n          stack[stack.length - 1].nodes.push(buildFrame(fr));\n        }\n      } else {\n        stack.push({ code, color, nodes: [] });\n      }\n    }\n    pushText(str.slice(cursor));\n    while (stack.length > 1) {\n      const fr = stack.pop();\n      stack[stack.length - 1].nodes.push(buildFrame(fr));\n    }\n    return stack[0].nodes;\n  }\n  function decorateSectionCodes(root) {\n    if (!root) return;\n    const walker = document.createTreeWalker(root, 4);\n    const hits = [];\n    for (let node = walker.nextNode(); node; node = walker.nextNode()) {\n      const val = node.nodeValue;\n      if (!val || !val.includes('§')) continue;\n      const p = node.parentElement;\n      if (p && p.closest && p.closest(FX_SKIP)) continue;\n      if (p && p.closest && p.closest('.dlp') && !p.closest('.dlp-bubble, .dlp-sk-fx')) continue;\n      hits.push(node);\n    }\n    for (const node of hits) {\n      const pieces = renderFxSegment(node.nodeValue, true);\n      if (pieces.length) node.replaceWith(...pieces);\n    }\n  }\n\n  // Tô màu tên người trong chính văn: viết thành {tên} thì bỏ ngoặc nhọn; tên đã biết tự động nhận diện. Không đụng tới mã, thẻ màn, chuyển cảnh, hoặc phần đã tô màu\n  const NAME_SKIP = 'code, pre, textarea, script, style, .dlp-name, .dlp-fx-tip';\n  function decorateNames(root, ctx) {\n    decorateSectionCodes(root);\n    const walker = document.createTreeWalker(root, 4);\n    const hits = [];\n    for (let node = walker.nextNode(); node; node = walker.nextNode()) {\n      const val = node.nodeValue;\n      if (!val || !val.trim()) continue;\n      if (val.includes('DLPSLOT')) continue;\n      const p = node.parentElement;\n      if (p && p.closest) {\n        if (p.closest(NAME_SKIP)) continue;\n        if (p.closest('.dlp') && !p.closest('.dlp-bubble, .dlp-sk-fx')) continue;\n      }\n      hits.push(node);\n    }\n    for (const node of hits) {\n      const text = node.nodeValue;\n      ctx.finder.lastIndex = 0;\n      let m = ctx.finder.exec(text);\n      if (!m) continue;\n      const pieces = [];\n      let cursor = 0;\n      for (; m; m = ctx.finder.exec(text)) {\n        const name = (m[1] != null ? m[1] : m[2] || '').trim();\n        if (!name || (m[1] != null && !isName(name))) continue;\n        if (m.index > cursor) pieces.push(text.slice(cursor, m.index));\n        pieces.push(nameTag(ctx.shown ? ctx.shown(name) : name, ctx));\n        cursor = m.index + m[0].length;\n      }\n      if (!pieces.length) continue;\n      if (cursor < text.length) pieces.push(text.slice(cursor));\n      node.replaceWith(...pieces);\n    }\n  }\n  const expandParas = (s) => String(s || '').replace(/```[\\s\\S]*?(?:```|(?![\\s\\S]))|(\\r?\\n)(?!\\r?\\n)(?![ \\t]*(?:[-*+>]|\\d+\\.|[|#`~]))/gu, (m, nl) => (nl ? '\\n\\n' : m));\n  // Cache đoạn văn đã định dạng + tô màu để khi streaming đoạn mới không phải chạy lại Showdown/DOMPurify cho các đoạn cũ phía trên\n  const textPartCache = new Map();\n  function formatTextPart(rawText, env, ctx) {\n    const expanded = expandParas(rawText);\n    if (!expanded.trim()) return [];\n    const key = `${ctx.finderKey || ''}\\u0000${expanded}`;\n    const cached = textPartCache.get(key);\n    if (cached) return cached.map((n) => { const c = n.cloneNode(true); c.__dlKey = n.__dlKey; return c; });\n    const box = document.createElement('div');\n    box.innerHTML = env.format ? env.format(expanded) : expanded;\n    decorateNames(box, ctx);\n    const nodes = [...box.childNodes].filter((n) => n.nodeType !== 3 || n.nodeValue.trim());\n    nodes.forEach((n, idx) => { n.__dlKey = `txt:${expanded}:${idx}`; });\n    if (textPartCache.size > 250) {\n      const firstKey = textPartCache.keys().next().value;\n      textPartCache.delete(firstKey);\n    }\n    textPartCache.set(key, nodes.map((n) => { const c = n.cloneNode(true); c.__dlKey = n.__dlKey; return c; }));\n    return nodes;\n  }\n  // Một phản hồi → một nhóm nút. Tách riêng từng khối văn bản và phần tử Đấu La giúp cache từng đoạn O(1) khi đang streaming\n\n  function blockEl(part, env, ctx, key) {\n    const table = blockTable(), spec = table && table.get(part.tag);\n    const decorate = (node) => decorateNames(node, ctx);\n    const sub = (text) => build(String(text == null ? '' : text), env);\n    if (spec && typeof spec.render === 'function') {\n      try {\n        const res = spec.render(part, {\n          h, sv, sub, env, ctx, key, add, decorate,\n          playAt: env && env.playAt ? () => env.playAt(key) : () => null,\n          text: (s) => formatTextPart(s, env, ctx),\n          look: ringLook,\n          luckNote: luckNoteLookup,\n        });\n        if (res && res.nodeType) {\n          res.__dlKey = `block:${key}:${part.closed ? '1' : '0'}:${part.inner}`;\n          return res;\n        }\n      } catch (e) { console.error('[DLProse] render block error', part.tag, e); }\n    }\n    const plain = h('div', { class: 'dlp dlp-block', 'data-tag': part.tag }, sub(part.inner));\n    plain.__dlKey = `block:${key}:${part.closed ? '1' : '0'}:${part.inner}`;\n    return plain;\n  }\n\n  function build(text, env) {\n    const ctx = context(env || {});\n    const { parts } = parse(text);\n    const out = [];\n    let skills = 0, blocksSeen = 0;\n    for (const part of parts) {\n      if (part.type === 'text') {\n        if (part.text && part.text.trim()) out.push(...formatTextPart(part.text, env, ctx));\n        continue;\n      }\n      let el;\n      if (part.type === 'story') {\n        el = storyCard(part.fields, ctx);\n        el.__dlKey = `story:${part.fields.date}|${part.fields.arc}|${part.fields.no}|${part.fields.title}`;\n      } else if (part.type === 'scene') {\n        el = sceneLine(part);\n        el.__dlKey = `scene:${part.place}|${part.time}`;\n      } else if (part.type === 'skill') {\n        const skKey = `${env.floor == null ? '' : env.floor}:${skills++}:${part.who}:${part.name}`;\n        el = skillCard(part, ctx, skKey);\n        const fxEl = el.querySelector && el.querySelector('.dlp-sk-fx');\n        if (fxEl) decorateNames(fxEl, ctx);\n        el.__dlKey = `skill:${skKey}:${part.kind}:${part.years}:${part.effect}`;\n      } else if (part.type === 'block') {\n        el = blockEl(part, env, ctx, `${env && env.floor == null ? '' : env.floor}:b${blocksSeen++}:${part.tag}`);\n      } else {\n        el = sayRow(part, ctx);\n      }\n      out.push(el);\n    }\n    return out;\n  }\n\n  const THEMES = ['shouzha', 'zhongduan', 'senlin', 'hai', 'xing', 'liu', 'bing', 'lei', 'sheng'];\n  const THEME_FALLBACK = { haishen: 'hai', liuli: 'liu', huangjin: 'sheng', yuexuan: 'shouzha', haotian: 'lei', platinum: 'shouzha', xingqiong: 'zhongduan', yuge: 'bing' };\n  // Gắn chủ đề, hiệu ứng động, độ sáng tối nền cho khung chính văn; truyền null thì gỡ bỏ\n  function look(el, o) {\n    if (!el) return;\n    if (!o) { delete el.dataset.dlpTheme; delete el.dataset.dlpMotion; delete el.dataset.dlpSurface; return; }\n    const mappedTheme = THEMES.includes(o.theme) ? o.theme : (THEME_FALLBACK[o.theme] || 'shouzha');\n    el.dataset.dlpTheme = mappedTheme;\n    el.dataset.dlpMotion = o.motion === 'reduced' || o.motion === 'off' ? o.motion : 'full';\n    el.dataset.dlpSurface = o.surface === 'light' ? 'light' : 'dark';\n  }\n  // Khi không có thanh trạng thái thì tự chọn chủ đề theo phần hiện tại: Đấu 1, Đấu 2 dùng Sổ Tay Hồn Sư, Đấu 3 dùng Thiết Bị Đầu Cuối Liên Bang\n  const themeOf = (stat) => { const p = stat && stat['Thời không'] && stat['Thời không']['Phần hiện tại']; return p === 'Đấu 3' ? 'zhongduan' : 'shouzha'; };\n\n  window.DLProse = { build, has, look, themeOf, pure: { parse, nameGlyphs, cnNumber, yearsOf, fmtYears, ringLook, skillKind, resolveSkill, context, storyFields, luckNote: luckNoteLookup, blockTable, qyEnded } };\n})();";
+const DL_ACTS = [["Đấu 1","Thánh Hồn Thôn Thiên",["Tuyệt nhai chuyển sinh gió mưa nhập thế","Giáo hoàng đổi ngôi bốn tộc lưu lạc","Oán cũ Phong Hào và ám độc hoàng thất","Thiếu niên thí luyện song hồn sơ tỉnh"]],["Đấu 1","Nặc Đinh Thiên",["Bái sư kết bạn cùng bước vào hồn đồ","Phụ thân gửi con huynh muội nhận nhau","Sáu năm học tập và dòng chảy ngầm các phương"]],["Đấu 1","Quái Vật Học Viện Thiên",["Tác Thác giao phong vượt ải nhập học","Kiêu ngạo chạm trán trận đấu hồn đầu tiên"]],["Đấu 1","Tinh Đấu Sâm Lâm Thiên",["Xúc xích thăng cấp tranh đoạt hoàn rắn","Đuổi muội săn nhện ngoại cốt sơ sinh"]],["Đấu 1","Tác Thác Đấu Hồn Thiên",["Mang nặng gánh chung cùng trải khổ luyện","Thất Quái đeo mặt nạ nghênh chiến Hoàng Đấu","Sư môn trùng phùng mưu tính viễn hành"]],["Đấu 1","Thiên Đấu Học Viện Thiên",["Biệt viện viễn hành hoàng thành bị đuổi","Độc cốc cầu sinh sư trưởng tới cứu","Nửa năm trị độc mang thảo trở về","Cửu Bảo kinh tông Lực Vương bại trận","Hắc chùy nhận chủ ám khí định ước","Đêm trăng gửi tình săn hồn khởi hành","Độc trận dụ thú vạn năm nhập hoàn"]],["Đấu 1","Tinh Anh Đại Sái Thiên",["Khai mạc dương oai kết giao Thái tử","Đoàn khống phá giáp Tàn Mộng bày phục","Hồn cốt giữ bí mật lại thắng Sí Hỏa","Nhìn thấu huyễn trận vòng loại xuất tuyến","Nhu kỹ khai ngộ trận đầu thăng cấp","Phượng Hoàng dương oai Lôi Đình khổ chiến","Hắc chùy phá phong tới thành gặp tập kích"]],["Đấu 1","Võ Hồn Thành Chung Kết Thiên",["Tử cục Tinh La Thất Quái cùng phá","Ba cường tranh tiên chân thân phá cục","Nghịch chuyển đoạt quán thân phận kinh biến"]],["Đấu 1","Sát Lục Chi Đô Thiên",["Ly biệt nhập cốc phong hồn rèn luyện","Thác đứt hoàng tỉnh bước vào Sát Đô","Trăm thắng kết minh lại xông huyết lộ","Huyết hồ trở về Nguyệt Hiên tẩy tâm","Săn hồn tái khởi về cốc biết thân thế"]],["Đấu 1","Hạo Thiên Quy Lai Thiên",["Trả cốt quy tông thiết tỏa lập ước","Năm năm trùng phùng tông môn kinh biến","Chôn cốt lập thệ đơn thân tìm Vũ","Song Vương mắc kẹt huyết tế cứu ái nhân","Phục sinh có vọng về trường gặp thầy"]],["Đấu 1","Dị Giới Đường Môn Thiên",["Nhận lại người yêu Đường Môn lập chí","Viễn phó bốn tộc Ngự tộc nhập Đường","Cậu ông nhận thân Phá thương hợp lưu","Bạn cũ tranh viện chỉnh bị thu mua","Thần Tượng nhập Đường mang bảo về thành","Bệnh đế nguy kịch nhìn thấu Thái tử","Hộ đế phá vây loạn quân diệt vong","Cùng ra hải đảo giao phó tông môn","Trước mẫu thân đính hôn bái sư nhận bảo","Tây hành gặp sói đặt chân Hải Thành"]],["Đấu 1","Hải Thần Đảo Thiên",["Thử nước chuẩn bị ra khơi hải tặc dẫn kình","Thất lạc được cứu hải đảo trùng phùng","Từ biệt Cát Tường lên đảo nhận khảo","Cửu Khảo giáng lâm sơ thám thần giai","Khổ tu thần hoàn đột phá sắp tới","Hợp lực lên đỉnh lại đón Hoàn Hải","Biển cá mập luyện chiến Phượng Hoàng thất thủ","Phá hải thông quan sóng dữ rèn thể","Cá mập kình huyết chiến Hải Quang sơ thành","Tích lực chuẩn bị chiến Thất Trụ khai cuộc","Thất Trụ liên chiến nhân ngư bày cục","Chùy rồng định ước tế tư sát cục","Mượn lực thoát thân Thần Kích nhận chủ"]],["Đấu 1","Phục Sinh Quy Lai Thiên",["Đế quốc biến cục Sát Vương nhận thân","Song Vương hiến tế Tiểu Vũ quy hồn","Hai nơi quyết biệt phụ mẫu phục sinh","Trở lại tông môn minh oan cho cha"]],["Đấu 1","Gia Lăng Quan Thánh Chiến Thiên",["Đế sư về quân mưu giữ lương đạo","Chặn lương phá địch đại quân thắng trận đầu","Bị thương đẩy lui địch lại mưu công quan","Phá cửa gặp viện chùy cha cứu quân","Đình binh cầu thần Thiên Sứ truyền thừa","Tổ tế thành thần trong rừng săn hoàn","Nuốt nhện săn kiến Thiên Sứ chặn đường","Nổ hoàn đánh cược Quan Âm phá thần","Nhật kiếm truy sát bờ biển trùng phùng","Khổ chiến Ma Kình hoàn thành Bát Khảo","Thương tiếc tổ tế bước vào thần điện","Thất tình trải hết Hải Thần tái hiện","Bờ biển thần chiến song phụ trợ được chọn","Chín hoàn quy tề Thiên Sứ giữ quan","Hải Thần lâm quân Thất Quái phá quan","Thần chiến phá địch mưa biển thu hàng","La Sát phản kích Hải Thần bỏ mình","Thần hồn bế tu song thần cùng tồn tại","Bốn ước đình chiến thôn cũ lưu danh"]],["Thần Giới","Thần Khu Ám Dũng Thiên",["Ủy viên tranh chấp Lân nhi báo hỷ","Cổ bảo mật mưu nửa năm tĩnh lặng","Nguyên Tội tập kích chư thần bị vây","Bạch Hổ phá phong giao chìa hộ thê"]],["Thần Giới","Thần Cấm Cầu Viện Thiên",["Thần khu khuếch trương lẻn vào cấm địa","Băng Hỏa phá chướng cha con trùng phùng","Tu La tỉnh thần sư tôn xuất sơn","Sinh Mệnh rơi lệ nguyên tố quy tâm"]],["Thần Giới","Cổ Bảo Thần Chiến Thiên",["Cổ bảo đối đầu phu thê quyết liệt","Nguyên Tội thần phạt hóa khải tử chiến","Hạo Đông tam tuyệt nhiên hồn nhất kích","Chuyện cũ ôn tồn Lân nhi phá phong"]],["Thần Giới","Thất Quái Quyết Thắng Thiên",["Thất Quái trùng tụ Sinh Mệnh chúc phúc","Tu La huyết kiếm Thực Thần kinh thế","Hải Thần trấn địch Phá Hoại phản công","Điểm xám thành kiếp chúng thần đồng chu"]],["Thần Giới","Sáng Thế Tống Tử Thiên",["Song Vương quy nguyên sáng thế hộ giới","Kim Long phá kén Tu La dụ địch","Tam Giới Thẩm Phán thần hạch rót nhi","Mười tám huyết phong Thần Giới viễn độn"]],["Đấu 3","Ngạo Lai Đồng Niên Thiên",["Ngân thú phá hồ dẫn chúng ra rừng","Đốt hạch tuẫn thê phong tu giữ mạng","Na Nhi để lại mặt dây rời nhà huynh tìm khắp"]],["Đấu 3","Đông Hải Nhập Học Thiên",["Độc thân tới Đông Hải vào lớp năm","Cổ Nguyệt vào lớp ba bạn hợp luyện","Quyền phá tiền phong trận đầu thắng lớp bốn","Nửa giờ thiên rèn mượn vật liệu đón Long quan"]],["Đấu 3","Đông Hải Linh Ban Thiên",["Lên lớp lập Linh Ban ký ở lại trường","Ưng kích chọc đàn chim dẫn đầu rút lui","Ba tháng hợp luyện mài thành tiểu đội","Cổ Nguyệt dụ mâu phá Băng Trượng","Hai người chọn Đường Môn Cổ Nguyệt từ chối lời mời","Bạch kiếm phá Ma Viên lỡ lấy linh","Tới Thiên Hải ngủ dậy phá mười bảy","Không phục thua ăn tự sáng tạo đại ăn","Liên thắng mài công cùng lập chí Đấu khải","Chiêu đao nhập quân thua mãi vẫn chiến","Cầu giữ không thành biết phải buông tay"]],["Đấu 3","Tân Sinh Đấu Khải Thiên",["Rời biển đi xe lần đầu tới Sử Thành","Kim trảo đỡ lưỡi cõng bạn qua cửa","Tinh tỏa hạ chùy khéo thắng thủy tinh","Chịu hướng Thái Lão nhận lỗi","Bán rèn đổi cơm kết giao Nguyên Ân","Ám liêm truy trảm lộ địch bốn hoàn","Bốn nghề hợp lớp chia nhóm cân bằng","Mượn thuốc phá mở phong ấn thứ ba","Đền sắt lộ huy hiệu dẫn tới giám ngân","Phá tuyết đuổi gấu giữ địch nghỉ ngơi","Tam dung cùng luyện bận tới trăng tròn","Tạ Giải lấy thương đổi liêm đẩy lui địch","Từ trong đúc titan sáng sinh giành thắng lợi"]],["Đấu 3","Thập Thành Lịch Luyện Thiên",["Vét sạch tài nguyên mỗi người ra cửa","Nhận ra sư bá xin quy ra tiền","Gánh trách nhiệm thầy mời cơm tỏ lòng","Nhét giấy triệt thế lập chiến trận","Khỏi bệnh kiên trì quay lại đoàn tàu","Xung đột riêng tư làm tổn thương Ân Tạ"]],["Đấu 3","Vượt Cấp Bị Giáp Thiên",["Nghe Lam tỉnh lại đền ơn hộ mệnh","Nguyện ước thủ hộ bước vào Đấu Hồn","Thánh Tượng thử tài kích trường cung","Huyết chùy trấn ác linh thắng trận","Được phép toàn tài ngày đêm mưu chiến","Lên đường lưu luyến Nguyệt hỏi thích"]],["Đấu 3","Tinh La Hải Hành Thiên",["Giao ca lưu luyến tới Hải Thành","Bái sư khổ hải bốn mươi tám ngày","Thăm tông chủ nói lạnh gửi ngân cầu"]],["Đấu 3","Tinh La Thiên Tài Thiên",["Hỏi giết không tin cười đùa gặp Điện hạ","Giả ngây đúp kích phá huynh muội","Bốc trúng Hồ Vương cược linh vật vạn năm","Xích đu nhớ huynh vẫn cầu mạnh tự giữ","Giảng bản nguyên kim ngân chỉ ép Sơn Long","Bỏ tích né lưng phá Ảnh Vương chung cục","Nhường trận giữ sức liên tiếp tiến Song Long Quyết","Đè nén một tuần bù đủ giáp Tinh Ngân","Địa Ngục Ma Ảnh hợp Thái Tản quật hổ"]],["Đấu 3","Long Cốc Táng Cốt Thiên",["Long Cốc kết bạn tìm mộ rồng","Ngân Long nứt cốc giữ người chôn cốt","Chôn rồng xong nhận quần hồn hồi tặng"]],["Đấu 3","Long Thương Nhân Duyên Thiên",["Về trường kịp dự Hải Thần Duyên","Ảnh phân bốn hái vẫn chưa thấy Nguyên Ân","Hai bạn cầu ái Vũ Ti Đóa đều từ chối","Hai nữ tỏ tình đều từ chối Na Nhi mở lời"]],["Đấu 3","Bắc Hải Ma Đảo Thiên",["Huyết vụ thu toàn giáp nhất tự cuối cùng thành bộ","Hoàng Thảo thông đảo Kim Lão ban tạo hóa","Trọng áp trói dơi Bá Vương Viêm đốt sạch","Bốn ngày đi xe bàn lại Thất Quái hợp luyện","Đơn độc xông toái khí vào trước Sinh Mệnh Cốc","Vượt biển ngầm đào địa đạo quân đoàn","Lão ma vén sử giải thích quy củ"]],["Đấu 3","Thánh Thành Vẫn Lạc Thiên",["Thánh Linh nổ thành Mặc Vũ tuẫn chức","Rống đứt oán lưu phá Khô Lâu","Long huyết tửu phá chín phong song tuần","Cổ Nguyệt chấn thuộc hạ từ chối hợp mưu","Dưới đất giữ học một năm không rời","Long mộng thấy tai tỉnh tạ di tặng","Trà lâu mật hội lại thăm Băng Hỏa","Song Long hộ Cúc cùng chia dược lực"]],["Đấu 3","Huyết Thần Tòng Quân Thiên",["Vạn dặm tây hành đêm cát nương tựa","Phá cách phong Úy nhập chức Đặc Cần","Nghe triều gấp rút Huyết Tâm tiếp phòng"]],["Đấu 3","Chiến Võng Phá Uyên Thiên",["Tháp nghị giải mới mở rộng thanh thế","Đứng yên thử thương phá giáp thắng đầu","Tam tiêu khốn giáp triệu rồng giành thắng","Hứa thăng Thượng tá thử Bạch Kim Thương","Mượn quyền rèn thân liên thắng vào vòng trong","Cà phê tỏ tình từ chối giữ mộng sai","Xem phim nhận mạnh cà phê hẹn địch","Đền vé dừng mạng gia cố đổi khoang","Tam linh hợp trận đoạt song quán","Cửu tà bạo khởi tập kích Huyết Thần","Giả hình tuyết trói ép tiếng cầu cứu"]],["Đấu 3","Minh Đô Quy Tụ Thiên",["Long Nguyệt đổi xe lẻn vào Minh Đô","Trở về gặp hai thầy hứa hẹn kế nghiệp thợ rèn","Đao hồn tỉnh Kim chín hoàn tôn chủ","Vô Tình từ chủ cùng đẩy Vũ Lân","Bảy mươi ức đấu giá được Băng Tâm","Nhịp tim giải vây kim ngân phản khống"]],["Đấu 3","Thiên Hải Phong Bạo Thiên",["Gió biển thoái thác thẳng thắn mong nhà","Tiếc tài thúc nghị hai quân luân phiên"]],["Đấu 3","Đấu Linh Cứu Thân Thiên",["Ngàn linh lặn biển bí mật tới Đấu Linh","Huyết Long mất khống Trấn Ngục hủy tháp","Lúc biệt để phương vén không phải con ruột"]],["Đấu 3","Ngũ Thần Chi Quyết Thiên",["Mặt cười đón chủ hẹn đêm thử tay","Từ chối liên hôn khó lấy tình đổi nước","Kẻ bại giữ ước lật kèo thắng kính trọng","Nhã cùng đi bộ Tinh cược giữ lời","Thánh Linh vượt hạn một đời chúc con","Giữ ước giao hàng vào cung tiễn biệt"]],["Đấu 3","Quy Hải Phục Viện Thiên",["Sớm từ biệt Tinh La tàu ngầm trở về","Hoàn cha phong lôi chín hoàn thành thật","Nghị hội định tội phong cửa chặn cảng","Nửa tháng dựng lồng cựu học sinh tụ lực"]],["Đấu 3","Ngân Long Chiêu Thân Thiên",["Mượn nghi thức trao kế chiêu thân","Ba chùy thị phạm độ kiếp thiếu một","Hộ vượn chấn búa nghiệm đài sinh tử","Hắc giáp diễn lại nhận chứng chỉ bát cấp","Tuần hoàn khai chiến thú đài thu khách","Ba ngày trầm tư thất thải nhập hải","Thần Kích nhớ bóng chứng thân nhận nhau","Vòng cuối phá bài Long Hoàng thương địch","Long lệ thông linh nhận thác phục tộc"]],["Đấu 3","Thái Tản Ma Tai Thiên",["Trù bị phòng hồ chia đường rời Minh","Huyết chủng hộ linh đặt trước dụ giết","Bản nguyên long văn thăng cấp Siêu Đấu"]],["Đấu 3","Song Viện Tranh Phong Thiên",["Hậu thưởng chiêu tân ngầm đặt phong áp","Dương Mộc Tam Điệp Trảm thắng Thị Huyết","Cứng chống Chuẩn Thần Cổ Thụ hộ hoàn"]],["Đấu 3","Chiến Điện Thủ Pháo Thiên",["Quyết lấy Thiên Quốc liên Đường trù viện","Kiếp lôi rửa chết kích khống thoát vây","Quyền lui binh lính càn mượn loạn thoát thân","Bốn giáp đối cược hai trăm tấn vàng","Mười tám Động Thiên tháp địch đặt phục","Vạn chùy tự nhiên thiên rèn sinh linh","Con gái khuyên dừng giết Ma Hoàng tát mặt"]],["Đấu 3","Cực Bắc Khổ Chiến Thiên",["Uy áp mở đường hai cấm phá Đông","Thánh Vũ phủ trận tam chuẩn lui triều","Át chủ bài hỏa trinh tử trận bầy ong","Lôi thương Thánh Vũ chỉ đổi tạm hoãn","Ngân kim ôm nhau tam hạch phá cực","Hoàn thăng nhận cốt cầu băng lưu ước","Tam Long nuốt quân phá kế hao chiến","Ma kiếm giết chị song phượng cùng rơi"]],["Đấu 3","Quần Hùng Đổ Chiến Thiên",["Phong miệng thành ước Song Long dắt tay","Dương Mộc đao truyền cảnh trí mưu chưa tan"]],["Đấu 3","Thần Vương Thu Võng Thiên",["Long Hoàng diệu hủy ma nữ đỡ lưỡi","Ngân Vương nói rõ cấm mở phong cuối","Lục Quái nghiên trận định kháng thần địch"]],["Đấu 3","Kim Ngân Vĩnh Đông Thiên",["Sáng từ biệt Lão Trần đơn độc tới cầu hôn","Mặc Lam điều quân Tử Thần xây phòng","Đánh cược ký ức rõ hết vẫn nói chẳng hối"]],["Đấu 2","Linh Mâu Thiếu Niên Thiên",["Thiếu niên rời phủ nhập Đường Môn"]],["Đấu 2","Sử Lai Khắc Tân Sinh Thiên",["Nhập học ở chung đấu hồn đầu tiên","Tẩy tủy lập đội vượt khảo hạch","Hồn lực thông nhau kết Hạo Đông","Hoàng kim sơ hiện tranh hồn cốt","Sư môn tranh tài chuẩn bị chung kết","Đoạt quán chia cốt nhập hồn đạo","Sơ học hồn đạo vượt qua oán cũ","Hồn đạo thành khí và kỳ nghỉ"]],["Đấu 2","Cực Bắc Chi Hành Thiên",["Băng Đế đổi cốt thành song hồn","Về muộn lại bái hai thầy","Mô phỏng hoàn đỏ kinh động trường thi","Cực Băng điểm tối đa tranh thuộc về"]],["Đấu 2","Sử Lai Khắc Dự Bị Đội Thiên",["Song hệ cùng nuôi gặp chặn giết","Tụ Bảo tôi thể thành dự bị","Hỗn biên đối kháng nắm chủ khống","Giám sát xuất chinh gặp cha ruột","Thi nổ gãy cánh tới Tinh La"]],["Đấu 2","Sơ Đại Đại Sái Thiên",["Đội hình tàn trận đầu dương danh Đường Môn","Cá nhân liên thắng mua hồn khí","Sinh Linh hung đao và cường địch","Chính Thiên nghịch chiến lộ Hạo Thiên","Sau hiểm cảnh bao che chuẩn bị đấu Đấu Linh","Đấu giá đỉnh cao trọng bảo dẫn tranh phong","Trọng bảo đổi khí thắng Đấu Linh","Sinh Linh mở mắt chiến Tinh La","Băng kim hộ tỷ đẩy lui Bản Thể","Chung kết vén cục chiến Nhật Nguyệt","Huyền Vũ huyết chiến phá Băng Thiềm","Hắc Hoàng nghê thường đoạt ngôi quán quân","Đường về quán quân dòng ngầm nổi lên"]],["Đấu 2","Tinh Đấu Lịch Luyện Thiên",["Thất Quái trọn đời Đường Nhã biến đổi","Bái sư giải độc mời Hồng Trần","Băng bạo săn gấu dung hợp Khủng Trảo","Người thú tương phùng mở rộng vận mệnh","Phong hoàn khai nhãn thử thách đơn binh","Trường tu từ biệt thầy nhận di mệnh","Bế quan lưu luyến tới giao lưu"]],["Đấu 2","Minh Đô Giao Lưu Thiên",["Kiểm tra thể chất lập ước thầy trò sơ ngộ","Thịt nướng tình cũ vòng sói sơ khởi","Ngân Lang lấy hoàn xả thân hộ bạn","Tư hình hoàng thất và Quất Tử từ hành","Địa tập Minh Đức đoạt Cự Nhân","Phong Tuyết bản nguyên trăm trận lập uy","Khổ chiến Kiếm Si vào sâu u minh","Tịnh hồn cứu Na nhập Hải Thần","Đông nhi trở về trùng phùng cứu doanh Quất Tử","Lành thương mang Đông xông Hạo Thiên","Đốt thức lưu hồn Tuyết Anh sinh","Tuyết vực thử Thái chế khí trăm ngày","Kỳ tác đổi vảy từ biệt Minh Đức"]],["Đấu 2","Hải Thần Duyên Thiên",["Long Hoàng chặn đường kinh ngạc thấy bóng Thu","Dưới đèn tháo nón kể chuyện thiếu niên","Duyên định Đông Nhi nghê thường trở về","Hồn khế nhập Các chuẩn bị săn hoàn"]],["Đấu 2","Đường Môn Tráng Đại Thiên",["Thất Quái tái tụ mài giũa chiến trận","Song Vương lấy hoàn gặp săn gấu","Thương đứt tam tà vận mệnh dung hợp","Cứu thương nuôi nhỏ mỗi người lấy hoàn","Kiếm sư nhập môn song đội thành","Kim thương phá trận tình lưu thủ","Thiên Mộng làm linh mở phong nang","Băng hỏa hiểm đồ thử chân tâm","Tuyết kiếm đoạt thư huyết trích hồng","Hai nữ hộ ái chịu thương hôn mê","Dẫn hàn phục hồn ngồi xe lăn xuất chinh"]],["Đấu 2","Minh Đô Đại Sái Thiên",["Xe lăn tới Minh lần đầu gặp Nhã","Thu mua song ước Nhiếp chính khai sái","Tuyết linh liên thắng thu Thu Thu","Thất thuẫn nghịch thời đổi tổ thăng cấp","Ngầm lập uy gặp túc địch","Băng tuyết phá đội cũ Nhật Nguyệt","Đổi trận phong rồng lại giành chiến thắng","Hắc sái kim loại thêm bạn mới","Kim Long Thương quyết tình Hồng Trần","Thần Lộ truyền pháp hoàn xám tỉnh","Bối trở về thử giới chia hai giải","Kiêu Dương mượn nhật lôi đài thắng","Song sinh long hợp đánh bại Tuyết Ma","Kho mưu phong thành tranh xuất tuyến","Gọi Nhã bỏ thắng cả đoàn phá tà","Đẩy lui tà hội minh cung biến nổi lên","Phân thần dự thi ngầm lẻn vào kho","Lấy vàng trộm kho sát giờ thành giáp","Tai nổ đoạt quán ra Tây Sơn"]],["Đấu 2","Càn Khôn Vấn Tình Thiên",["Hồ khóa vấn tình mổ xẻ niệm cũ","Sinh tử vấn ái cùng vượt ải","Bỏ ải cứu cha lại cứu huynh","Chân tâm đều rõ rèn luyện sinh tử","Xả thân cứu Đông mộng tạm chìm"]],["Đấu 2","Nhật Thăng Doanh Cứu Thiên",["Từ biệt Đông hồi phục chân lại mưu cứu tù","Dẫn đội đổi cánh hải lục vòng quanh","Thuê thuyền lẫn vào thành đêm nhận bóng tù","Tịnh oán cứu bạn gọi lại Tiểu Đào","Phối thuốc mở lao trận nam đoạt đường","Cứu mẫu gặp phục đốt niệm tru tà","Thụy Thú hiến tế vận chuyển quyết biệt"]],["Đấu 2","Thú Thần Truyền Linh Thiên",["Đơn độc tìm Tà Nhãn thú triều ép thành","Liên pháo giết hổ nổ thuẫn hộ thê","Vong linh lui thú bình sinh tồn tranh","Khế ước bình đẳng lần đầu thành Hồn linh","Dựng tháp ba tháng nghịch lân lưu thân"]],["Đấu 2","Bạch Hổ Quân Lữ Thiên",["Bát Giác thành linh Đông tỉnh mất trí nhớ","Đổi tên nhập ngũ hổ đệ khai huyết","Tây Cương vỡ tuyến huyễn quân cứu cha","Nhỏ máu nhận đệ lỡ trúng kiềm chế","Tử thần bạch quang thúc dựng tân quân"]],["Đấu 2","Hồn Hạch Minh Đấu Thiên",["Thông linh bỏ săn kim thuẫn hồi nhận","Bên suối nhận nhầm hương vị tình cũ","Không trung lạnh lẽo chạm ngộ trộm dò cao tầng","Liên sát Cuồng Ngưu đêm vuốt vết thương cũ","Nanh hổ từ biệt đệ lẻn vào Minh Đấu","Tử thần đè đỉnh bóng thú lui địch","Hiểm ngưng Hồn hạch bị trách độc hành","Cảm xúc kết hạch trù tính bắc hành"]],["Đấu 2","Băng Nguyên Kỳ Tập Thiên",["Long Thành lấy tủy Tuyết Đế tỉnh","Thử nhiệt biến hóa khéo thoát Hỏa Phượng","Soái doanh cự chiến bước lên băng nguyên","Truyền vị tụ thú tuyết tập kích mỏ","Hủy mỏ lẻn đô băng bạo báo thù","Long Hoàng chặn đường bắt giữ đồng bạn"]],["Đấu 2","Long Đan Cứu Nhã Thiên",["Chín đao chịu hết mượn Long Đan","Chế pháo được chuẩn tới Thiên Linh","Giả tà tìm Nhã nổ Nhị đoàn","Xả vai đón thương đưa Nhã về"]],["Đấu 2","Đông Ức Quy Nhất Thiên",["Treo thưởng nguồn thuốc Bạch Hùng độ kiếp","Tứ kỹ tái dung nhận người trở về","Cộng tu liên tình Thần Cốc lưu niệm","Thần đao thành lò luyện bảy đan"]],["Đấu 2","Phân Đan Tích Thế Thiên",["Chia đan trường tu ba đoàn chờ phát","Mười bảy cường giả lẻn vào Minh Đô","Độc đốt bỏ mình bắt con sinh tranh","Không đòi giá trả đưa con về cung"]],["Đấu 2","Bắc Hải Kỳ Binh Thiên",["Ba đoàn nhảy cóc Bắc Cương kinh động","Tịnh Đông Dương oán đồng môn thử kỹ","Thần ảnh dừng sát nhân ngư làm linh","Hải tu nam tập mưu lay động đế đô","Lệ Ca thanh thiên Thái A nổ cung","Thảo mộc dẫn đường Hoàng Thảo nguyện theo"]],["Đấu 2","Song Hạch Vi Thành Thiên",["Hoàng Thảo đánh thức Nhã sáu linh ngưng hạch","Song hạch nghênh đế đêm hỏi Quất Nặc"]],["Đấu 2","Đấu Linh Cứu Vong Thiên",["Chém đầu kinh thành pháo xa hao địch","Vong linh giá họa Từ nhiếp Đấu Linh","Ép giáo mười trận hồn diệt mây đen","Cứu Đào tịnh rồng băng bạo chém Liêu","Ma Khôi thương Vũ Hạo Thiên cầu cứu","Âm Dương song hạch định Đấu Linh"]],["Đấu 2","Diệt Thánh Linh Thiên",["Ép Hồng Trần hỏi quân thấy cốc tập kích","Liên huyết thúc quân nhập Hỏa Phượng","Long Diệp truyền công rốt cuộc tán tận","Thái A diệt giáo chém Tà Nhãn","Ám sát đế ám hải phản khống Tà Hồn"]],["Đấu 2","Tam Hạch Tĩnh Thế Thiên",["Ba năm tam hạch chiến vây Tinh La","Đổi cha diệt quân vén thân thế đình chiến"]],["Đấu 2","Cảm Xúc Thần Vị Thiên",["Trước mộ giải hận đánh bại thú thăng thần","Thất tình phá khảo đoàn tụ Thiên Đấu"]]];
+// Làm sạch văn bản trước khi hiển thị tầng (chỉ ảnh hưởng hiển thị, không sửa nguyên văn trò chuyện, cũng không sửa nội dung gửi cho AI). Cách làm theo tầng Đạo Quỷ tham khảo.
+// 1 excludeFloorText: thẻ bắt đầu và kết thúc mà người chơi điền vào "Loại trừ kết xuất", ẩn nội dung được bọc bên trong đi
+// 2 cleanPresetTags: gỡ bỏ khối mã bọc thẻ giao thức, xóa các thẻ preset thường gặp như <thinking>/<think>, <Interleaving>, <type>, <safe-tail>, cùng cặp thẻ song ngữ <orig>/<latin> và chú thích đếm từ; các khối mã khác giữ nguyên
+
+function unwrapProtocolFences(raw) {
+  const text = String(raw == null ? '' : raw);
+  const opening = /(^|\n)[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n/gu;
+  let out = '';
+  let cursor = 0;
+  let match;
+  while ((match = opening.exec(text))) {
+    const bodyStart = opening.lastIndex;
+    const protocol = /^\s*<(content|UpdateVariable|Interleaving)\b[^>]*>/iu.exec(text.slice(bodyStart));
+    const closeFence = new RegExp(`^[ \\t]{0,3}${match[2][0]}{${match[2].length},}[ \\t]*$`, 'gmu');
+    if (protocol) {
+      // Trong khối mã bọc thẻ giao thức: bỏ hàng rào, giữ nguyên cả đoạn nội dung trong thẻ cho đến hàng rào đóng ghép cặp
+      const element = new RegExp(`<(content|UpdateVariable|Interleaving|thinking|think|type)\\b[^>]*>|^[ \\t]{0,3}${match[2][0]}{${match[2].length},}[ \\t]*$`, 'gimu');
+      element.lastIndex = bodyStart;
+      let item;
+      let fence = null;
+      while ((item = element.exec(text))) {
+        if (!item[1]) { fence = item; break; }
+        const closeTag = new RegExp(`<\\/${item[1]}\\s*>`, 'giu');
+        closeTag.lastIndex = element.lastIndex;
+        if (!closeTag.exec(text)) break;
+        element.lastIndex = closeTag.lastIndex;
+      }
+      out += text.slice(cursor, match.index) + match[1] + text.slice(bodyStart, fence ? fence.index : text.length);
+      cursor = fence ? fence.index + fence[0].length : text.length;
+      opening.lastIndex = cursor;
+      continue;
+    }
+    closeFence.lastIndex = bodyStart;
+    const fence = closeFence.exec(text);
+    const from = cursor;
+    cursor = fence ? fence.index + fence[0].length : text.length;
+    out += text.slice(from, cursor);
+    opening.lastIndex = cursor;
+  }
+  return out + text.slice(cursor);
+}
+
+
+// Gỡ thẻ phối màu đối thoại <span data-char|data-speaker> của preset (như Liwe) và chuẩn hóa mã § đứng sát trước dấu ngoặc thoại
+function unwrapDialogueColorSpans(raw) {
+  const text = String(raw == null ? '' : raw);
+  if (!text.includes('data-char') && !text.includes('data-speaker') && !text.includes('§')) return text;
+  // Tách khối mã để không đụng vào nội dung trong ```...``` hoặc `...`
+  return text.replace(/```[\s\S]*?(?:```|(?![\s\S]))|`[^`\n]*`|[^`]+/gu, (seg) => {
+    if (seg.startsWith('`')) return seg;
+    let s = seg;
+    // 1. Gỡ bỏ vỏ <span data-char="...">...</span> và <span data-speaker="...">...</span> (giữ nguyên nội dung bên trong)
+    //    Nếu cả dòng chỉ có <span data-char="Tên">「...」</span> mà thiếu {Tên} phía trước thì tự khôi phục {Tên} để dựng hộp thoại có ảnh
+    if (s.includes('data-char') || s.includes('data-speaker')) {
+      const tagRe = /<\/?span\b[^>]*>/giu;
+      const attrRe = /\bdata-(?:char|speaker)\s*=\s*(?:"([^"\n]{1,60})"|'([^'\n]{1,60})')/iu;
+      const stack = [];
+      let out = '';
+      let cursor = 0;
+      let m;
+      while ((m = tagRe.exec(s))) {
+        out += s.slice(cursor, m.index);
+        cursor = tagRe.lastIndex;
+        const tag = m[0];
+        if (tag[1] === '/') {
+          const top = stack.pop();
+          if (top === 'strip') continue;
+          out += tag;
+        } else {
+          const am = attrRe.exec(tag);
+          if (am) {
+            stack.push('strip');
+            const speaker = (am[1] || am[2] || '').trim();
+            // Kiểm tra xem ngay trước thẻ này trên cùng dòng đã có {Tên} chưa; nếu đầu dòng trống và sau thẻ là dấu mở ngoặc thoại thì tự chèn {speaker}
+            const lastNl = out.lastIndexOf('\n');
+            const lineBefore = out.slice(lastNl + 1);
+            const after = s.slice(cursor);
+            if (speaker && !/[\}｝](?:\*\*|__)?[ \t\u3000]*[：:]?[ \t\u3000]*$/u.test(lineBefore) && /^[ \t\u3000]*(?:§[a-zA-Z](?:#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}(?![0-9a-fA-F])))?)*[「『“”"«]/u.test(after)) {
+              out += '{' + speaker + '}';
+            }
+            continue;
+          }
+          stack.push('keep');
+          out += tag;
+        }
+      }
+      out += s.slice(cursor);
+      s = out;
+    }
+    // 2. Nếu AI viết mã § chen giữa {Tên} và dấu mở ngoặc thoại (VD: {Bối Bối} §b「...」§b), đẩy cặp mã § vào trong ngoặc để SAY_TOKEN nhận diện chuẩn và không sót mã đóng ngoài ngoặc
+    if (s.includes('§')) {
+      s = s.replace(/((?:\*\*|__)?[\{｛][^{}｛｝\n]{1,60}[\}｝](?:\*\*|__)?[ \t\u3000]*[：:]?[ \t\u3000]*)((?:§[a-zA-Z](?:#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}(?![0-9a-fA-F])))?)+)([ \t\u3000]*)([「『“”"«])([^\n]*?)([」』“”"»])((?:§[a-zA-Z])+)/gu, '$1$4$2$5$7$6');
+      s = s.replace(/((?:\*\*|__)?[\{｛][^{}｛｝\n]{1,60}[\}｝](?:\*\*|__)?[ \t\u3000]*[：:]?[ \t\u3000]*)((?:§[a-zA-Z](?:#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}(?![0-9a-fA-F])))?)+)([ \t\u3000]*)([「『“”"«])/gu, '$1$4$2');
+    }
+    return s;
+  });
+}
+
+function cleanPresetTags(raw) {
+  const text = unwrapProtocolFences(raw);
+  const token = /^[ \t]{0,3}(`{3,}|~{3,})[^\n]*$|<!--|<(think(?:ing)?|safe-tail)\b[^>]*>|<(orig|latin)\b[^>]*>|<\/(?:orig|latin)\s*>|<\/?Interleaving\b[^>]*>|<type\b[^>]*>/gimu;
+  let out = '';
+  let cursor = 0;
+  let protectedTail = false;
+  let match;
+  while ((match = token.exec(text))) {
+    out += text.slice(cursor, match.index);
+    if (match[1]) {
+      // Khối mã thông thường: bỏ qua cả khối, các thẻ bên trong không tính
+      const endFence = new RegExp(`^[ \\t]{0,3}${match[1][0]}{${match[1].length},}[ \\t]*$`, 'gmu');
+      endFence.lastIndex = token.lastIndex + 1;
+      const close = endFence.exec(text);
+      cursor = close ? close.index + close[0].length : text.length;
+      out += text.slice(match.index, cursor);
+      protectedTail = !close;
+    } else if (match[0] === '<!--') {
+      const endIdx = text.indexOf('-->', token.lastIndex);
+      cursor = endIdx !== -1 ? endIdx + 3 : text.length;
+      const cmtBody = text.slice(match.index, cursor);
+      const isCountCmt = /^<!--\s*(?:Đếm:|Số từ đầu ra|Main text output)/iu.test(cmtBody);
+      if (isCountCmt) {
+        const lineStart = out.lastIndexOf('\n') + 1;
+        const onlyWsBefore = /^[ \t]*$/.test(out.slice(lineStart));
+        const nlAfter = /^[ \t]*\r?\n/.exec(text.slice(cursor));
+        if (onlyWsBefore && nlAfter) {
+          out = out.slice(0, lineStart);
+          cursor += nlAfter[0].length;
+        }
+      } else {
+        const prev = match.index > 0 ? text[match.index - 1] : '';
+        const next = cursor < text.length ? text[cursor] : '';
+        if (cmtBody.includes('\n') || prev === '\n' || next === '\n' || next === '\r') {
+          if (out && !out.endsWith('\n\n')) out += out.endsWith('\n') ? '\n' : '\n\n';
+        }
+      }
+    } else if (match[2]) {
+      const close = new RegExp(`<\\/${match[2]}\\s*>`, 'giu');
+      close.lastIndex = token.lastIndex;
+      const end = close.exec(text);
+      cursor = end ? close.lastIndex : text.length;
+    } else if (match[3]) {
+      // Thẻ song ngữ <orig>...</orig> và <latin>...</latin> (preset Số từ Trung)
+      const close = new RegExp(`<\\/${match[3]}\\s*>`, 'giu');
+      close.lastIndex = token.lastIndex;
+      const end = close.exec(text);
+      cursor = end ? close.lastIndex : text.length;
+      if (end) {
+        const lineStart = out.lastIndexOf('\n') + 1;
+        const onlyWsBefore = /^[ \t]*$/.test(out.slice(lineStart));
+        const rest = text.slice(cursor);
+        const nlAfter = /^[ \t]*\r?\n/.exec(rest);
+        if (onlyWsBefore && nlAfter) {
+          out = out.slice(0, lineStart);
+          cursor += nlAfter[0].length;
+        } else if (onlyWsBefore) {
+          const wsAfter = /^[ \t]+/.exec(rest);
+          if (wsAfter) cursor += wsAfter[0].length;
+        }
+      }
+    } else if (/^<\/(?:orig|latin)\s*>$/iu.test(match[0])) {
+      cursor = token.lastIndex;
+      const lineStart = out.lastIndexOf('\n') + 1;
+      const onlyWsBefore = /^[ \t]*$/.test(out.slice(lineStart));
+      const nlAfter = /^[ \t]*\r?\n/.exec(text.slice(cursor));
+      if (onlyWsBefore && nlAfter) {
+        out = out.slice(0, lineStart);
+        cursor += nlAfter[0].length;
+      }
+    } else if (/^<type\b/iu.test(match[0])) {
+      const close = /<\/type\s*>/giu;
+      close.lastIndex = token.lastIndex;
+      const end = close.exec(text);
+      cursor = end ? close.lastIndex : text.length;
+      const value = text.slice(token.lastIndex, end ? end.index : text.length).trim();
+      if (!/^(?:non|none|normal)$/iu.test(value)) out += text.slice(match.index, cursor);
+    } else cursor = token.lastIndex;
+    token.lastIndex = cursor;
+  }
+  out += text.slice(cursor);
+  if (!protectedTail) {
+    // Thẻ preset hoặc chú thích HTML mà AI mới viết được một nửa (như "<thin", "<!-", "<or", "<la") thì ẩn đi trước
+    const at = out.lastIndexOf('<');
+    if (at >= 0) {
+      const tail = out.slice(at).toLowerCase();
+      if ((tail.length >= 2 && '<!--'.startsWith(tail)) || (tail.length >= 3 && ['<thinking>', '<think>', '<safe-tail>', '<interleaving>', '</interleaving>', '<type>', '<orig>', '</orig>', '<latin>', '</latin>'].some((tag) => tag.startsWith(tail)))) out = out.slice(0, at);
+    }
+  }
+  return unwrapDialogueColorSpans(out);
+}
+
+// Người chơi điền là văn bản nguyên mẫu, không coi như regex
+function excludeFloorText(raw, range) {
+  const text = String(raw == null ? '' : raw);
+  const start = (range && range.start) || '';
+  const end = (range && range.end) || '';
+  if (!end) return text;
+  if (!start) {
+    const at = text.indexOf(end);
+    if (at !== -1) return text.slice(at + end.length);
+    // Khi chỉ điền </thẻ>, nếu xuất luồng đã xuất hiện thẻ mở ghép cặp nhưng chưa viết tới thẻ đóng thì cũng ẩn đi trước
+    const opening = end.startsWith('</') && end.endsWith('>') ? `<${end.slice(2)}` : '';
+    return opening && text.includes(opening) ? '' : text;
+  }
+  let out = '';
+  let cursor = 0;
+  let at;
+  while ((at = text.indexOf(start, cursor)) !== -1) {
+    out += text.slice(cursor, at);
+    const close = text.indexOf(end, at + start.length);
+    if (close === -1) return out;
+    cursor = close + end.length;
+  }
+  const tail = text.slice(cursor);
+  // Khi xuất luồng đang viết dở một nửa thẻ mở thì không để lộ nửa thẻ
+  for (let size = Math.min(start.length - 1, tail.length); size >= 2; size -= 1) {
+    if (tail.endsWith(start.slice(0, size))) return out + tail.slice(0, -size);
+  }
+  return out + tail;
+}
+
+/* Tầng Đấu La (script Trợ lý Tửu Quán)
+ * build.py chèn vào trước đoạn này:
+ *   PROSE_CSS / PROSE_CODE  <style id="dlp-style"> và script "bản thể chính văn" của 样稿/正文样稿.html (định nghĩa window.DLProse)
+ *   DL_ACTS                 [[Phần, Thiên, [Tên màn…]]…], dùng để đối chiếu thẻ màn
+ *   cùng với excludeFloorText, cleanPresetTags của 楼层/清理.js
+ * 1 Khối <UpdateVariable> trong phản hồi AI hiển thị thành một thẻ "Cập nhật biến" có thể thu gọn; khi khối chưa viết xong hiển thị "Đang cập nhật biến".
+ * 2 Định dạng chính văn: thẻ màn <story>, đối thoại {Tên đầy đủ}「」, chuyển cảnh <scene>, thẻ kỹ năng <skill> giao cho bản thể chính văn vẽ; giao diện đều nằm trong bản thể, không sửa ở đây.
+ * 3 Trước khi gửi cho AI, chỉ giữ lại khối cập nhật của N tầng gần nhất (N = biến script "Số tầng giữ khối cập nhật", mặc định 3), cũ hơn thì xóa đi để tiết kiệm độ dài.
+ * 4 Xóa ký tự giữ chỗ <StatusPlaceHolderImpl/> của MVU; để lại một vị trí huy hiệu ảnh chụp nhanh [data-dl-snap] ở cuối mỗi tầng phản hồi AI, do script thanh trạng thái điền.
+ * 5 Nút script "Loại trừ kết xuất": ẩn các thẻ như chuỗi tư duy do preset xuất ra; ngoài ra tự động xóa các thẻ preset thường gặp như <thinking>, <think>. Chỉ ảnh hưởng hiển thị.
+ * Môi trường chạy: iframe script Trợ lý Tửu Quán; thao tác trên khu vực trò chuyện của trang chính Tửu Quán (window.parent).
+ */
+(function () {
+  'use strict';
+  const NAME = 'Tầng Đấu La';
+  const GLOBAL = '__DL_FLOOR__';
+  const KEEP_KEY = 'Số tầng giữ khối cập nhật';
+  const DEFAULT_KEEP = 3;
+  const OPEN = '<UpdateVariable>', CLOSE = '</UpdateVariable>';
+  const BLOCKS = /<UpdateVariable>[\s\S]*?<\/UpdateVariable>/gu;
+  const HAS_BLOCK = /<UpdateVariable>[\s\S]*?<\/UpdateVariable>/u; // Không có g, tránh sót lastIndex
+  const UNCLOSED = /<UpdateVariable>(?:(?!<\/UpdateVariable>)[\s\S])*$/u; // Khối viết dở dang (MVU không nhận, khi gửi cho AI đều xóa)
+  // Khu chính văn: <content>…</content>. Regex hiển thị "Khu chính văn Đấu La" trong thẻ thay thế nó và khối cập nhật thành ô giữ chỗ rỗng (ADR 0005),
+  // ở đây chỉ điền vào ô giữ chỗ, không động vào bất kỳ một node nào của regex khác hay frontend do Trợ lý Tửu Quán vẽ trong cùng tầng.
+  // Thẻ mở phải ở đầu dòng: những chỗ nhắc thoáng qua kiểu "`<content>` định dạng" trong chuỗi tư duy không tính. Khi có nhiều thẻ mở ở đầu dòng thì lấy thẻ gần thẻ đóng nhất.
+  // Regex hiển thị trong thẻ (build.py 5b) dùng cùng cách viết, số đoạn cắt ra ở hai bên mới khớp nhau.
+  const CONTENT_ALL = /(?:^[ \t]*|(?<![`'"a-zA-Z0-9_]))<content\b[^>]*>((?:(?!<content\b)[\s\S])*?)(?:<\/content\s*>|(?![\s\S]))/gimu;
+  const HAS_CONTENT = /(?:^[ \t]*|(?<![`'"a-zA-Z0-9_]))<content\b[^>]*>/imu;
+  const UPD_ALL = /(?:^[ \t]*|(?<![`'"a-zA-Z0-9_]))<UpdateVariable\b[^>]*>((?:(?!<UpdateVariable\b)[\s\S])*?)(<\/UpdateVariable\s*>|(?![\s\S]))/gimu;
+  const SLOT_CONTENT = '[data-dl-content]', SLOT_UPD = '[data-dl-upd]';
+  const OWN_REGEX = /^(?:Khu (?:vực )?chính văn Đấu La|\u6597\u7f57\u6b63\u6587\u533a)/iu;
+  const FMT_HOOK = '__DL_FMT_HOOK__';
+  const IS_FRONTEND = /html>|<head>|<body/u;
+  const PLACEHOLDER = /<StatusPlaceHolderImpl\s*\/?>/giu;
+  const HAS_PLACEHOLDER = /<StatusPlaceHolderImpl\s*\/?>/iu;
+  const STORE_KEY = 'dl-statusbar:v1'; // Cài đặt trình duyệt này của thanh trạng thái, lựa chọn ảnh đại diện lưu ở đây
+  const EX_START = 'Thẻ bắt đầu loại trừ kết xuất', EX_END = 'Thẻ kết thúc loại trừ kết xuất';
+  const ITEMS = ['Thời không', 'Chỉ dẫn nguyên tác', 'Hiệu ứng hồ điệp', 'Nhân vật có mặt', 'Tu vi', 'Trạng thái hiệu lực', 'Tài nguyên và thương tích', 'Chiến đấu', 'Vật phẩm và túi tiền', 'Quan hệ', 'Thế lực', 'Cốt lõi tự sự', 'Khí vận', 'Bàn tay vàng'];
+  const REVIEW_KEY = 'Hiển thị thẩm tra cốt lõi';
+  const REVIEW_KEY_ALT = ['Hiển thị kiểm tra cốt lõi', '\u663e\u793a\u6838\u5fc3\u5ba1\u67e5'];
+  const REVIEW_RE_BODY = '<(?:core_review|th\\u1ea9m_tra_c\\u1ed1t_l\\u00f5i|\\u6838\\u5fc3\\u5ba1\\u67e5)>([\\s\\S]*?)(?:<\\/(?:core_review|th\\u1ea9m_tra_c\\u1ed1t_l\\u00f5i|\\u6838\\u5fc3\\u5ba1\\u67e5)>|(?=^[ \\t]*<content>)|(?![\\s\\S]))';
+  const REVIEW = new RegExp(REVIEW_RE_BODY, 'imu');
+  const REVIEW_ALL = new RegExp(REVIEW_RE_BODY, 'gimu');
+
+  const W = (() => { try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (_) { /* Khi khác miền thì lùi về cửa sổ hiện tại */ } return window; })();
+  const D = W.document;
+  const ctx = () => { try { return W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null; } catch (_) { return null; } };
+  const chat = () => { const c = ctx(); return c && Array.isArray(c.chat) ? c.chat : []; };
+
+  // ───────── Tách khối và phân tích (hàm thuần) ─────────
+  function splitBlocks(text) {
+    const s = String(text || '');
+    const parts = [];
+    let pos = 0;
+    for (;;) {
+      const i = s.indexOf(OPEN, pos);
+      if (i < 0) { parts.push({ text: s.slice(pos) }); break; }
+      parts.push({ text: s.slice(pos, i) });
+      const j = s.indexOf(CLOSE, i);
+      if (j < 0) { parts.push({ block: s.slice(i + OPEN.length), closed: false }); break; }
+      parts.push({ block: s.slice(i + OPEN.length, j), closed: true });
+      pos = j + CLOSE.length;
+    }
+    return parts;
+  }
+  function pickTag(body, tag) {
+    const m = body.match(new RegExp(`<${tag}>([\\s\\S]*?)(?:</${tag}>|$)`, 'u'));
+    return m ? m[1].trim() : '';
+  }
+  function parseBlock(body) {
+    const analysis = pickTag(body, 'analysis');
+    const patchText = pickTag(body, 'JSONPatch');
+    const rows = analysis.split(/\r?\n/u).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const k = l.indexOf('｜');
+      return k > 0 ? [l.slice(0, k).trim(), l.slice(k + 1).trim()] : ['', l];
+    });
+    let ops = null, error = '';
+    if (patchText) {
+      try {
+        const v = JSON.parse(patchText);
+        if (Array.isArray(v)) ops = v; else error = 'JSONPatch không phải là mảng';
+      } catch (e) { error = 'JSONPatch không phải JSON hợp lệ: ' + e.message; }
+    } else error = 'Không có JSONPatch';
+    return { rows, ops, error };
+  }
+  const fullStr = (v) => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch (_) { return String(v); } };
+  const short = (v, n = 240) => { const s = fullStr(v); return s && s.length > n ? s.slice(0, n) + '…' : s; };
+  const decodePath = (p) => String(p || '').split('/').slice(1).map((x) => x.replace(/~1/gu, '/').replace(/~0/gu, '~')).join(' › ');
+  const OP_NAME = { add: 'Thêm mới', replace: 'Đổi thành', remove: 'Xóa', move: 'Di chuyển' };
+
+  // ───────── Thẻ ─────────
+  function el(tag, attrs, ...kids) {
+    const n = D.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'text') n.textContent = v; else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : D.createTextNode(String(c)));
+    return n;
+  }
+  function card(part) {
+    if (!part.closed) {
+      return el('div', { class: 'dl-upd', 'data-pending': true, role: 'status' },
+        el('span', { class: 'dl-upd-dot', 'aria-hidden': 'true' }), 'Đang cập nhật biến…',
+        el('small', { text: 'Sau khi tạo xong mà vẫn dừng ở đây, nghĩa là khối cập nhật viết chưa hoàn chỉnh (thiếu </UpdateVariable>), lượt này biến sẽ không cập nhật.' }));
+    }
+    const r = parseBlock(part.block);
+    const changes = r.ops ? r.ops.length : 0;
+    const kept = r.rows.filter(([, v]) => /^Giữ nguyên/u.test(v)).length;
+    const sum = el('summary', null,
+      el('b', { text: 'Cập nhật biến' }),
+      el('span', { class: 'dl-upd-n', text: r.error ? r.error : changes ? `Sửa đổi ${changes} chỗ` : 'Không có sửa đổi' }),
+      r.rows.length ? el('span', { class: 'dl-upd-n', text: `${r.rows.length - kept} mục có thay đổi` }) : null);
+    const rows = r.rows.map(([k, v]) => el('div', { class: 'dl-upd-r', 'data-keep': /^Giữ nguyên/u.test(v) ? 'true' : null, 'data-unknown': k && !ITEMS.includes(k) ? 'true' : null },
+      el('span', { class: 'dl-upd-k', text: k || '—' }), el('span', { text: v })));
+    const ops = (r.ops || []).map((o) => el('li', null,
+      el('code', { text: OP_NAME[o && o.op] || String(o && o.op) }), ' ', el('span', { class: 'dl-upd-p', text: decodePath(o && (o.path || o.from)) }),
+      o && o.op === 'move' ? el('span', { text: ' → ' + decodePath(o.to || o.path) }) : null,
+      o && 'value' in o ? el('span', { class: 'dl-upd-v', title: fullStr(o.value), text: ' ＝ ' + short(o.value) }) : null));
+    return el('details', { class: 'dl-upd', 'data-error': r.error ? 'true' : null }, sum,
+      el('div', { class: 'dl-upd-b' }, rows.length ? el('div', { class: 'dl-upd-rows' }, rows) : null, ops.length ? el('ol', { class: 'dl-upd-ops' }, ops) : null));
+  }
+
+  const CSS = `
+.mes_text .dl-upd{margin:.6em 0;border:1px solid var(--SmartThemeBorderColor,#5557);border-left-width:3px;padding:0;font-size:.92em;line-height:1.55;background:color-mix(in srgb,var(--SmartThemeBlurTintColor,#000) 35%,transparent)}
+.mes_text .dl-upd>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.3em .9em;align-items:baseline;padding:.35em .7em;list-style:none}
+.mes_text .dl-upd>summary::-webkit-details-marker{display:none}
+.mes_text .dl-upd>summary::before{content:"▸";opacity:.7}
+.mes_text .dl-upd[open]>summary::before{content:"▾"}
+.mes_text .dl-upd-n{opacity:.75;font-size:.92em}
+.mes_text .dl-upd[data-error] .dl-upd-n:first-of-type{color:var(--warning,#d98b3a);opacity:1}
+.mes_text .dl-upd-b{padding:.2em .7em .6em;border-top:1px dashed var(--SmartThemeBorderColor,#5557)}
+.mes_text .dl-upd-r{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:.6em;padding:.12em 0}
+.mes_text .dl-upd-r[data-keep]{opacity:.55}
+.mes_text .dl-upd-k{font-weight:600}
+.mes_text .dl-upd-r[data-unknown] .dl-upd-k{text-decoration:underline dotted}
+.mes_text .dl-upd-ops{margin:.4em 0 0;padding-left:1.6em;font-size:.92em}
+.mes_text .dl-upd-ops code{font-size:.92em}
+.mes_text .dl-upd-v{opacity:.8;word-break:break-all}
+.mes_text .dl-review-b{white-space:pre-wrap;font-size:.92em;opacity:.85}
+.mes_text .dl-upd[data-pending]{display:flex;flex-wrap:wrap;align-items:center;gap:.5em;padding:.35em .7em}
+.mes_text .dl-upd[data-pending] small{flex-basis:100%;opacity:.6}
+.mes_text .dl-upd-dot{width:.55em;height:.55em;border-radius:50%;background:currentColor;opacity:.6;animation:dl-upd-pulse 1.2s ease-in-out infinite}
+@keyframes dl-upd-pulse{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.mes_text .dl-upd-dot{animation:none}}
+.mes_text .dl-snap-slot:empty{display:none}
+#dl-ex{box-sizing:border-box;width:min(32rem,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:20px;overflow:auto;border:1px solid #6c6658;border-radius:2px;background:#191b1d;color:#e4dfd3;font:14px/1.65 "Open Sans",system-ui,"Microsoft YaHei",sans-serif;text-align:left}
+#dl-ex::backdrop{background:rgba(0,0,0,.65)}
+#dl-ex form{display:grid;gap:10px;margin:0}
+#dl-ex h2{margin:0;color:inherit;font-size:18px}
+#dl-ex p{margin:0;color:#c1bbaf;overflow-wrap:anywhere}
+#dl-ex label{color:inherit;font-weight:600}
+#dl-ex input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:8px;border:1px solid #6c6658;border-radius:2px;background:#111315;color:#eee9df;font:14px/1.5 ui-monospace,Consolas,monospace}
+#dl-ex footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#dl-ex button{min-height:40px;padding:6px 14px;border:1px solid #6c6658;border-radius:2px;background:#24272a;color:#eee9df;font:inherit;cursor:pointer}
+#dl-ex button[type="submit"]{background:#e4dfd3;color:#191b1d;border-color:#e4dfd3}
+#dl-portrait-backdrop{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:10040;background:rgba(0,0,0,.58);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .18s ease}
+#dl-portrait-backdrop[data-open="1"]{opacity:1;pointer-events:auto}
+#dl-portrait-panel{position:fixed;z-index:120;box-sizing:border-box;border-radius:12px;overflow:hidden;background:#0e1218;color:#eef2f7;font:13px/1.4 "Open Sans",system-ui,"Microsoft YaHei",sans-serif;border:0;box-shadow:0 10px 32px rgba(0,0,0,.58);display:flex;flex-direction:column;opacity:0;transform:translateX(-10px);transition:opacity .2s ease,transform .22s cubic-bezier(.2,.7,.2,1);pointer-events:none;user-select:none}
+#dl-portrait-panel *{box-sizing:border-box}
+#dl-portrait-panel button{margin:0;min-width:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:0}
+#dl-portrait-panel[data-open="1"]{opacity:1;transform:none;pointer-events:auto}
+#dl-portrait-panel[data-mode="overlay"]{z-index:10050;left:50vw;top:50vh;top:50dvh;transform:translate(-50%,-48%) scale(.96);max-width:calc(100vw - 28px);max-height:calc(100dvh - 48px)}
+#dl-portrait-panel[data-mode="overlay"][data-open="1"]{transform:translate(-50%,-50%) scale(1)}
+#dl-portrait-panel .dl-p-stage{position:relative;flex:1 1 auto;width:100%;height:100%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--dl-p-rim,#55C7DC) 18%,#121720),#0a0d12 75%)}
+#dl-portrait-panel .dl-p-img{display:block;width:100%;height:100%;object-fit:contain;object-position:center center;transition:opacity .15s ease;margin:0;border:0;border-radius:0}
+#dl-portrait-panel .dl-p-img[hidden],#dl-portrait-panel .dl-p-empty[hidden],#dl-portrait-panel .dl-p-nav[hidden],#dl-portrait-panel .dl-p-act[hidden],#dl-portrait-panel .dl-p-step[hidden]{display:none !important}
+#dl-portrait-panel .dl-p-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 16px;text-align:center}
+#dl-portrait-panel .dl-p-emblem{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:700 32px/1 "Open Sans",Georgia,serif;color:#eef2f7;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--dl-p-rim,#55C7DC) 36%,#1a2230),#11161f);border:2px solid var(--dl-p-rim,#55C7DC);box-shadow:0 0 24px -6px var(--dl-p-rim,#55C7DC)}
+#dl-portrait-panel .dl-p-empty-txt{font-size:12.5px;color:#a7b2be}
+#dl-portrait-panel .dl-p-empty-cta{padding:6px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dl-p-rim,#55C7DC) 65%,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:#eef2f7;font:600 12.5px/1.3 inherit;cursor:pointer;transition:background .15s,border-color .15s}
+#dl-portrait-panel .dl-p-empty-cta:hover{background:rgba(255,255,255,.16);border-color:var(--dl-p-rim,#55C7DC)}
+#dl-portrait-panel .dl-p-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:18px 8px 6px;background:linear-gradient(to top,rgba(6,8,12,.9) 0%,rgba(6,8,12,.58) 58%,transparent 100%);display:flex;flex-direction:column;gap:4px;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#dl-portrait-panel:hover .dl-p-bar,#dl-portrait-panel:focus-within .dl-p-bar,#dl-portrait-panel[data-empty="1"] .dl-p-bar,#dl-portrait-panel[data-mode="overlay"] .dl-p-bar{opacity:1;pointer-events:auto}
+@media (hover:none){#dl-portrait-panel .dl-p-bar{opacity:1;pointer-events:auto}}
+#dl-portrait-panel .dl-p-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+#dl-portrait-panel .dl-p-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px/1.25 inherit;color:#fff;padding-left:6px;border-left:3px solid var(--dl-p-rim,#55C7DC);text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#dl-portrait-panel .dl-p-actions{display:flex;align-items:center;gap:4px;flex:none}
+#dl-portrait-panel .dl-p-act{flex:none;padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(12,16,24,.68);backdrop-filter:blur(4px);color:#eef2f7;font:600 11px/1.3 inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+#dl-portrait-panel .dl-p-act:hover{background:rgba(22,30,44,.9);border-color:var(--dl-p-rim,#55C7DC)}
+#dl-portrait-panel .dl-p-act[data-active="1"]{background:rgba(85,199,220,.22);border-color:var(--dl-p-rim,#55C7DC);color:#dff8ff}
+#dl-portrait-panel .dl-p-nav{display:flex;align-items:center;gap:4px}
+#dl-portrait-panel .dl-p-step{width:24px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(12,16,24,.68);color:#eef2f7;font:700 13px/1 inherit;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+#dl-portrait-panel .dl-p-step:hover{background:rgba(22,30,44,.9);border-color:var(--dl-p-rim,#55C7DC)}
+#dl-portrait-panel .dl-p-label{flex:1 1 auto;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#d0d8e2;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+@media (prefers-reduced-motion:reduce){#dl-portrait-backdrop,#dl-portrait-panel,#dl-portrait-panel .dl-p-img,#dl-portrait-panel .dl-p-bar{transition:none}}
+`;
+
+  // ───────── Bản thể chính văn và tài liệu nó cần ─────────
+  let Prose = null;
+  function loadProse() {
+    try { new W.Function(PROSE_CODE)(); Prose = W.DLProse || null; } catch (e) { console.error(`[${NAME}] Tải bản thể chính văn thất bại, chính văn hiển thị theo nguyên mẫu Tửu Quán`, e); Prose = null; }
+  }
+  // Đối chiếu thẻ màn: tìm theo "Thiên + Màn thứ mấy" trước, Thiên không khớp thì tìm theo tên màn; đều không tìm thấy thì trả về null, thẻ màn hiển thị theo AI viết
+  const ACTS = (() => {
+    const norm = (s) => String(s || '').replace(/\s+/gu, '').toLowerCase();
+    const byArc = new Map(), byTitle = new Map();
+    for (const [part, arc, titles] of DL_ACTS) {
+      byArc.set(norm(arc), { part, arc, titles });
+      titles.forEach((t, i) => { if (!byTitle.has(norm(t))) byTitle.set(norm(t), [norm(arc), i + 1]); });
+    }
+    return {
+      resolve(q) {
+        const arcKey = norm(q && q.arc);
+        let hit = byArc.has(arcKey) && q.no >= 1 && q.no <= byArc.get(arcKey).titles.length ? [arcKey, q.no] : null;
+        if (!hit && q && q.title && byTitle.has(norm(q.title))) hit = byTitle.get(norm(q.title));
+        if (!hit) return null;
+        const a = byArc.get(hit[0]);
+        return { known: true, part: a.part, arc: a.arc, no: hit[1], title: a.titles[hit[1] - 1], at: hit[1], of: a.titles.length };
+      },
+    };
+  })();
+  // Biến của tầng này; tầng mà AI đang viết chưa có thì tìm ngược về tầng gần nhất trước đó hoặc biến chat
+  const statCache = new Map();
+  function statAt(id) {
+    try {
+      const v = getVariables({ type: 'message', message_id: id });
+      const st = v && v.stat_data;
+      return st && typeof st === 'object' && (st['Nhân vật chính'] || st['\u4e3b\u89d2']) && (st['Thời không'] || st['\u65f6\u7a7a']) ? st : null;
+    } catch (_) { return null; }
+  }
+  function statFor(id) {
+    if (statCache.has(id)) return statCache.get(id);
+    let found = null;
+    for (let i = id, n = 0; i >= 0 && n < 8 && !found; i -= 1, n += 1) found = statAt(i);
+    if (!found) {
+      try {
+        const cv = getVariables({ type: 'chat' });
+        const st = cv && cv.stat_data;
+        if (st && typeof st === 'object' && (st['Nhân vật chính'] || st['\u4e3b\u89d2']) && (st['Thời không'] || st['\u65f6\u7a7a'])) found = st;
+      } catch (_) { /* Bỏ qua */ }
+    }
+    statCache.set(id, found);
+    return found;
+  }
+  let chosenCache = null;
+  function chosen() {
+    if (chosenCache) return chosenCache;
+    try { chosenCache = (JSON.parse(W.localStorage.getItem(STORE_KEY) || '{}').avatars) || {}; } catch (_) { chosenCache = {}; }
+    return chosenCache;
+  }
+  const persona = () => { try { return (typeof getPersonaAvatarPath === 'function' && getPersonaAvatarPath('current')) || null; } catch (_) { return null; } };
+  // Cache độ sáng tối màu nền để tránh gọi getComputedStyle gây reflow liên tục khi cuộn hoặc stream
+  let surfaceCache = null;
+  function surface() {
+    if (surfaceCache) return surfaceCache;
+    try {
+      const m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/u.exec(W.getComputedStyle(D.querySelector('#chat .mes_text') || D.getElementById('chat') || D.body).color || '');
+      surfaceCache = !m ? 'dark' : ((0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 > 0.5 ? 'dark' : 'light');
+    } catch (_) { surfaceCache = 'dark'; }
+    return surfaceCache;
+  }
+  // Chủ đề, hiệu ứng động đi theo thanh trạng thái (nó ghi trên phần tử gốc của trang); khi thanh trạng thái chưa mở thì chọn chủ đề theo phần hiện tại, định hiệu ứng động theo cài đặt hệ thống
+  const RENDER_REV = 'p6';
+  let version = 0; // Ảnh đại diện, cài đặt, chủ đề đổi thì cộng thêm một, các tầng đã vẽ dựa vào đó để vẽ lại
+  let statVersion = 0; // Biến cập nhật thì cộng thêm một, chỉ vẽ lại vài tầng cuối
+  function currentLook() {
+    const root = D.documentElement.dataset;
+    const last = chat().length - 1;
+    const theme = root.dlTheme || (Prose ? Prose.themeOf(statFor(last)) : 'shouzha');
+    let reduced = false;
+    try { reduced = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { /* Không có matchMedia */ }
+    const look = { theme, motion: root.dlMotion || (reduced ? 'reduced' : 'full'), surface: surface() };
+    look.key = `${look.theme}|${look.motion}|${look.surface}|${version}|${RENDER_REV}`;
+    return look;
+  }
+  // Hoạt ảnh thẻ kỹ năng: chỉ tầng mới nhất vừa viết ra trong lần tạo này mới phát, hơn nữa chỉ phát một lần; vẽ lại trong vòng 3 giây thì phát tiếp
+  const played = new Map();
+  let generating = false, generatedAt = -1e9;
+  const chatKey = () => { try { const c = ctx(); return String(c && c.getCurrentChatId ? c.getCurrentChatId() : ''); } catch (_) { return ''; } };
+  function playAt(key, id) {
+    const now = W.performance.now();
+    if (played.has(key)) { const t = (now - played.get(key)) / 1000; return t < 3 ? t : null; }
+    const live = (generating || now - generatedAt < 2500) && id === chat().length - 1;
+    played.set(key, live ? now : -1e9);
+    return live ? 0 : null;
+  }
+
+  // ───────── Loại trừ kết xuất (biến script, chỉ ảnh hưởng hiển thị) ─────────
+  function readExclusion() {
+    try {
+      const v = getVariables({ type: 'script' }) || {};
+      return { start: typeof v[EX_START] === 'string' ? v[EX_START].trim() : '', end: typeof v[EX_END] === 'string' ? v[EX_END].trim() : '' };
+    } catch (_) { return { start: '', end: '' }; }
+  }
+  let exclusion = { start: '', end: '' };
+
+  // ───────── Hiển thị: Diff DOM từng phần (patchChildren) + khôi phục tức thì khi streaming ─────────
+  const seen = new WeakMap(); // .mes_text → khóa nguyên văn khi xử lý lần trước
+  const streamCache = new WeakMap(); // .mes_text → { at, slots: Node[][], upd: Node[][], full: Node[], themed: boolean, look: object }
+  let rendering = false;
+  let flushMo = null; // MutationObserver của #chat: dùng takeRecords() để bỏ qua các thay đổi DOM do chính script này gây ra
+  let lastCost = 0; // Thời gian dựng gần đây (ms), dùng để giãn nhịp stream tự động theo độ nặng của tầng
+  const fmtCache = new Map(); let fmtSize = 0; // Bộ nhớ đệm kết quả messageFormatting (rất nặng: showdown + regex + DOMPurify)
+  const clearFmt = () => { fmtCache.clear(); fmtSize = 0; };
+
+  // Cập nhật DOM thông minh: giữ nguyên các đoạn văn, ảnh đại diện và khung thoại đã vẽ xong, chỉ cập nhật đúng node đang thay đổi ở cuối khi streaming
+  function patchChildren(container, newNodes) {
+    const oldNodes = [...container.childNodes];
+    const minLen = Math.min(oldNodes.length, newNodes.length);
+    for (let i = 0; i < minLen; i++) {
+      const oldN = oldNodes[i], newN = newNodes[i];
+      if (oldN === newN) continue;
+      if (oldN.__dlKey && oldN.__dlKey === newN.__dlKey) continue;
+      // Nếu cùng là một câu thoại đang stream dở của cùng nhân vật: giữ nguyên khung và avatar, chỉ cập nhật nội dung bong bóng thoại
+      if (oldN.__dlSayKey && oldN.__dlSayKey === newN.__dlSayKey && oldN.querySelector && (!oldN.querySelector('.dlp-face') || oldN.querySelector('.dlp-face[data-dl-face]'))) {
+        const oldB = oldN.querySelector('.dlp-bubble');
+        const newB = newN.querySelector && newN.querySelector('.dlp-bubble');
+        if (oldB && newB) {
+          oldB.replaceWith(newB);
+          oldN.__dlKey = newN.__dlKey;
+          continue;
+        }
+      }
+      if (!oldN.__dlKey && !newN.__dlKey && oldN.nodeType === newN.nodeType) {
+        if (oldN.nodeType === 3 && oldN.nodeValue === newN.nodeValue) continue;
+        if (oldN.nodeType === 1 && oldN.outerHTML === newN.outerHTML) continue;
+      }
+      oldN.replaceWith(newN);
+    }
+    for (let i = minLen; i < newNodes.length; i++) container.append(newNodes[i]);
+    for (let i = oldNodes.length - 1; i >= newNodes.length; i--) oldNodes[i].remove();
+  }
+
+  function cloneNodesWithKey(nodes) {
+    return nodes.map((n) => {
+      const c = n.cloneNode(true);
+      if (n.__dlKey) c.__dlKey = n.__dlKey;
+      if (n.__dlSayKey) c.__dlSayKey = n.__dlSayKey;
+      return c;
+    });
+  }
+
+  function formatted(text, msg, id) {
+    const t = String(text || '').replace(PLACEHOLDER, '');
+    if (!t.trim()) return '';
+    const key = `${id}\u0001${chat().length}\u0001${msg.name || ''}\u0001${msg.is_system ? 1 : 0}${msg.is_user ? 1 : 0}\u0001${t}`;
+    const hit = fmtCache.get(key);
+    if (hit !== undefined) return hit;
+    const out = formattedRaw(text, msg, id);
+    fmtCache.set(key, out);
+    fmtSize += key.length + out.length;
+    while (fmtSize > 1500000 && fmtCache.size > 1) { // Giới hạn ~1.5M ký tự, xóa cái cũ nhất trước
+      const k = fmtCache.keys().next().value;
+      fmtSize -= k.length + fmtCache.get(k).length;
+      fmtCache.delete(k);
+    }
+    return out;
+  }
+  function formattedRaw(text, msg, id) {
+    const t = String(text || '').replace(PLACEHOLDER, '');
+    if (!t.trim()) return '';
+    const c = ctx();
+    inInnerFormat = true;
+    try {
+    try { if (c && typeof c.messageFormatting === 'function') return c.messageFormatting(t, msg.name, !!msg.is_system, !!msg.is_user, id); } catch (_) { /* Lùi về định dạng của Trợ lý Tửu Quán */ }
+    try { if (typeof formatAsDisplayedMessage === 'function') return formatAsDisplayedMessage(t, { message_id: id }); } catch (_) { /* Lùi về văn bản thuần */ }
+    return t.trim().split(/\r?\n(?:\s*\r?\n)+/u).map((para) => {
+      const p = D.createElement('p');
+      para.split(/\r?\n/u).forEach((line, idx) => {
+        if (idx > 0) p.append(D.createElement('br'));
+        p.append(D.createTextNode(line));
+      });
+      return p.outerHTML;
+    }).join('');
+    } finally { inInnerFormat = false; }
+  }
+  function ensureSlot(textEl, id) {
+    if (textEl.querySelector(':scope > [data-dl-snap]')) return;
+    textEl.append(el('div', { class: 'dl-snap-slot', 'data-dl-snap': String(id) }));
+  }
+  const userName = () => { try { const c = ctx(); return (c && c.name1) || null; } catch (_) { return null; } };
+  // Một đoạn chính văn → node. Có bản thể chính văn thì giao cho nó (thẻ màn, đối thoại, chuyển cảnh, thẻ kỹ năng, tô màu tên người), không có thì dàn trang theo nguyên mẫu Tửu Quán
+  function proseNodes(text, msg, id, partNo, look) {
+    const clean = String(text || '').replace(PLACEHOLDER, '');
+    if (!clean.trim()) return [];
+    if (Prose) {
+      try {
+        const base = `${chatKey()}:${id}:${msg.swipe_id || 0}:${partNo}`;
+        return Prose.build(clean, {
+          format: (src) => formatted(src, msg, id), stat: statFor(id), acts: ACTS, avatars: W.DLAvatars || null, chosen: chosen(), persona: persona(),
+          userName: userName(), floor: base, playAt: (key) => playAt(key, id),
+        });
+      } catch (e) { console.error(`[${NAME}] Chính văn tầng ${id} vẽ không ra, hiển thị theo nguyên mẫu Tửu Quán`, e); }
+    }
+    const box = D.createElement('div');
+    box.innerHTML = formatted(clean, msg, id);
+    return [...box.childNodes];
+  }
+  // Kiểm tra xem regex hiển thị giữ chỗ trong thẻ đã bật hoặc đã tạo slot ở bất kỳ tầng nào chưa (tránh báo giả khi 1 tầng bọc thẻ hoặc đang ở fallback)
+  function ownRegexEnabled() {
+    try {
+      if (D.querySelector('#chat [data-dl-content]')) return true;
+    } catch (_) {}
+    if (typeof getTavernRegexes !== 'function') return false;
+    for (const opt of [{ type: 'character', name: 'current' }, { scope: 'all', enable_state: 'enabled' }]) {
+      try {
+        const res = getTavernRegexes(opt);
+        if (Array.isArray(res) && res.some((r) => r && r.enabled !== false && OWN_REGEX.test(String(r.script_name || '')) && (!r.destination || r.destination.display !== false))) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+  // Chế độ khu chính văn: chỉ điền ô giữ chỗ. Ô giữ chỗ không có (regex hiển thị chưa bật) trả về false, giao cho chế độ toàn tầng
+  let warnedNoSlot = false;
+  function fillSlots(textEl, raw, shown, msg, id, look) {
+    const slots = [...textEl.querySelectorAll(SLOT_CONTENT)];
+    if (!slots.length) {
+      if (!warnedNoSlot && !textEl.querySelector('[data-dl-zone]') && /^[ \t]*<content\b[^>]*>/im.test(String(raw || '')) && !ownRegexEnabled()) {
+        warnedNoSlot = true;
+        const text = `Trong phản hồi có <content>, nhưng regex hiển thị "Khu chính văn Đấu La" trong thẻ không có hiệu lực (regex nhân vật chưa được cho phép, hoặc đã bị tắt). Tầng này tạm thời hiển thị theo toàn tầng, frontend khác cùng tầng có thể bị vẽ lại; vui lòng cho phép regex của nhân vật này trong cài đặt regex.`;
+        console.warn(`[${NAME}]`, text);
+        try { if (W.toastr && W.toastr.warning) W.toastr.warning(text, NAME, { timeOut: 12000 }); } catch (_) { /* Không có toastr */ }
+      }
+      return false;
+    }
+    let inners = [...shown.matchAll(CONTENT_ALL)].map((m) => m[1]);
+    if (!inners.length) inners = [...raw.matchAll(CONTENT_ALL)].map((m) => cleanPresetTags(excludeFloorText(m[1] || '', exclusion)));
+    if (!inners.length) return false;
+    const offset = inners.length > slots.length ? inners.length - slots.length : 0;
+    const now = look || currentLook();
+    const live = id >= chat().length - 2 ? statVersion : 0;
+    const tail = id >= chat().length - 2; // Chỉ tầng cuối mới cần bản chụp chống nhấp nháy khi stream
+    const savedSlots = [];
+    slots.forEach((slot, i) => {
+      const inner = cleanPresetTags(excludeFloorText(inners[i + offset] || '', exclusion)).replace(REVIEW_ALL, '');
+      const src = [inner, msg.swipe_id || 0, now.key, live].join('\u0000');
+      if (slot.__dlSrc !== src) {
+        const built = proseNodes(inner, msg, id, i, now);
+        patchChildren(slot, built);
+        slot.__dlSrc = src;
+        slot.setAttribute('data-dl-filled', '1');
+      }
+      if (Prose) Prose.look(slot, now);
+      if (tail) savedSlots.push(cloneNodesWithKey([...slot.childNodes]));
+    });
+    const blocks = [...shown.matchAll(UPD_ALL)].map((m) => ({ block: m[1], closed: !!m[2] }));
+    const savedUpd = [];
+    [...textEl.querySelectorAll(SLOT_UPD)].forEach((slot, i) => {
+      const part = blocks[i];
+      const src = part ? `${part.closed}\u0000${part.block}` : '';
+      if (slot.__dlSrc !== src) {
+        slot.replaceChildren(...(part ? [card(part)] : []));
+        slot.__dlSrc = src;
+      }
+      if (tail) savedUpd.push(cloneNodesWithKey([...slot.childNodes]));
+    });
+    syncReview(textEl, raw);
+    if (textEl.dataset.dlpTheme && Prose) Prose.look(textEl, null); // Gỡ bỏ dấu hiệu chủ đề do chế độ toàn tầng để lại, kiểu dáng chỉ bọc lấy khu chính văn
+    streamCache.set(textEl, { at: W.performance.now(), slots: savedSlots, upd: savedUpd, full: null, themed: false, look: now });
+    return true;
+  }
+  function plainOrProseNodes(text, msg, id, partNo, now) {
+    const clean = String(text || '').replace(PLACEHOLDER, '');
+    if (!clean.trim()) return [];
+    if (Prose && Prose.has(clean)) {
+      const box = el('div', { 'data-dl-zone': '' }, ...proseNodes(clean, msg, id, partNo, now));
+      Prose.look(box, now);
+      box.__dlKey = `zone:${partNo}:${clean}`;
+      return [box];
+    }
+    const box = D.createElement('div');
+    box.innerHTML = formatted(clean, msg, id);
+    return [...box.childNodes];
+  }
+  // Khôi phục tức thì (0.01ms) từ bản chụp DOM khi Tửu Quán vừa ghi đè innerHTML giữa hai nhịp stream để khung chat không bao giờ bị giật hay nhấp nháy
+  function restoreStreamSnapshot(textEl, id, isUser) {
+    const snap = streamCache.get(textEl);
+    if (!snap) return false;
+    rendering = true;
+    try {
+      const slots = [...textEl.querySelectorAll(SLOT_CONTENT)];
+      if (slots.length && snap.slots && snap.slots.length) {
+        slots.forEach((slot, i) => {
+          if (!slot.hasAttribute('data-dl-filled') && snap.slots[i]) {
+            slot.replaceChildren(...cloneNodesWithKey(snap.slots[i]));
+            slot.setAttribute('data-dl-filled', '1');
+            if (Prose) Prose.look(slot, snap.look);
+          }
+        });
+        const updSlots = [...textEl.querySelectorAll(SLOT_UPD)];
+        updSlots.forEach((slot, i) => {
+          if (!slot.childNodes.length && snap.upd && snap.upd[i]) slot.replaceChildren(...cloneNodesWithKey(snap.upd[i]));
+        });
+        if (!isUser) ensureSlot(textEl, id);
+        return true;
+      }
+      if (!slots.length && snap.full && snap.full.length && !textEl.querySelector('.dlp, [data-dl-zone], .dl-upd')) {
+        textEl.replaceChildren(...cloneNodesWithKey(snap.full));
+        if (Prose) Prose.look(textEl, snap.themed ? snap.look : null);
+        if (!isUser) ensureSlot(textEl, id);
+        return true;
+      }
+    } finally {
+      rendering = false;
+    }
+    return false;
+  }
+  const sameKey = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  function process(mes, look) {
+    const t0 = W.performance.now();
+    try { processInner(mes, look); } finally {
+      const dt = W.performance.now() - t0;
+      if (dt > 1) lastCost = lastCost ? lastCost * 0.6 + dt * 0.4 : dt;
+      if (flushMo) { try { flushMo.takeRecords(); } catch (_) { /* Bỏ qua */ } }
+    }
+  }
+  function processInner(mes, look) {
+    if (!mes || !mes.isConnected) return;
+    const id = Number(mes.getAttribute('mesid'));
+    if (!Number.isInteger(id) || mes.getAttribute('is_system') === 'true') return;
+    const textEl = mes.querySelector('.mes_text');
+    if (!textEl || textEl.querySelector('textarea')) return; // Đang chỉnh sửa
+    const cList = chat();
+    const msg = cList[id] || { mes: textEl.textContent || '', is_user: mes.getAttribute('is_user') === 'true', is_system: false, name: '' };
+    if (msg.is_system) return;
+    const isUser = !!msg.is_user || mes.getAttribute('is_user') === 'true';
+    // Khi có văn bản dùng để hiển thị như bản dịch thì làm theo văn bản hiển thị
+    const raw = String(msg.extra && typeof msg.extra.display_text === 'string' && msg.extra.display_text.trim() ? msg.extra.display_text : msg.mes == null ? '' : msg.mes);
+    if (id === 0 && (raw.includes('<Tạo nhân vật mở đầu>') || raw.includes('\u5f00\u5c40\u521b\u5efa\u89d2\u8272'))) return; // Ảnh bìa mở đầu do script mở đầu Đấu La vẽ
+    const now = look || currentLook();
+    const live = id >= cList.length - 2 ? statVersion : 0;
+    const fastKey = [raw, msg.swipe_id || 0, now.key, live, exclusion.start, exclusion.end];
+    const unfilledSlot = !isUser && textEl.querySelector('[data-dl-content]:not([data-dl-filled])');
+    if (!unfilledSlot && sameKey(seen.get(textEl), fastKey) && (isUser || textEl.querySelector(':scope > [data-dl-snap]'))) return;
+    rendering = true;
+    try {
+      const shown = cleanPresetTags(excludeFloorText(raw, exclusion)).replace(REVIEW_ALL, '');
+      if (!isUser && (unfilledSlot || textEl.querySelector(SLOT_CONTENT) || HAS_CONTENT.test(shown) || HAS_CONTENT.test(raw)) && fillSlots(textEl, raw, shown, msg, id, now)) {
+        seen.set(textEl, fastKey);
+        ensureSlot(textEl, id);
+        return;
+      }
+      const prose = !!Prose && Prose.has(shown);
+      if ((!isUser && (shown !== raw || shown.includes(OPEN) || HAS_PLACEHOLDER.test(shown))) || prose || seen.has(textEl)) {
+        const zoned = HAS_CONTENT.test(shown);
+        if (!sameKey(seen.get(textEl), fastKey) || (!isUser && !textEl.querySelector(':scope > [data-dl-snap]'))) {
+          const nodes = [];
+          splitBlocks(shown).forEach((part, i) => {
+            if (part.block != null) {
+              const c = card(part);
+              c.__dlKey = `upd:${part.closed}:${part.block}`;
+              nodes.push(c);
+            } else if (!zoned) nodes.push(...proseNodes(part.text, msg, id, i, now));
+            else {
+              let pos = 0, k = 0;
+              for (const m of part.text.matchAll(CONTENT_ALL)) {
+                nodes.push(...plainOrProseNodes(part.text.slice(pos, m.index), msg, id, `${i}.pre.${k}`, now));
+                const box = el('div', { 'data-dl-zone': '' }, ...proseNodes(m[1], msg, id, `${i}.${k++}`, now));
+                if (Prose) Prose.look(box, now);
+                box.__dlKey = `zone:${i}.${k}:${m[1]}`;
+                nodes.push(box);
+                pos = m.index + m[0].length;
+              }
+              nodes.push(...plainOrProseNodes(part.text.slice(pos), msg, id, `${i}.post`, now));
+            }
+          });
+          const snapEl = !isUser ? textEl.querySelector(':scope > [data-dl-snap]') : null;
+          if (snapEl) nodes.push(snapEl);
+          patchChildren(textEl, nodes);
+          streamCache.set(textEl, {
+            at: W.performance.now(),
+            slots: null,
+            upd: null,
+            full: id >= cList.length - 2 ? cloneNodesWithKey(nodes.filter((n) => !n.hasAttribute || !n.hasAttribute('data-dl-snap'))) : null,
+            themed: prose && !zoned,
+            look: now,
+          });
+        }
+        if (Prose) Prose.look(textEl, prose && !zoned ? now : null);
+      } else if (textEl.dataset.dlpTheme && Prose) Prose.look(textEl, null);
+      if (!isUser) syncReview(textEl, raw);
+      seen.set(textEl, fastKey);
+      if (!isUser) ensureSlot(textEl, id);
+    } finally {
+      rendering = false;
+    }
+  }
+  let afterRescan = null;
+  function rescan(tailOnly) {
+    keepsCache = undefined;
+    showReview = readReview();
+    relock();
+    const look = currentLook();
+    const list = D.querySelectorAll('#chat .mes');
+    for (let i = tailOnly ? Math.max(0, list.length - 2) : 0; i < list.length; i++) process(list[i], look);
+    if (afterRescan) afterRescan();
+  }// ───────── Cắt bớt trước khi gửi cho AI ─────────
+  function keepCount() {
+    try {
+      const v = getVariables({ type: 'script' })[KEEP_KEY];
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_KEEP;
+    } catch (_) { return DEFAULT_KEEP; }
+  }
+  const textOf = (m) => (typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : '');
+  function mapText(m, fn) {
+    if (typeof m.content === 'string') m.content = fn(m.content);
+    else if (Array.isArray(m.content)) m.content.forEach((p) => { if (p && p.type === 'text' && typeof p.text === 'string') p.text = fn(p.text); });
+  }
+  // Nguyên văn các khối cập nhật "ngoài N tầng gần nhất" trong lịch sử trò chuyện (xóa chính xác theo nguyên văn, tránh chạm vào khối ví dụ trong hướng dẫn định dạng)
+  function oldBlocks(n) {
+    const floors = [], unclosed = [];
+    const c = chat();
+    for (let i = c.length - 1; i >= 0; i -= 1) {
+      const m = c[i];
+      if (!m || m.is_user || m.is_system) continue;
+      const text = String(m.mes || '');
+      const found = text.match(BLOCKS);
+      if (found) floors.push(found);
+      const cut = text.match(UNCLOSED);
+      if (cut) unclosed.push(cut[0]);
+    }
+    return floors.slice(n).flat().concat(unclosed);
+  }
+  const dropExact = (text, blocks) => blocks.reduce((t, b) => (t.includes(b) ? t.split(b).join('') : t), text);
+  function trimChat(list, n) {
+    let removed = 0;
+    const withBlock = [];
+    // Chỉ đếm các phản hồi có khối cập nhật hoàn chỉnh; khối viết dở không chiếm "số tầng giữ lại"
+    list.forEach((m, i) => { if (m && m.role === 'assistant' && HAS_BLOCK.test(textOf(m))) withBlock.push(i); });
+    const keep = new Set(withBlock.slice(Math.max(0, withBlock.length - n)));
+    for (const i of withBlock) {
+      if (keep.has(i)) continue;
+      mapText(list[i], (t) => t.replace(BLOCKS, () => { removed += 1; return ''; }));
+    }
+    list.forEach((m) => { if (m && m.role === 'assistant') mapText(m, (t) => t.replace(UNCLOSED, () => { removed += 1; return ''; })); });
+    const old = oldBlocks(n);
+    for (const m of list) {
+      if (!m) continue;
+      mapText(m, (t) => {
+        let out = dropExact(t, old);
+        if (out !== t) removed += 1;
+        if (m.role === 'assistant') out = out.replace(PLACEHOLDER, '');
+        return out;
+      });
+    }
+    return removed;
+  }
+  function trimText(prompt, n) {
+    const old = oldBlocks(n);
+    const out = dropExact(prompt, old).replace(PLACEHOLDER, '');
+    return { out, removed: old.filter((b) => prompt.includes(b)).length };
+  }
+
+  /* CSS .dl-review-b giữ định dạng cho thẻ thẩm tra cốt lõi */
+
+  // ───────── Thẩm tra cốt lõi & BEFORE_REGEX hook ─────────
+  let showReview = false;
+  let inInnerFormat = false;
+  let keepsCache;
+  let selfEmitDepth = 0;
+  const pendingNotify = new Map();
+  function readReview() {
+    try {
+      const vars = getVariables({ type: 'script' }) || {};
+      for (const k of [REVIEW_KEY, ...REVIEW_KEY_ALT]) {
+        const v = vars[k];
+        if (v === true || v === 'true') return true;
+      }
+      return false;
+    } catch (_) { return false; }
+  }
+  function syncReview(textEl, raw) {
+    const old = textEl.querySelector('.dl-review');
+    const m = showReview ? REVIEW.exec(raw) : null;
+    const body = m ? m[1].trim() : '';
+    if (!body) { if (old) old.remove(); return; }
+    if (old && old.__dlSrc === body) return;
+    const node = el('details', { class: 'dl-upd dl-review' },
+      el('summary', null, el('b', { text: 'Thẩm tra cốt lõi' }), el('span', { class: 'dl-upd-n', text: 'Chế độ gỡ lỗi (biến kịch bản "Hiển thị thẩm tra cốt lõi"); AI không thấy đoạn này' })),
+      el('div', { class: 'dl-upd-b dl-review-b', text: body }));
+    node.__dlSrc = body;
+    if (old) { old.replaceWith(node); return; }
+    const slot = textEl.querySelector(SLOT_CONTENT);
+    if (slot && slot.parentNode) slot.parentNode.insertBefore(node, slot); else textEl.prepend(node);
+  }
+  function beforeRegex(mes, info) {
+    if (inInnerFormat || typeof mes !== 'string' || !mes) return mes;
+    if (info && (info.isSystem || info.isUser || info.isReasoning)) return mes;
+    if (info && Number(info.messageId) === 0 && (mes.includes('<Tạo nhân vật mở đầu>') || mes.includes('\u5f00\u5c40\u521b\u5efa\u89d2\u8272'))) return mes;
+    const s = typeof unwrapProtocolFences === 'function' && /(`{3,}|~{3,})/u.test(mes) ? unwrapProtocolFences(mes) : mes;
+    if (!HAS_CONTENT.test(s)) return mes;
+    return s
+      .replace(REVIEW_ALL, '')
+      .replace(CONTENT_ALL, '<div data-dl-content="1"></div>')
+      .replace(UPD_ALL, '<div data-dl-upd="1"></div>');
+  }
+  function ensureFormatHook() {
+    const c = ctx(), mf = c && c.messageFormatter;
+    if (!mf || typeof mf.addHook !== 'function' || W[FMT_HOOK]) return;
+    const stage = (mf.stage && mf.stage.BEFORE_REGEX) || 'beforeRegex';
+    const order = mf.order && typeof mf.order.EARLIEST === 'number' ? mf.order.EARLIEST : 0;
+    try {
+      mf.addHook((mes, info) => {
+        const cur = W[GLOBAL];
+        return cur && typeof cur._beforeRegex === 'function' ? cur._beforeRegex(mes, info) : mes;
+      }, { stage, order });
+      W[FMT_HOOK] = true;
+    } catch (_) {}
+  }
+  function activeDisplayRegexes() {
+    if (typeof getTavernRegexes !== 'function') return [];
+    const all = [];
+    let ok = false;
+    for (const opt of [{ type: 'global' }, { type: 'preset', name: 'in_use' }, { type: 'character', name: 'current' }]) {
+      try {
+        const res = getTavernRegexes(opt);
+        if (Array.isArray(res)) { ok = true; all.push(...res); }
+      } catch (_) {}
+    }
+    if (!ok) {
+      try { const res = getTavernRegexes({ scope: 'all', enable_state: 'enabled' }); if (Array.isArray(res)) all.push(...res); } catch (_) { return []; }
+    }
+    return all.filter((r) => r && r.enabled !== false && !OWN_REGEX.test(String(r.script_name || '')) && !/^(?:Đấu La\s*·\s*Ẩn thẩm tra cốt lõi|\u6597\u7f57\u6838\u5fc3\u5ba1\u67e5)/iu.test(String(r.script_name || ''))
+      && (!r.destination || r.destination.display !== false) && (!r.source || r.source.ai_output !== false));
+  }
+
+  // ───────── Khóa kết cục tử kiếp khí vận (dùng chung W.__DL_END_LOCK__ với các script Cốt lõi) ─────────
+  const LOCK_ATTR = 'data-dlc-ended';
+  const LOCK_BTNS = ['#send_but', '#mes_continue', '#mes_impersonate', '#option_regenerate', '#option_continue', '#option_impersonate', '#chat .last_mes .swipe_right'];
+  const LOCK_TIP = 'Ván này đã khép lại. Muốn chơi lại, hãy xóa tầng kết cục cuối cùng.';
+  const LOCK_STYLE = 'dl-end-lock';
+  function createEndingLock(win, owner, label) {
+    const doc = win.document;
+    let mine = null;
+    const table = () => {
+      const m = win.__DL_END_LOCK__;
+      if (m && typeof m.get === 'function' && typeof m.set === 'function') return m;
+      return (win.__DL_END_LOCK__ = new win.Map());
+    };
+    function paint() {
+      const m = table(), root = doc.documentElement, ta = doc.getElementById('send_textarea');
+      const first = m.size ? m.keys().next().value : null;
+      if (first) {
+        if (root.getAttribute(LOCK_ATTR) !== first) root.setAttribute(LOCK_ATTR, first);
+        let st = doc.getElementById(LOCK_STYLE);
+        if (!st) { st = doc.createElement('style'); st.id = LOCK_STYLE; doc.head.appendChild(st); }
+        const css = `html[${LOCK_ATTR}] :is(${LOCK_BTNS.join(',')}){display:none !important}`;
+        if (st.textContent !== css) st.textContent = css;
+        if (ta && !('dlcPlaceholder' in ta.dataset)) { ta.dataset.dlcPlaceholder = ta.placeholder || ''; ta.placeholder = LOCK_TIP; ta.readOnly = true; }
+        return;
+      }
+      root.removeAttribute(LOCK_ATTR);
+      const st = doc.getElementById(LOCK_STYLE);
+      if (st) st.remove();
+      if (ta && 'dlcPlaceholder' in ta.dataset) { ta.placeholder = ta.dataset.dlcPlaceholder; delete ta.dataset.dlcPlaceholder; ta.readOnly = false; }
+    }
+    function set(ending) {
+      const m = table();
+      if (ending) {
+        const why = ending['Nguyên nhân tử vong'] || ending['\u6b7b\u56e0'] || '';
+        mine = { cause: why };
+        m.set(owner, { 'Nguyên nhân tử vong': why });
+      } else { mine = null; m.delete(owner); }
+      paint();
+    }
+    function note() {
+      try {
+        const why = mine && mine.cause ? ` (${String(mine.cause).slice(0, 40)})` : '';
+        if (win.toastr && win.toastr.warning) win.toastr.warning(`Ván này đã kết thúc${why}, không thể đẩy tiếp cốt truyện. Muốn làm lại, hãy xóa tầng kết cục.`, label, { preventDuplicates: true, timeOut: 6000 });
+      } catch (_) {}
+    }
+    function blockKeys(e) {
+      if (!mine || e.key !== 'Enter' || e.isComposing) return;
+      const ta = doc.getElementById('send_textarea');
+      if (e.ctrlKey && doc.querySelector('#chat .mes_edit_done, #chat .mes_reasoning_edit_done')) {
+        const btn = doc.querySelector('#chat .mes_edit_done, #chat .mes_reasoning_edit_done');
+        if (btn && btn.offsetParent) return;
+      }
+      if (e.ctrlKey || e.altKey || (doc.activeElement === ta && !e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); note(); }
+    }
+    function blockClicks(e) {
+      if (!mine || !e.target || !e.target.closest) return;
+      if (e.target.closest(LOCK_BTNS.join(','))) { e.preventDefault(); e.stopImmediatePropagation(); note(); }
+    }
+    const stopper = (isEnded) => (type, _opt, dry) => {
+      if (dry || type === 'quiet' || !isEnded()) return;
+      try { const c = ctx(); if (c && typeof c.stopGeneration === 'function') c.stopGeneration(); } catch (e) { console.warn(`[${label}] Không dừng được lượt tạo`, e); }
+      note();
+    };
+    let attached = false;
+    function attach(listen, isEnded) {
+      listen((window.tavern_events || win.tavern_events || {}).GENERATION_AFTER_COMMANDS || 'GENERATION_AFTER_COMMANDS', stopper(isEnded));
+      win.addEventListener('keydown', blockKeys, true);
+      doc.addEventListener('click', blockClicks, true);
+      attached = true;
+    }
+    function detach() {
+      if (attached) { win.removeEventListener('keydown', blockKeys, true); doc.removeEventListener('click', blockClicks, true); attached = false; }
+      try { set(null); } catch (_) {}
+    }
+    return { set, attach, detach, locked: () => !!mine };
+  }
+  const luckEnding = (st) => {
+    const h = st && (st['Nhân vật chính'] || st['\u4e3b\u89d2']);
+    const q = h && (h['Khí vận'] || h['\u6c14\u8fd0']);
+    const e = q && (q['Kết cục'] || q['\u7ed3\u5c40']);
+    return e && typeof e === 'object' && (e['Đã kết thúc'] === true || e['\u5df2\u7ec8\u7ed3'] === true) ? e : null;
+  };
+  function latestStat() {
+    for (let i = chat().length - 1; i >= 0; i -= 1) { const st = statAt(i); if (st) return st; }
+    return null;
+  }
+  const luckLock = createEndingLock(W, 'Khí vận', NAME);
+  function relock() { try { luckLock.set(luckEnding(latestStat())); } catch (e) { console.warn(`[${NAME}] Cập nhật khóa kết cục thất bại`, e); } }
+
+  // ───────── Hộp thoại cài đặt "Loại trừ kết xuất" ─────────
+  let exDialog = null;
+  function closeExclusion() { if (exDialog) { try { if (exDialog.open) exDialog.close(); } catch (_) { /* Đã đóng */ } exDialog.remove(); exDialog = null; } }
+  function openExclusion(onSaved) {
+    if (exDialog && exDialog.isConnected) { const first = exDialog.querySelector('input'); if (first) first.focus(); return; }
+    const saved = readExclusion();
+    const input = (id, value, hint) => el('input', { id, type: 'text', value, maxlength: '200', autocomplete: 'off', spellcheck: 'false', placeholder: hint });
+    const start = input('dl-ex-start', saved.start, '<thinking>'), end = input('dl-ex-end', saved.end, '</thinking>');
+    const status = el('p', { role: 'status', 'aria-live': 'polite' });
+    const button = (text, type) => el('button', { type: type || 'button', text });
+    const save = button('Lưu và áp dụng', 'submit'), clear = button('Xóa trống và tắt'), cancel = button('Hủy bỏ');
+    const form = el('form', null,
+      el('h2', { id: 'dl-ex-title', text: 'Loại trừ kết xuất' }),
+      el('p', { text: 'Điền hai thẻ để ẩn nội dung bên trong và chính các thẻ đó. Khi chỉ điền thẻ kết thúc, sẽ ẩn toàn bộ chữ từ đầu tầng này đến thẻ kết thúc.' }),
+      el('label', { for: 'dl-ex-start', text: 'Thẻ bắt đầu (có thể để trống)' }), start,
+      el('label', { for: 'dl-ex-end', text: 'Thẻ kết thúc' }), end,
+      el('p', { text: 'Chỉ ảnh hưởng đến hiển thị tầng, không sửa lịch sử trò chuyện và cũng không sửa nội dung gửi cho AI. Sau khi lưu sẽ có hiệu lực với cả tầng hiện có và tầng sau này.' }),
+      status, el('footer', null, clear, cancel, save));
+    const dialog = el('dialog', { id: 'dl-ex', 'aria-labelledby': 'dl-ex-title' }, form);
+    let busy = false;
+    async function apply(disable) {
+      if (busy) return;
+      const next = disable ? { start: '', end: '' } : { start: start.value.trim(), end: end.value.trim() };
+      if (next.start && !next.end) { status.textContent = 'Vui lòng điền thẻ kết thúc; khi chỉ loại trừ theo thẻ kết thúc, hãy để trống thẻ bắt đầu.'; end.focus(); return; }
+      if (next.start && next.start === next.end) { status.textContent = 'Thẻ bắt đầu và thẻ kết thúc phải khác nhau.'; end.focus(); return; }
+      busy = true;
+      status.textContent = 'Đang lưu…';
+      try {
+        if (typeof insertOrAssignVariables !== 'function') throw new Error('Không tìm thấy giao diện lưu biến kịch bản, vui lòng xác nhận Trợ lý Tửu Quán đã được bật');
+        await insertOrAssignVariables({ [EX_START]: next.start, [EX_END]: next.end }, { type: 'script' });
+        closeExclusion();
+        onSaved();
+      } catch (e) { status.textContent = 'Lưu thất bại: ' + ((e && e.message) || 'Vui lòng thử lại'); } finally { busy = false; }
+    }
+    form.addEventListener('submit', (e) => { e.preventDefault(); apply(false); });
+    clear.addEventListener('click', () => apply(true));
+    cancel.addEventListener('click', closeExclusion);
+    dialog.addEventListener('close', closeExclusion);
+    exDialog = dialog;
+    D.body.append(dialog);
+    try { dialog.showModal(); } catch (_) { dialog.setAttribute('open', ''); }
+    start.focus();
+  }
+  // Nhắc một lần khi regex đang bật cũng đang xử lý cùng thứ đó: làm cả hai bên sẽ bị trùng lặp hoặc xung đột lẫn nhau
+  function warnRegexes() {
+    const list = activeDisplayRegexes();
+    const hit = list.filter((r) => {
+      const find = String(r.find_regex || '');
+      if (!W[FMT_HOOK] && /UpdateVariable/iu.test(find)) return true;
+      return /StatusPlaceHolder|<\\?\/?(?:story|scene|skill)\b/iu.test(find) || (/\\\{|\{\(/u.test(find) && /[「“]/u.test(find));
+    }).map((r) => `「${r.script_name || 'Chưa đặt tên'}」`);
+    if (!hit.length) return;
+    const text = `Các regex đang bật này cũng đang xử lý khối cập nhật biến, thẻ màn, chuyển cảnh, thẻ kỹ năng hoặc lời thoại: ${hit.join(', ')}. Những thứ này hiện do kịch bản "${NAME}" hiển thị, làm cả hai bên sẽ bị trùng lặp hoặc xung đột lẫn nhau, nên tắt chúng đi.`;
+    console.warn(`[${NAME}]`, text);
+    try { if (W.toastr && W.toastr.warning) W.toastr.warning(text, NAME, { timeOut: 15000 }); } catch (_) { /* Không có toastr */ }
+  }
+
+  // ───────── Khung ảnh nhân vật bên trái (bấm avatar hộp thoại để mở/đóng) ─────────
+  const PORTRAIT_DB = 'dl_portraits_v1';
+  const PORTRAIT_STORE = 'portraits';
+  const portraitStore = (() => {
+    const mem = new Map();
+    let dbPromise = null;
+    function openDb() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        let settled = false;
+        const done = (db) => { if (!settled) { settled = true; resolve(db); } };
+        let t = 0;
+        try {
+          if (!W.indexedDB) { done(null); return; }
+          t = W.setTimeout(() => done(null), 1500);
+          const req = W.indexedDB.open(PORTRAIT_DB, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(PORTRAIT_STORE)) db.createObjectStore(PORTRAIT_STORE, { keyPath: 'key' });
+          };
+          req.onsuccess = () => { if (t) W.clearTimeout(t); done(req.result); };
+          req.onerror = () => { if (t) W.clearTimeout(t); done(null); };
+          req.onblocked = () => { if (t) W.clearTimeout(t); done(null); };
+        } catch (_) { if (t) try { W.clearTimeout(t); } catch (__) {} done(null); }
+      });
+      return dbPromise;
+    }
+    async function get(key) {
+      if (!key) return null;
+      const db = await openDb();
+      if (!db) return mem.get(key) || null;
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+        let t = 0;
+        try {
+          t = W.setTimeout(() => done(mem.get(key) || null), 1500);
+          const tx = db.transaction(PORTRAIT_STORE, 'readonly');
+          const req = tx.objectStore(PORTRAIT_STORE).get(key);
+          req.onsuccess = () => { if (t) W.clearTimeout(t); done(req.result || mem.get(key) || null); };
+          req.onerror = () => { if (t) W.clearTimeout(t); done(mem.get(key) || null); };
+        } catch (_) { if (t) try { W.clearTimeout(t); } catch (__) {} done(mem.get(key) || null); }
+      });
+    }
+    async function set(key, blob) {
+      if (!key || !blob) return;
+      const record = { key, blob, updatedAt: Date.now() };
+      mem.set(key, record);
+      const db = await openDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(PORTRAIT_STORE, 'readwrite');
+          tx.objectStore(PORTRAIT_STORE).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) { resolve(); }
+      });
+    }
+    async function del(key) {
+      if (!key) return;
+      mem.delete(key);
+      const db = await openDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(PORTRAIT_STORE, 'readwrite');
+          tx.objectStore(PORTRAIT_STORE).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) { resolve(); }
+      });
+    }
+    return { get, set, del };
+  })();
+
+  function preparePortraitBlob(file) {
+    if (!file) return Promise.resolve(null);
+    if (file.type === 'image/gif' || file.size <= 3 * 1024 * 1024) return Promise.resolve(file);
+    return new Promise((resolve) => {
+      const url = W.URL && W.URL.createObjectURL ? W.URL.createObjectURL(file) : null;
+      if (!url) { resolve(file); return; }
+      const img = new W.Image();
+      img.onload = () => {
+        try {
+          const maxSide = 1600;
+          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          const c = D.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx2d = c.getContext('2d');
+          ctx2d.drawImage(img, 0, 0, w, h);
+          W.URL.revokeObjectURL(url);
+          if (typeof c.toBlob === 'function') {
+            c.toBlob((b) => {
+              if (b) { resolve(b); return; }
+              c.toBlob((b2) => resolve(b2 || file), 'image/jpeg', 0.9);
+            }, 'image/webp', 0.9);
+          } else resolve(file);
+        } catch (_) {
+          try { W.URL.revokeObjectURL(url); } catch (__) {}
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        try { W.URL.revokeObjectURL(url); } catch (_) {}
+        resolve(file);
+      };
+      img.src = url;
+    });
+  }
+
+  // Làm nét đường viền anime bằng bộ lọc CAS (Contrast Adaptive Sharpening)
+  function createPortraitController() {
+    const state = {
+      open: false,
+      key: '',
+      rawName: '',
+      displayName: '',
+      part: '',
+      rim: '',
+      faceImgSrc: '',
+      items: [],
+      index: 0,
+      objectUrl: null,
+      reqId: 0,
+    };
+
+    const backdrop = el('div', { id: 'dl-portrait-backdrop', 'data-open': '0', 'aria-hidden': 'true' });
+    const imgEl = el('img', { class: 'dl-p-img', alt: '', decoding: 'async', draggable: 'false', hidden: true });
+    const emblemEl = el('div', { class: 'dl-p-emblem', text: '?' });
+    const emptyCta = el('button', { type: 'button', class: 'dl-p-empty-cta', text: 'Tải ảnh nhân vật' });
+    const emptyEl = el('div', { class: 'dl-p-empty', hidden: true },
+      emblemEl,
+      el('div', { class: 'dl-p-empty-txt', text: 'Chưa có ảnh nhân vật' }),
+      emptyCta);
+
+    const stageEl = el('div', { class: 'dl-p-stage' }, imgEl, emptyEl);
+
+    const nameEl = el('div', { class: 'dl-p-name', text: '' });
+    const uploadActionBtn = el('button', { type: 'button', class: 'dl-p-act', title: 'Tải ảnh đứng HD sắc nét cho nhân vật này', text: 'Đổi ảnh' });
+    const delActionBtn = el('button', { type: 'button', class: 'dl-p-act', title: 'Xóa ảnh riêng, quay về ảnh mặc định', text: 'Xóa', hidden: true });
+    const actionsEl = el('div', { class: 'dl-p-actions' }, uploadActionBtn, delActionBtn);
+    const headEl = el('div', { class: 'dl-p-head' }, nameEl, actionsEl);
+
+    const prevBtn = el('button', { type: 'button', class: 'dl-p-step', title: 'Ảnh trước', text: '‹' });
+    const labelEl = el('div', { class: 'dl-p-label', text: '' });
+    const applyBtn = el('button', { type: 'button', class: 'dl-p-act', title: 'Đặt làm avatar khung thoại', text: 'Dùng', hidden: true });
+    const nextBtn = el('button', { type: 'button', class: 'dl-p-step', title: 'Ảnh sau', text: '›' });
+    const navEl = el('div', { class: 'dl-p-nav', hidden: true }, prevBtn, labelEl, applyBtn, nextBtn);
+
+    const barEl = el('div', { class: 'dl-p-bar' }, headEl, navEl);
+    const panel = el('aside', { id: 'dl-portrait-panel', role: 'dialog', 'aria-label': 'Ảnh nhân vật', 'data-open': '0', 'data-mode': 'dock', 'data-layout': 'tall', 'data-empty': '0' }, stageEl, barEl);
+    const fileInput = el('input', { type: 'file', accept: 'image/*', hidden: true });
+
+    let dead = false;
+    let closeRevokeTimer = 0;
+    function mountDom() {
+      if (!D.body) return;
+      if (!D.getElementById('dl-portrait-backdrop')) D.body.append(backdrop);
+      if (!D.getElementById('dl-portrait-panel')) D.body.append(panel);
+      if (!fileInput.isConnected) D.body.append(fileInput);
+    }
+
+    function revokeUrl() {
+      if (closeRevokeTimer) {
+        try { W.clearTimeout(closeRevokeTimer); } catch (_) {}
+        closeRevokeTimer = 0;
+      }
+      if (state.objectUrl) {
+        try { W.URL.revokeObjectURL(state.objectUrl); } catch (_) {}
+        state.objectUrl = null;
+      }
+    }
+
+    function clearActiveFaces() {
+      try {
+        D.querySelectorAll('#chat .dlp-face[data-dl-face-active]').forEach((n) => n.removeAttribute('data-dl-face-active'));
+      } catch (_) {}
+    }
+
+    function faceMatchesCurrent(n) {
+      const k = n.getAttribute('data-dl-face-key');
+      if (k) return k === state.key;
+      const sayEl = n.closest ? n.closest('.dlp-say') : null;
+      const nmEl = sayEl ? sayEl.querySelector('.dlp-col > .dlp-name') : null;
+      const nm = nmEl ? String(nmEl.textContent || '').trim() : '';
+      return !!nm && (nm === state.key || nm === state.displayName || nm === state.rawName);
+    }
+
+    function syncActiveFacesIn(scope) {
+      if (!state.open || !state.key) return;
+      try {
+        (scope || D).querySelectorAll('.dlp-face').forEach((n) => {
+          if (faceMatchesCurrent(n)) n.setAttribute('data-dl-face-active', '1');
+          else n.removeAttribute('data-dl-face-active');
+        });
+      } catch (_) {}
+    }
+
+    function syncActiveFaces() {
+      clearActiveFaces();
+      const chatRoot = D.getElementById('chat');
+      if (chatRoot) syncActiveFacesIn(chatRoot);
+    }
+
+    function readStoreRaw() {
+      try { return JSON.parse(W.localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+
+    function currentSavedPick(key, rawName) {
+      const av = readStoreRaw().avatars || {};
+      const canon = W.DLAvatars && typeof W.DLAvatars.canon === 'function' ? W.DLAvatars.canon(rawName, state.part) : null;
+      const entry = av[key] || (canon && av[canon]) || av[rawName] || null;
+      return entry && entry.pick ? entry.pick : '';
+    }
+
+    function resolveItems(key, rawName, part, faceImgSrc, customRec) {
+      const items = [];
+      const seenSrc = new Set();
+      const pushItem = (item) => {
+        if (!item || !item.src || seenSrc.has(item.src)) return;
+        seenSrc.add(item.src);
+        items.push(item);
+      };
+      revokeUrl();
+      if (customRec && customRec.blob && W.URL && W.URL.createObjectURL) {
+        state.objectUrl = W.URL.createObjectURL(customRec.blob);
+        pushItem({ kind: 'custom', key: 'custom', label: 'Ảnh riêng (HD)', src: state.objectUrl, isCustom: true });
+      }
+      const ch = chosen();
+      const canon = W.DLAvatars && typeof W.DLAvatars.canon === 'function' ? W.DLAvatars.canon(rawName, part) : null;
+      const mine = ch[key] || (canon && ch[canon]) || ch[rawName] || null;
+      if (mine && mine.src) {
+        pushItem({ kind: 'chosen', key: 'chosen', label: 'Ảnh tùy chỉnh (Thanh trạng thái)', src: mine.src });
+      }
+      if (W.DLAvatars && typeof W.DLAvatars.variants === 'function') {
+        const list = W.DLAvatars.variants(key, part);
+        const vars = list && list.length ? list : W.DLAvatars.variants(rawName, part);
+        for (const v of vars || []) {
+          if (v && v.src) pushItem({ kind: 'variant', key: v.key, label: v.label || 'Mặc định', src: v.src });
+        }
+      }
+      if (faceImgSrc) {
+        pushItem({ kind: 'face', key: 'face', label: 'Ảnh hiện tại', src: faceImgSrc });
+      }
+      return items;
+    }
+
+    function isMobileDevice() {
+      try {
+        if (W.matchMedia && (W.matchMedia('(pointer: coarse)').matches || W.matchMedia('(hover: none)').matches)) return true;
+        if (W.navigator && /Android|iPhone|iPad|iPod|Mobile/i.test(W.navigator.userAgent || '')) return true;
+      } catch (_) {}
+      return false;
+    }
+
+    function positionPanel() {
+      if (!state.open || dead) return;
+      mountDom();
+      const sheld = D.getElementById('sheld');
+      const chatEl = D.getElementById('chat');
+      const topBar = D.getElementById('top-settings-holder') || D.getElementById('top-bar');
+      const topRect = topBar ? topBar.getBoundingClientRect() : null;
+      const topOffset = topRect && topRect.bottom > 0 && topRect.bottom < 120 ? Math.round(topRect.bottom) : 44;
+      let anchorRect = sheld ? sheld.getBoundingClientRect() : null;
+      if ((!anchorRect || anchorRect.left < 176) && chatEl) {
+        const cr = chatEl.getBoundingClientRect();
+        if (cr && cr.left >= 176) anchorRect = cr;
+      }
+      const sheldRect = anchorRect || (chatEl ? chatEl.getBoundingClientRect() : null);
+      const gutter = sheldRect ? Math.floor(sheldRect.left) : 0;
+
+      const vv = W.visualViewport;
+      const vw = Math.max(240, Math.round((vv && vv.width) || W.innerWidth || (D.documentElement && D.documentElement.clientWidth) || 360));
+      const vh = Math.max(240, Math.round((vv && vv.height) || W.innerHeight || (D.documentElement && D.documentElement.clientHeight) || 640));
+      const vLeft = Math.round((vv && vv.offsetLeft) || 0);
+      const vTop = Math.round((vv && vv.offsetTop) || 0);
+      const isOverlay = isMobileDevice() || gutter < 176 || vw < 820;
+
+      const natW = imgEl.naturalWidth || 0;
+      const natH = imgEl.naturalHeight || 0;
+      const maxW = isOverlay ? Math.min(420, Math.max(168, vw - 28)) : Math.min(380, Math.max(168, gutter - 12));
+      const availH = isOverlay ? Math.min(Math.round(vh * 0.82), Math.max(240, vh - 56)) : Math.max(240, W.innerHeight - topOffset - 16);
+
+      let w, h;
+      if (!state.items.length || !natW || !natH) {
+        w = Math.min(maxW, 240);
+        h = w;
+      } else {
+        const limW = natW < 360 ? Math.min(maxW, Math.max(192, Math.round(natW * 1.25))) : maxW;
+        const limH = natH < 360 ? Math.min(availH, Math.max(192, Math.round(natH * 1.25))) : availH;
+        const scale = Math.min(limW / natW, limH / natH);
+        w = Math.max(160, Math.round(natW * scale));
+        h = Math.max(160, Math.round(natH * scale));
+      }
+
+      if (isOverlay) {
+        panel.dataset.mode = 'overlay';
+        panel.dataset.layout = 'tall';
+        backdrop.dataset.open = '1';
+
+        backdrop.style.left = vLeft + 'px';
+        backdrop.style.top = vTop + 'px';
+        backdrop.style.width = vw + 'px';
+        backdrop.style.height = vh + 'px';
+
+        let fixDx = 0, fixDy = 0;
+        const br = backdrop.getBoundingClientRect ? backdrop.getBoundingClientRect() : null;
+        if (br && br.width > 40 && br.height > 40 && Math.abs(br.width - vw) <= 4 && Math.abs(br.height - vh) <= 4) {
+          const dx = Math.round(br.left - vLeft);
+          const dy = Math.round(br.top - vTop);
+          if (Math.abs(dx) > 1) fixDx = dx;
+          if (Math.abs(dy) > 1) fixDy = dy;
+          if (fixDx || fixDy) {
+            backdrop.style.left = (vLeft - fixDx) + 'px';
+            backdrop.style.top = (vTop - fixDy) + 'px';
+          }
+        }
+
+        const cx = Math.round(vLeft + vw / 2) - fixDx;
+        const cy = Math.round(vTop + vh / 2) - fixDy;
+        panel.style.left = cx + 'px';
+        panel.style.top = cy + 'px';
+        panel.style.width = w + 'px';
+        panel.style.height = h + 'px';
+        return;
+      }
+
+      panel.dataset.mode = 'dock';
+      panel.dataset.layout = 'tall';
+      backdrop.dataset.open = '0';
+      const left = Math.max(6, Math.floor(sheldRect.left - w - 8));
+      const top = Math.max(topOffset + 4, Math.floor(W.innerHeight - h - 14));
+
+      panel.style.left = left + 'px';
+      panel.style.top = top + 'px';
+      panel.style.width = w + 'px';
+      panel.style.height = h + 'px';
+    }
+
+    function renderView() {
+      const item = state.items[state.index] || null;
+      const rim = state.rim || '';
+      if (rim) panel.style.setProperty('--dl-p-rim', rim);
+      else panel.style.removeProperty('--dl-p-rim');
+
+      nameEl.textContent = state.displayName || state.rawName || 'Nhân vật';
+      const initial = ([...(state.displayName || state.rawName || '?')].find((ch) => !/[\s·•・._-]/u.test(ch)) || '?').toUpperCase();
+      emblemEl.textContent = initial;
+
+      if (item && item.src) {
+        imgEl.hidden = false;
+        emptyEl.hidden = true;
+        panel.dataset.empty = '0';
+        if (imgEl.getAttribute('src') !== item.src) imgEl.src = item.src;
+      } else {
+        imgEl.hidden = true;
+        imgEl.removeAttribute('src');
+        emptyEl.hidden = false;
+        panel.dataset.empty = '1';
+      }
+
+      delActionBtn.hidden = !(item && item.isCustom);
+
+      const savedPick = currentSavedPick(state.key, state.rawName);
+      if (item && item.kind === 'variant' && item.key && state.items.length > 1) {
+        const isCurrent = savedPick === item.key;
+        applyBtn.hidden = false;
+        applyBtn.dataset.active = isCurrent ? '1' : '0';
+        applyBtn.textContent = isCurrent ? '✓' : 'Dùng';
+        applyBtn.title = isCurrent ? 'Đang dùng làm avatar' : 'Đặt làm avatar khung thoại';
+      } else {
+        applyBtn.hidden = true;
+      }
+
+      if (state.items.length > 1) {
+        navEl.hidden = false;
+        prevBtn.hidden = false;
+        nextBtn.hidden = false;
+        labelEl.textContent = `${item.label || 'Biến thể'} · ${state.index + 1}/${state.items.length}`;
+      } else {
+        navEl.hidden = true;
+      }
+
+      positionPanel();
+    }
+
+    function applyVariantToChat(variantKey, variantSrc) {
+      if (!variantKey) return;
+      try {
+        const obj = readStoreRaw();
+        if (!obj.avatars || typeof obj.avatars !== 'object') obj.avatars = {};
+        const canon = W.DLAvatars && typeof W.DLAvatars.canon === 'function' ? W.DLAvatars.canon(state.rawName, state.part) : null;
+        const target = canon || state.key || state.rawName;
+        if (!target) return;
+        obj.avatars[target] = { pick: variantKey };
+        W.localStorage.setItem(STORE_KEY, JSON.stringify(obj));
+        chosenCache = obj.avatars;
+        if (variantSrc) state.faceImgSrc = variantSrc;
+        W.dispatchEvent(new W.CustomEvent('dl-settings-changed'));
+        if (W.DLStatusBar && typeof W.DLStatusBar.reload === 'function') W.DLStatusBar.reload();
+        renderView();
+      } catch (_) {}
+    }
+
+    function step(delta) {
+      if (state.items.length < 2) return;
+      state.index = (state.index + delta + state.items.length) % state.items.length;
+      renderView();
+    }
+
+    function close() {
+      if (!state.open) return;
+      state.open = false;
+      state.reqId += 1;
+      panel.dataset.open = '0';
+      backdrop.dataset.open = '0';
+      clearActiveFaces();
+      if (closeRevokeTimer) { try { W.clearTimeout(closeRevokeTimer); } catch (_) {} }
+      closeRevokeTimer = W.setTimeout(() => { closeRevokeTimer = 0; if (!state.open) revokeUrl(); }, 250);
+    }
+
+    function pickInitialIndex(items, isNewOpen, prevItem, preferItemKey, faceImgSrc) {
+      if (preferItemKey) {
+        const hit = items.findIndex((it) => it.key === preferItemKey);
+        if (hit >= 0) return hit;
+      }
+      if (!isNewOpen && prevItem) {
+        const hit = items.findIndex((it) => (prevItem.key && it.key === prevItem.key) || it.src === prevItem.src);
+        if (hit >= 0) return hit;
+      }
+      if (items.length) {
+        if (items[0].isCustom) return 0;
+        if (faceImgSrc) {
+          const hit = items.findIndex((it) => it.src === faceImgSrc);
+          if (hit >= 0) return hit;
+        }
+      }
+      return 0;
+    }
+
+    function loadCharacter(info, isNewOpen, preferItemKey) {
+      const reqId = ++state.reqId;
+      const prevItem = !isNewOpen ? state.items[state.index] : null;
+      state.key = info.key;
+      state.rawName = info.rawName;
+      state.displayName = info.displayName;
+      state.part = info.part;
+      state.rim = info.rim;
+      state.faceImgSrc = info.faceImgSrc || '';
+      // Mở đồng bộ ngay lập tức từ ảnh có sẵn, không chờ IndexedDB
+      state.items = resolveItems(info.key, info.rawName, info.part, state.faceImgSrc, null);
+      state.index = pickInitialIndex(state.items, isNewOpen, prevItem, preferItemKey, state.faceImgSrc);
+      if (isNewOpen) state.open = true;
+      mountDom();
+      renderView();
+      panel.dataset.open = state.open ? '1' : '0';
+      syncActiveFaces();
+
+      portraitStore.get(info.key).then((customRec) => {
+        if (dead || reqId !== state.reqId || !state.open) return;
+        if (!customRec || !customRec.blob) return;
+        state.items = resolveItems(info.key, info.rawName, info.part, state.faceImgSrc, customRec);
+        state.index = pickInitialIndex(state.items, isNewOpen, prevItem, preferItemKey || (isNewOpen ? 'custom' : ''), state.faceImgSrc);
+        renderView();
+      }).catch(() => {});
+    }
+
+    function extractFaceInfo(faceEl) {
+      const sayEl = faceEl.closest ? faceEl.closest('.dlp-say') : null;
+      const nameTagEl = sayEl ? sayEl.querySelector('.dlp-col > .dlp-name') : null;
+      const domName = nameTagEl ? String(nameTagEl.textContent || '').trim() : '';
+      const rawAttr = faceEl.getAttribute('data-dl-face-raw') || '';
+      const nameAttr = faceEl.getAttribute('data-dl-face-name') || '';
+      const keyAttr = faceEl.getAttribute('data-dl-face-key') || '';
+      let part = faceEl.getAttribute('data-dl-face-part') || '';
+      if (!part) {
+        try {
+          const lastStat = statFor(chat().length - 1);
+          part = (lastStat && lastStat['Thời không'] && lastStat['Thời không']['Phần hiện tại']) || '';
+        } catch (_) {}
+      }
+      const rawName = rawAttr || domName || nameAttr || keyAttr;
+      const displayName = nameAttr || domName || rawName;
+      const canon = rawName && W.DLAvatars && typeof W.DLAvatars.canon === 'function' ? W.DLAvatars.canon(rawName, part) : null;
+      const key = keyAttr || canon || rawName || displayName;
+      let rim = faceEl.getAttribute('data-dl-face-rim') || '';
+      if (!rim && faceEl.style && typeof faceEl.style.getPropertyValue === 'function') {
+        rim = faceEl.style.getPropertyValue('--dlp-rim').trim();
+      }
+      const img = faceEl.querySelector ? faceEl.querySelector('img') : null;
+      const faceImgSrc = img ? (img.getAttribute('src') || '') : '';
+      return { key, rawName, displayName, part, rim, faceImgSrc };
+    }
+
+    function openOrToggle(faceEl) {
+      if (!faceEl || dead) return;
+      const info = extractFaceInfo(faceEl);
+      if (!info.key) return;
+      if (state.open && state.key === info.key) { close(); return; }
+      loadCharacter(info, true);
+    }
+
+    function refreshIfOpen(preferItemKey) {
+      if (!state.open || !state.key || dead) return;
+      loadCharacter({
+        key: state.key,
+        rawName: state.rawName,
+        displayName: state.displayName,
+        part: state.part,
+        rim: state.rim,
+        faceImgSrc: state.faceImgSrc,
+      }, false, preferItemKey);
+    }
+
+    imgEl.addEventListener('load', () => positionPanel());
+    imgEl.addEventListener('error', () => {
+      imgEl.hidden = true;
+      emptyEl.hidden = false;
+      panel.dataset.empty = '1';
+    });
+
+    backdrop.addEventListener('click', close);
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+    applyBtn.addEventListener('click', () => {
+      const item = state.items[state.index];
+      if (item && item.kind === 'variant' && item.key) applyVariantToChat(item.key, item.src);
+    });
+    const triggerUpload = () => {
+      if (!state.key) return;
+      fileInput.value = '';
+      fileInput.click();
+    };
+    uploadActionBtn.addEventListener('click', triggerUpload);
+    emptyCta.addEventListener('click', triggerUpload);
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file || !state.key || dead) return;
+      const targetKey = state.key;
+      const blob = await preparePortraitBlob(file);
+      if (!blob || dead) return;
+      await portraitStore.set(targetKey, blob);
+      if (dead || state.key !== targetKey) return;
+      refreshIfOpen('custom');
+    });
+    delActionBtn.addEventListener('click', async () => {
+      if (!state.key || dead) return;
+      await portraitStore.del(state.key);
+      if (!dead) refreshIfOpen();
+    });
+
+    let sheldRo = null;
+    if (W.ResizeObserver) {
+      const target = D.getElementById('sheld');
+      if (target) {
+        sheldRo = new W.ResizeObserver(() => positionPanel());
+        sheldRo.observe(target);
+      }
+    }
+    const onResize = () => positionPanel();
+    W.addEventListener('resize', onResize);
+    const vv = W.visualViewport;
+    if (vv && typeof vv.addEventListener === 'function') {
+      vv.addEventListener('resize', onResize);
+      vv.addEventListener('scroll', onResize);
+    }
+
+    return {
+      isOpen: () => state.open,
+      openOrToggle,
+      close,
+      positionPanel,
+      refreshIfOpen,
+      syncActiveFaces,
+      syncActiveFacesIn,
+      isPanelNode: (node) => !!(node && (panel.contains(node) || node === backdrop)),
+      destroy() {
+        dead = true;
+        close();
+        revokeUrl();
+        W.removeEventListener('resize', onResize);
+        if (vv && typeof vv.removeEventListener === 'function') {
+          vv.removeEventListener('resize', onResize);
+          vv.removeEventListener('scroll', onResize);
+        }
+        if (sheldRo) sheldRo.disconnect();
+        panel.remove();
+        backdrop.remove();
+        fileInput.remove();
+      },
+    };
+  }
+
+  // ───────── Vòng đời ─────────
+  function start() {
+    try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* Phiên bản cũ đã hết hiệu lực */ }
+    const style = D.createElement('style');
+    style.id = 'dl-floor-style';
+    style.textContent = CSS;
+    const old = D.getElementById(style.id);
+    if (old) old.remove();
+    D.head.append(style);
+    const proseStyle = D.createElement('style');
+    proseStyle.id = 'dlp-style';
+    proseStyle.textContent = PROSE_CSS;
+    const oldProse = D.getElementById(proseStyle.id);
+    if (oldProse) oldProse.remove();
+    D.head.append(proseStyle);
+    loadProse();
+    exclusion = readExclusion();
+    const portrait = createPortraitController();
+
+    const stops = [];
+    const on = (name, fn) => { if (!name) return; try { const r = eventOn(name, fn); if (r && typeof r.stop === 'function') stops.push(() => r.stop()); } catch (e) { console.warn(`[${NAME}] Lắng nghe ${name} thất bại`, e); } };
+    let timer = 0, qTimer = 0;
+    const streamInterval = () => Math.min(400, Math.max(75, lastCost * 3)); // thích ứng: tầng càng nặng thì nhịp càng thưa (75–400ms) // Nhịp cập nhật tối đa khi đang streaming (~13 fps), giữa các nhịp dùng bản chụp DOM tức thì để không nhấp nháy
+    let fullNext = false;
+    const later = (clearStat, full) => {
+      if (clearStat) { statCache.clear(); clearFmt(); }
+      if (clearStat || full) fullNext = true;
+      // Khi đang stream chỉ quét 2 tầng cuối và giãn nhịp theo độ nặng, thay vì quét cả khung chat mỗi 40ms
+      if (!timer) timer = W.setTimeout(() => { timer = 0; const f = fullNext || !generating; fullNext = false; rescan(!f); }, generating ? streamInterval() : 40);
+    };
+    // Ảnh đại diện, cài đặt, chủ đề đã thay đổi: vẽ lại toàn bộ các tầng đã vẽ
+    const restyle = () => { version += 1; chosenCache = null; surfaceCache = null; clearFmt(); later(false, true); };
+    const E = typeof tavern_events === 'object' && tavern_events ? tavern_events : {};
+    ['CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MESSAGE_UPDATED', 'MORE_MESSAGES_LOADED', 'GENERATION_ENDED'].forEach((k) => on(E[k], () => later(false)));
+    ['MESSAGE_EDITED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'CHAT_CHANGED'].forEach((k) => on(E[k], () => later(true)));
+    on(E.GENERATION_STARTED, (_type, _opt, dryRun) => { if (!dryRun) { generating = true; lastCost = 0; } });
+    const ended = () => {
+      if (generating) {
+        generating = false;
+        generatedAt = W.performance.now();
+        if (qTimer) { W.clearTimeout(qTimer); qTimer = 0; }
+        flushQueue();
+        later(true);
+      }
+    };
+    on(E.GENERATION_ENDED, ended);
+    on(E.GENERATION_STOPPED, ended);
+    on(E.CHAT_CHANGED, () => { generating = false; generatedAt = -1e9; played.clear(); statCache.clear(); portrait.close(); });
+    afterRescan = () => portrait.syncActiveFaces();
+    const FACE_SEL = '.dlp-face[data-dl-face], .dlp-say .dlp-face, .dlp-face';
+    const onDocClick = (e) => {
+      const t = e.target;
+      const elTarget = t && t.nodeType === 1 ? t : (t && t.parentElement ? t.parentElement : null);
+      const faceEl = elTarget && elTarget.closest ? elTarget.closest(FACE_SEL) : null;
+      if (!faceEl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try { portrait.openOrToggle(faceEl); } catch (err) { console.error(`[${NAME}] Mở khung ảnh thất bại`, err); }
+    };
+    const onDocKeydown = (e) => {
+      if (e.key === 'Escape' && portrait.isOpen()) {
+        portrait.close();
+        return;
+      }
+      if (portrait.isOpen() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && portrait.isPanelNode(e.target)) {
+        e.preventDefault();
+        if (e.key === 'ArrowLeft') D.querySelector('#dl-portrait-panel .dl-p-step[title="Ảnh trước"]')?.click();
+        else D.querySelector('#dl-portrait-panel .dl-p-step[title="Ảnh sau"]')?.click();
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest) {
+        const faceEl = e.target.closest(FACE_SEL);
+        if (faceEl) {
+          e.preventDefault();
+          portrait.openOrToggle(faceEl);
+        }
+      }
+    };
+    D.addEventListener('click', onDocClick, true);
+    D.addEventListener('keydown', onDocKeydown);
+    // Cập nhật biến xong: thẻ kỹ năng cần dùng đến hồn hoàn mới ghi vào, vẽ lại vài tầng cuối
+    (async () => {
+      try {
+        await waitGlobalInitialized('Mvu');
+        const bump = () => { statVersion += 1; later(true); };
+        on(Mvu.events.VARIABLE_INITIALIZED, bump);
+        on(Mvu.events.VARIABLE_UPDATE_ENDED, () => { bump(); W.setTimeout(bump, 900); });
+      } catch (_) { /* Khi không có MVU thì thẻ kỹ năng chỉ dùng dữ liệu ghi bổ sung trong chính văn */ }
+    })();
+    const onAvatarsChanged = () => { restyle(); portrait.refreshIfOpen(); };
+    W.addEventListener('dl-avatars-ready', onAvatarsChanged);
+    W.addEventListener('dl-settings-changed', onAvatarsChanged);
+    W.addEventListener('dl-ext-changed', restyle);
+    W.addEventListener('dl-ext-registry-changed', restyle);
+    W.addEventListener('dl-luck-changed', restyle);
+    const onStorage = (e) => { if (!e || e.key === STORE_KEY) restyle(); };
+    W.addEventListener('storage', onStorage);
+    let lookMo = null;
+    if (W.MutationObserver) {
+      lookMo = new W.MutationObserver(restyle);
+      lookMo.observe(D.documentElement, { attributes: true, attributeFilter: ['data-dl-theme', 'data-dl-motion'] });
+    }
+    try { if (typeof getButtonEvent === 'function') on(getButtonEvent('Loại trừ kết xuất'), () => openExclusion(() => { exclusion = readExclusion(); restyle(); })); } catch (e) { console.warn(`[${NAME}] Nút "Loại trừ kết xuất" chưa được kết nối`, e); }
+    on(E.CHAT_COMPLETION_PROMPT_READY, (data) => {
+      if (!data || !Array.isArray(data.chat)) return;
+      const removed = trimChat(data.chat, keepCount());
+      if (removed && !data.dryRun) console.info(`[${NAME}] Đã xóa ${removed} khối cập nhật biến cũ trước khi gửi cho AI, giữ lại ${keepCount()} tầng gần nhất`);
+    });
+    on(E.GENERATE_AFTER_COMBINE_PROMPTS, (data) => {
+      if (!data || typeof data.prompt !== 'string') return;
+      const r = trimText(data.prompt, keepCount());
+      data.prompt = r.out;
+      if (r.removed && !data.dryRun) console.info(`[${NAME}] Đã xóa ${r.removed} khối cập nhật biến cũ trước khi gửi cho AI`);
+    });
+
+    // Khi tạo luồng trực tiếp: nếu đang trong khoảng nghỉ giữa 2 nhịp phân tích mà Tửu Quán xóa trắng .mes_text, khôi phục ngay bản chụp DOM trong microtask để chống giật khung hình
+    const queue = new Set();
+    let mo = null;
+    const flushQueue = () => {
+      qTimer = 0;
+      if (!queue.size) return;
+      const batch = [...queue];
+      queue.clear();
+      const look = currentLook();
+      batch.forEach((mes) => { process(mes, look); if (portrait.isOpen()) portrait.syncActiveFacesIn(mes); });
+    };
+    const root = D.getElementById('chat');
+    if (root && W.MutationObserver) {
+      mo = new W.MutationObserver((records) => {
+        if (rendering) return;
+        for (const r of records) {
+          const t = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+          if (t && t.closest && (t.closest('.dl-snap-slot') || t.closest('.dl-upd'))) continue;
+          const mes = t && t.closest ? t.closest('.mes') : null;
+          if (mes) queue.add(mes);
+          for (const n of r.addedNodes || []) if (n.nodeType === 1) { if (n.matches && n.matches('.mes')) queue.add(n); else if (n.querySelectorAll) n.querySelectorAll('.mes').forEach((m) => queue.add(m)); }
+        }
+        if (!queue.size) return;
+        if (!generating) {
+          flushQueue();
+          return;
+        }
+        const now = W.performance.now();
+        const look = currentLook();
+        const interval = streamInterval();
+        let minWait = interval;
+        for (const mes of [...queue]) {
+          const textEl = mes.querySelector && mes.querySelector('.mes_text');
+          const snap = textEl ? streamCache.get(textEl) : null;
+          const elapsed = snap ? now - snap.at : 1e9;
+          if (elapsed >= interval) {
+            queue.delete(mes);
+            process(mes, look);
+            if (portrait.isOpen()) portrait.syncActiveFacesIn(mes);
+          } else {
+            const id = Number(mes.getAttribute('mesid'));
+            const isUser = mes.getAttribute('is_user') === 'true';
+            restoreStreamSnapshot(textEl, id, isUser);
+            if (portrait.isOpen()) portrait.syncActiveFacesIn(mes);
+            if (flushMo) flushMo.takeRecords();
+            minWait = Math.min(minWait, Math.max(12, interval - elapsed));
+          }
+        }
+        if (queue.size && !qTimer) qTimer = W.setTimeout(flushQueue, minWait);
+      });
+      mo.observe(root, { childList: true, subtree: true, characterData: true });
+      flushMo = mo;
+    }
+    ensureFormatHook();
+    rescan();
+    warnRegexes();
+    try { luckLock.attach(on, () => !!luckEnding(latestStat())); relock(); } catch (e) { console.warn(`[${NAME}] Khóa kết cục chưa nối được`, e); }
+
+    let dead = false;
+    const api = {
+      rescan,
+      _beforeRegex: beforeRegex,
+      destroy() {
+        if (dead) return;
+        dead = true;
+        stops.splice(0).forEach((f) => { try { f(); } catch (_) { /* Đã dừng */ } });
+        if (mo) { mo.disconnect(); flushMo = null; }
+        if (lookMo) lookMo.disconnect();
+        if (timer) W.clearTimeout(timer);
+        if (qTimer) W.clearTimeout(qTimer);
+        pendingNotify.forEach((tid) => W.clearTimeout(tid));
+        pendingNotify.clear();
+        luckLock.detach();
+        W.removeEventListener('dl-avatars-ready', onAvatarsChanged);
+        W.removeEventListener('dl-settings-changed', onAvatarsChanged);
+        W.removeEventListener('dl-ext-changed', restyle);
+        W.removeEventListener('dl-ext-registry-changed', restyle);
+        W.removeEventListener('dl-luck-changed', restyle);
+        W.removeEventListener('storage', onStorage);
+        D.removeEventListener('click', onDocClick, true);
+        D.removeEventListener('keydown', onDocKeydown);
+        afterRescan = null;
+        portrait.destroy();
+        closeExclusion();
+        style.remove();
+        proseStyle.remove();
+        D.querySelectorAll('#chat [data-dl-content], #chat [data-dl-upd]').forEach((s) => { delete s.__dlSrc; });
+        D.querySelectorAll('#chat .mes_text[data-dlp-theme]').forEach((t) => { delete t.dataset.dlpTheme; delete t.dataset.dlpMotion; delete t.dataset.dlpSurface; });
+        try { if (Prose && W.DLProse === Prose) delete W.DLProse; } catch (_) { /* Trang chính đã đóng */ }
+        if (W[GLOBAL] === api) delete W[GLOBAL];
+      },
+      // Dùng để kiểm thử
+      pure: { splitBlocks, parseBlock, trimChat, trimText, acts: ACTS, playAt },
+    };
+    W[GLOBAL] = api;
+    window.addEventListener('pagehide', () => api.destroy(), { once: true });
+  }
+
+  try { start(); } catch (e) { console.error(`[${NAME}] Khởi động thất bại`, e); }
+})();
+// DL-VN-REMOTE-END
