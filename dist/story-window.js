@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 1.2.0
+// DL-VN-REMOTE story-window.js 1.3.0
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -648,6 +648,80 @@ function personPlan(entries, part) {
   return { "Thay đổi": ThayĐổi, "Đang mở": ĐangMở };
 }
 
+// ── Tông môn & Thế giới quan ──
+const SECT_ENTRY = 'Tra cứu nhanh Tông môn';
+function sectPlan(entries, stat) {
+  const changes = [];
+  if (!stat || typeof stat !== 'object') return { "Thay đổi": changes, "Đang bật": 0 };
+  const sect = stat['Tông môn'] || stat['宗门'];
+  const on = !!(sect && typeof sect === 'object' && String(sect['Tên gọi'] || sect['名称'] || '').trim());
+  for (const e of entries || []) {
+    if (!e || e.name !== SECT_ENTRY) continue;
+    if (Boolean(e.enabled) !== on) changes.push({ uid: e.uid, name: e.name, enabled: on });
+  }
+  return { "Thay đổi": changes, "Đang bật": on ? 1 : 0 };
+}
+
+const WORLD_ENTRY = /^Thế giới quan·(?:Chung|(Đấu [1-3]|Thần Giới)·([^·\r\n]+))$/u;
+function worldPartOf(name) {
+  const m = String(name || '').match(WORLD_ENTRY);
+  return m ? (m[1] || 'Chung') : null;
+}
+const worldIsRegion = (e) => /^Phương vị[:：]/mu.test(String((e && e.content) || ''));
+const worldKeys = (e) => {
+  const k = (e && e.strategy && Array.isArray(e.strategy.keys))
+    ? e.strategy.keys
+    : (e && Array.isArray(e.key) ? e.key : []);
+  return k.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim());
+};
+function worldPlan(entries, part, place) {
+  const changes = [], constList = [];
+  let openCount = 0;
+  if (!PARTS.includes(part)) return { "Thay đổi": changes, "Đang bật": openCount, "Thường trực": constList };
+  const at = String(place == null ? '' : place).trim().toLowerCase();
+  for (const e of entries || []) {
+    const p = worldPartOf(e && e.name);
+    if (!p) continue;
+    const on = p === 'Chung' || p === part;
+    const m = String(e.name).match(WORLD_ENTRY);
+    let type = null;
+    if (m && m[2] && m[2] !== 'Tổng cương' && e.strategy && (e.strategy.type === 'constant' || e.strategy.type === 'selective')) {
+      const here = on && at !== '' && worldIsRegion(e) && worldKeys(e).some((k) => at.includes(k.toLowerCase()));
+      const want = here ? 'constant' : 'selective';
+      if (here) constList.push(e.name);
+      if (e.strategy.type !== want) type = want;
+    }
+    if (on) openCount += 1;
+    if (Boolean(e.enabled) !== on || type) {
+      changes.push(type ? { uid: e.uid, name: e.name, enabled: on, type } : { uid: e.uid, name: e.name, enabled: on });
+    }
+  }
+  return { "Thay đổi": changes, "Đang bật": openCount, "Thường trực": constList };
+}
+function applyEntryChanges(list, changes) {
+  const set = new Map((changes || []).map((x) => [x.uid, x]));
+  if (!set.size) return list;
+  return list.map((e) => {
+    const x = set.get(e.uid);
+    if (!x) return e;
+    const out = { ...e, enabled: x.enabled };
+    if (x.type && e.strategy) out.strategy = { ...e.strategy, type: x.type };
+    return out;
+  });
+}
+function undoEntryChanges(entries, changes) {
+  const before = new Map((entries || []).map((e) => [e.uid, e]));
+  const out = [];
+  for (const x of changes || []) {
+    const e = before.get(x.uid);
+    if (!e) continue;
+    const y = { uid: x.uid, name: x.name, enabled: Boolean(e.enabled) };
+    if (x.type && e.strategy) y.type = e.strategy.type;
+    out.push(y);
+  }
+  return out;
+}
+
 /** Một bước tới đích: tính ra kế hoạch cửa sổ từ biến/chính văn */
 function planWindow(index, stat, storyText, n = WINDOW_MAX) {
   const at = locateAnchor(index, stat, storyText);
@@ -1156,7 +1230,7 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
   }
 
   // ───────── Đồng bộ ─────────
-  const status = { book: null, plan: null, wp: null, open: null, note: '', busy: false, people: null, core: null, gf: null };
+  const status = { book: null, plan: null, wp: null, open: null, note: '', busy: false, people: null, core: null, gf: null, sect: null, world: null, hasSect: false };
   const OPENING_KEYS = ['Mở đầu Đấu La', '斗罗开局'];
   function openingRecord() {
     try {
@@ -1197,10 +1271,15 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
     const { stat, story } = latest(skipTail);
     status.plan = planWindow(ACT_INDEX, stat, story, settings().n);
     const part = personPart(stat, status.plan);
-    if (!status.book) { status.wp = null; status.open = []; status.people = null; status.core = null; status.gf = null; return null; }
+    if (!status.book) { status.wp = null; status.open = []; status.people = null; status.core = null; status.gf = null; status.sect = null; status.world = null; status.hasSect = false; return null; }
     const entries = await need('getWorldbook')(status.book);
     status.wp = status.plan ? windowPlan(ACT_INDEX, entries, status.plan) : null;
     status.people = part ? { "Phần": part, ...personPlan(entries, part) } : null;
+    const place = (stat && stat['Thời không'] && (stat['Thời không']['Địa điểm'] || stat['Thời không']['地点'])) || '';
+    const sectObj = stat && (stat['Tông môn'] || stat['宗门']);
+    status.hasSect = !!(sectObj && typeof sectObj === 'object' && String(sectObj['Tên gọi'] || sectObj['名称'] || '').trim());
+    status.sect = stat ? sectPlan(entries, stat) : null;
+    status.world = part ? { "Phần": part, "Địa điểm": place, ...worldPlan(entries, part, place) } : null;
     const rec = openingRecord();
     const core = chatCore(rec, stat);
     const cp = corePlan(entries, core);
@@ -1214,6 +1293,7 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
         if (Array.isArray(elist) && elist.length) {
           status.core['Đang bật'] += corePlan(elist, core)['Đang bật'];
           status.gf['Đang bật'] += gfPlan(elist, gf)['Đang bật'];
+          if (status.sect) status.sect['Đang bật'] += sectPlan(elist, stat)['Đang bật'];
         }
       } catch (_) {}
     }
@@ -1225,34 +1305,43 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
     const s = settings();
     const entries = await inspect(skipTail);
     if (!entries) return { reason: 'book' };
-    // Mục nhân vật, Cốt lõi tự sự và Bàn tay vàng luôn đi theo chat hiện tại, không nhìn công tắc "tự động"
+    // Mục nhân vật, Thế giới quan, Tông môn, Cốt lõi tự sự và Bàn tay vàng luôn đi theo chat hiện tại, không nhìn công tắc "tự động"
     const people = (status.people ? status.people['Thay đổi'] : [])
+      .concat(status.world ? status.world['Thay đổi'] : [])
       .concat(status.core ? status.core['Thay đổi'] : [])
-      .concat(status.gf ? status.gf['Thay đổi'] : []);
+      .concat(status.gf ? status.gf['Thay đổi'] : [])
+      .concat(status.sect ? status.sect['Thay đổi'] : []);
     const windowOn = (s.auto || force) && status.plan;
     const changes = people.concat(windowOn ? status.wp['Thay đổi'] : []);
     let extraChanged = 0;
     const wantCore = status.core ? status.core['Cốt lõi'] : chatCore(openingRecord(), null);
     const wantGf = status.gf ? status.gf['Bàn tay vàng'] : chatGf(openingRecord(), null);
+    const sectStub = status.hasSect ? { "Tông môn": { "Tên gọi": 'x' } } : {};
     for (const eb of extraBooks(status.book)) {
       let eList = null;
       try { eList = await need('getWorldbook')(eb); } catch (_) { eList = null; }
       if (!Array.isArray(eList) || !eList.length) continue;
-      const eDiff = [...corePlan(eList, wantCore)['Thay đổi'], ...gfPlan(eList, wantGf)['Thay đổi']];
+      const eDiff = [
+        ...corePlan(eList, wantCore)['Thay đổi'],
+        ...gfPlan(eList, wantGf)['Thay đổi'],
+        ...sectPlan(eList, sectStub)['Thay đổi'],
+        ...(status.world ? worldPlan(eList, status.world['Phần'], status.world['Địa điểm'])['Thay đổi'] : []),
+      ];
       if (!eDiff.length) continue;
-      const eSet = new Map(eDiff.map((x) => [x.uid, x.enabled]));
-      await need('updateWorldbookWith')(eb, (list) => list.map((e) => (eSet.has(e.uid) ? { ...e, enabled: eSet.get(e.uid) } : e)), { render: 'debounced' });
+      await need('updateWorldbookWith')(eb, (list) => applyEntryChanges(list, eDiff), { render: 'debounced' });
       extraChanged += eDiff.length;
     }
     if (!changes.length && !extraChanged) return !s.auto && !force ? { reason: 'off' } : !status.plan ? { reason: 'unknown' } : { changed: 0 };
     if (changes.length) {
-      const set = new Map(changes.map((x) => [x.uid, x.enabled]));
-      await need('updateWorldbookWith')(status.book, (list) => list.map((e) => (set.has(e.uid) ? { ...e, enabled: set.get(e.uid) } : e)), { render: 'debounced' });
-      status.open = entries.map((e) => (set.has(e.uid) ? { ...e, enabled: set.get(e.uid) } : e)).filter((e) => e.enabled && (isActName(e.name) || Object.values(INDEX_ENTRY).includes(e.name))).map((e) => e.name);
+      const updated = applyEntryChanges(entries, changes);
+      await need('updateWorldbookWith')(status.book, (list) => applyEntryChanges(list, changes), { render: 'debounced' });
+      status.open = updated.filter((e) => e.enabled && (isActName(e.name) || Object.values(INDEX_ENTRY).includes(e.name))).map((e) => e.name);
     }
     if (status.people) status.people = { ...status.people, "Thay đổi": [] };
+    if (status.world) status.world = { ...status.world, "Thay đổi": [] };
     if (status.core) status.core = { ...status.core, "Thay đổi": [] };
     if (status.gf) status.gf = { ...status.gf, "Thay đổi": [] };
+    if (status.sect) status.sect = { ...status.sect, "Thay đổi": [] };
     const totalChanged = changes.length + extraChanged;
     if (!windowOn) return { changed: totalChanged, peopleOnly: true };
     status.wp = { ...status.wp, "Thay đổi": [] };
@@ -1358,6 +1447,10 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     }
     body.append(el('h6', { text: 'Mục nhân vật' }),
       el('p', { class: 'src', text: status.people ? `Chỉ mở ${status.people.Phần}: ${status.people['Đang mở']} mục (thiết lập nhân vật và tổng quan nhân vật, không chịu ảnh hưởng bởi công tắc tự động)` : 'Chưa biết phần hiện tại, mục nhân vật không đụng.' }));
+    body.append(el('h6', { text: 'Thế giới quan' }),
+      el('p', { class: 'src', text: status.world
+        ? `Đang bật ${status.world.Phần} & Chung (${status.world['Đang bật']} mục)${status.world['Thường trực'].length ? ` · Đèn xanh dương thường trực: ${status.world['Thường trực'].join(', ')}` : (status.world['Địa điểm'] ? ` · Địa điểm (${status.world['Địa điểm']}) chưa khớp mục khu vực nào` : '')}`
+        : 'Chưa biết phần hiện tại, mục thế giới quan không đụng.' }));
     if (status.core && (status.core['Cốt lõi'] || status.core['Đang bật'])) {
       const cInfo = coreInfoOf(status.core['Cốt lõi'], W);
       const cTitle = status.core['Cốt lõi'] ? ((cInfo && (cInfo['Tên đầy đủ'] || cInfo['全名'])) || status.core['Cốt lõi']) : '';
@@ -1368,6 +1461,10 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
       const gId = status.gf['Bàn tay vàng'];
       body.append(el('h6', { text: 'Bàn tay vàng' }),
         el('p', { class: 'src', text: gId ? `${gId}: đang bật ${status.gf['Đang bật']} mục (theo lựa chọn khai cuộc của chat này, không nhìn công tắc tự động)` : 'Chat này chưa chọn Bàn tay vàng, mọi mục bàn tay vàng đang tắt.' }));
+    }
+    if (status.sect && (status.sect['Đang bật'] || status.hasSect)) {
+      body.append(el('h6', { text: 'Tông môn & Huyết mạch' }),
+        el('p', { class: 'src', text: `Tra cứu nhanh Tông môn: ${status.sect['Đang bật'] ? 'đang bật' : 'đang tắt'} (theo chat hiện tại)` }));
     }
     if (!status.book) body.append(el('p', { class: 'note', text: 'Thẻ này chưa liên kết sách thế giới, không thể đóng mở mục màn.' }));
     body.append(el('p', { class: 'note', text: status.note || '' }));
