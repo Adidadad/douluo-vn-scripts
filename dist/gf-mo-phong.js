@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-mo-phong.js 1.3.7
+// DL-VN-REMOTE gf-mo-phong.js 1.4.0
 // Đấu La Bàn Tay Vàng · Mô Phỏng Tương Lai
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

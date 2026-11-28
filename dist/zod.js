@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.3.7
+// DL-VN-REMOTE zod.js 1.4.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -2755,7 +2755,7 @@ function corePlan(entries, core) {
 }
 
 // ── Bàn tay vàng · Quy tắc dùng chung ──
-const GFS = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Check-in', 'Quay Thưởng', 'Nhóm Chat Xuyên Thời Đại']);
+const GFS = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Check-in', 'Quay Thưởng', 'Nhóm Chat Xuyên Thời Đại', 'Nhóm Chat Chư Thiên']);
 const NO_GF = 'Không có bàn tay vàng';
 const GF_CN_ALIAS = Object.freeze({
   '未来模拟器': 'Mô Phỏng Tương Lai',
@@ -2797,6 +2797,11 @@ const GF_INFO = Object.freeze({
     key: 'chat', "Biển": 'Nhóm chat', "Thẻ tab": 'Nhóm chat', "Tên mặc định": 'Quan Quản Vụ Vạn Giới', "Xưng hô mặc định": 'Chư vị bạn nhóm',
     "Lời đề": 'Tiết lộ cốt truyện xuyên thời đại, giật lì xì',
     "Giải thích": 'Nhóm chat dị thời không trong đầu, thành viên đều đến từ các thời đại của Đấu La. Tiết lộ cốt truyện ứng nghiệm sẽ tăng uy vọng, lì xì đều là thứ đối phương lúc ấy thật sự lấy ra được.',
+  }),
+  'Nhóm Chat Chư Thiên': Object.freeze({
+    key: 'xianxia', "Biển": 'Chư Thiên', "Thẻ tab": 'Nhóm chư thiên', "Tên mặc định": 'Thiên Đạo Quản Vụ', "Xưng hô mặc định": 'Chư vị đạo hữu',
+    "Lời đề": 'Kết nối nhân vật chính tiên hiệp chư thiên, chỉ điểm đổi mệnh, giật lì xì',
+    "Giải thích": 'Nhóm chat dị giới trong thức hải, quy tụ nhân vật chính từ các bộ tiên hiệp huyền huyễn ở giai đoạn đầu–giữa hành trình. Tiết lộ cốt truyện ứng nghiệm sẽ tăng uy vọng; lì xì nhận được tự thích ứng quy tắc thế giới Đấu La.',
   }),
 });
 const GF_ID_RE = /^[^·/\r\n]{1,40}$/u;
@@ -2900,7 +2905,7 @@ function gfSeesLuck(g, stat, win) {
   if (s && typeof s['气运知情'] === 'boolean') return s['气运知情'];
   const id = normGfId(g);
   if (GF_SEE_LUCK.includes(id)) return true;
-  if (!id || id === NO_GF || id === 'Nhóm Chat Xuyên Thời Đại') return false;
+  if (!id || id === NO_GF || id === 'Nhóm Chat Xuyên Thời Đại' || id === 'Nhóm Chat Chư Thiên') return false;
   const ext = extGfOf(id, win);
   if (!ext) return false;
   if (typeof ext['Khí vận tri tình'] === 'boolean') return ext['Khí vận tri tình'];
@@ -2983,7 +2988,7 @@ function gfTonesFor(gfType, tones, win) {
   if (Array.isArray(customPresets)) {
     return { isChat: false, list: normalizeGfToneList(customPresets, info) };
   }
-  const isChat = id === 'Nhóm Chat Xuyên Thời Đại' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
+  const isChat = id === 'Nhóm Chat Xuyên Thời Đại' || id === 'Nhóm Chat Chư Thiên' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
   const list = tones && (isChat ? (tones['Bot Quản Nhóm'] || tones['群主机器人']) : (tones['Hệ thống'] || tones['系统']));
   return { isChat, list: Array.isArray(list) ? normalizeGfToneList(list, info) : [] };
 }
@@ -3016,7 +3021,7 @@ function gfToneFromPreset(gfType, presetObj, win) {
   if (!presetObj || typeof presetObj !== 'object') return gfDefaultTone(id, null, win);
   const info = gfInfoOf(id, win);
   const customPresets = info && (info['Khẩu vị thiết lập'] || info['口吻预设']);
-  const isChat = id === 'Nhóm Chat Xuyên Thời Đại' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
+  const isChat = id === 'Nhóm Chat Xuyên Thời Đại' || id === 'Nhóm Chat Chư Thiên' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
   const defName = (info && (info['Tên mặc định'] || info['默认名'])) || 'Hệ thống';
   const defCall = (info && (info['Xưng hô mặc định'] || info['默认称呼'])) || (isChat ? 'Chư vị bạn nhóm' : 'Ký chủ');
   const clip = (s, n) => { const a = [...String(s || '').trim()]; return a.slice(0, n).join(''); };
@@ -4151,7 +4156,7 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
   const TIER = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];
   const SYS_KEY = {
     'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero',
-    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat',
+    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat', 'Nhóm Chat Chư Thiên': 'xianxia',
   };
   const gfOf = (st) => (st && st['Bàn tay vàng'] && typeof st['Bàn tay vàng'] === 'object' ? st['Bàn tay vàng'] : null);
   const mine = (st) => { const g = gfOf(st); return !!g && normGfId(g['Loại hình']) === GF; };
@@ -4284,7 +4289,7 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
     const box = root.querySelector('[data-part="tone"]');
     if (!btn || !box) return;
     const customPresets = INFO && (INFO['Khẩu vị thiết lập'] || INFO['口吻预设']);
-    const isChat = G['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
+    const isChat = G['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || G['Loại hình'] === 'Nhóm Chat Chư Thiên' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';
     const rawPresets = Array.isArray(customPresets)
       ? customPresets
       : ((BRIDGE && BRIDGE.tones && (isChat ? (BRIDGE.tones['Bot Quản Nhóm'] || BRIDGE.tones['群主机器人']) : (BRIDGE.tones['Hệ thống'] || BRIDGE.tones['系统']))) || []);
