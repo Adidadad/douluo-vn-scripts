@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.3.5
+// DL-VN-REMOTE zod.js 1.3.6
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -1141,7 +1141,7 @@ function applyBloodRelations(r, part, info) {
 function guardGodSoul(p, who) {
   for (const [n, w] of entriesOf(p && p['Võ Hồn'])) {
     if (!w || (w['Phẩm chất'] !== 'Thần cấp' && w['Phẩm chất'] !== 'Siêu Thần cấp')) continue;
-    const way = (w['Nhận được'] && w['Nhận được']['Cách thức']) || '';
+    const way = (w['Nhận được'] && (w['Nhận được']['Phương thức'] || w['Nhận được']['Cách thức'])) || '';
     if (/^Thiết lập khai cuộc|^开局设定/iu.test(way)) continue;
     const cap = GOD_SOUL_EXCEPT[n];
     if (cap) {
@@ -1857,7 +1857,7 @@ function buildSchema(z) {
     "Nhãn": SA(/[、，,]/u),
     "Thuộc tính": A(Attr, { single: (v) => 'Tên gọi' in v, coerce: coerceAttr }),
     "Phẩm chất": E(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'], 'Phổ thông', ALIAS['Phẩm chất']),
-    "Nhận được": O({ "Phương thức": S('Tiên thiên thức tỉnh'), "Ngày tháng": SN() }),
+    "Nhận được": O({ "Phương thức": S('Tiên thiên thức tỉnh'), "Ngày tháng": SN() }, { "Cách thức": 'Phương thức', "Ngày nhận": 'Ngày tháng', "方式": 'Phương thức', "日期": 'Ngày tháng' }),
     "Hệ": S(),
     "Võ Hồn Chân Thân": E(['Chưa sở hữu', 'Có thể dùng', 'Đang triển khai'], 'Chưa sở hữu', ALIAS['Chân thân']),
     "Đang sử dụng": B(),

@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 1.3.5
+// DL-VN-REMOTE sect-bloodline.js 1.3.6
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -1034,7 +1034,7 @@ function applyBloodRelations(r, part, info) {
 function guardGodSoul(p, who) {
   for (const [n, w] of entriesOf(p && p['Võ Hồn'])) {
     if (!w || (w['Phẩm chất'] !== 'Thần cấp' && w['Phẩm chất'] !== 'Siêu Thần cấp')) continue;
-    const way = (w['Nhận được'] && w['Nhận được']['Cách thức']) || '';
+    const way = (w['Nhận được'] && (w['Nhận được']['Phương thức'] || w['Nhận được']['Cách thức'])) || '';
     if (/^Thiết lập khai cuộc|^开局设定/iu.test(way)) continue;
     const cap = GOD_SOUL_EXCEPT[n];
     if (cap) {
@@ -1914,7 +1914,7 @@ function heirSkeleton(S, name, m) {
     hero['Võ Hồn'] = {
       [soul]: {
         'Hình thái': h ? h['Hình thái'] : 'Khí Võ Hồn', 'Phẩm chất': h ? h['Phẩm chất'] : 'Phổ thông',
-        'Nhãn': [], 'Thuộc tính': [], 'Nhận được': { 'Cách thức': 'Tiên thiên thức tỉnh', 'Ngày nhận': null },
+        'Nhãn': [], 'Thuộc tính': [], 'Nhận được': { 'Phương thức': 'Tiên thiên thức tỉnh', 'Ngày tháng': null },
         'Hệ biệt': 'Cường công', 'Võ Hồn chân thân': 'Chưa sở hữu', 'Đang sử dụng': true, 'Hồn hoàn': [],
       },
     };
