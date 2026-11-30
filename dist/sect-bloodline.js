@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 1.5.2
+// DL-VN-REMOTE sect-bloodline.js 1.5.3
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -315,14 +315,14 @@ const CORE_BONUS_TABLE = Object.freeze({
 });
 function soulCoreCalc(p, part) {
   const out = { bonus: 0, damaged: false, count: 0, tier: null, evolved: false };
-  if (!p || !isObj(p['Hồn hạch'])) return out;
-  const list = entriesOf(p['Hồn hạch']).map(([, c]) => c).filter(isObj);
+  if (!p) return out;
+  const list = coreListOf(p).filter(isObj);
   if (!list.length) return out;
   const active = [];
   for (const c of list) {
     const st = String(c['Giai đoạn'] || 'Ngưng thành');
     if (/Nứt hạch|Tổn thương|Vỡ nát|Nứt tổn/iu.test(st)) { out.damaged = true; continue; }
-    if (/Sơ hình|Phong ấn/iu.test(st)) continue;
+    if (/Xoáy nước|Sơ hình|Phong ấn/iu.test(st)) continue;
     active.push(c);
   }
   out.count = active.length;

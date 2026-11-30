@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-tu-la.js 1.5.2
+// DL-VN-REMOTE core-tu-la.js 1.5.3
 // Đấu La Cốt Lõi · Y Quan Tu La
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
