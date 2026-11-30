@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.5.0
+// DL-VN-REMOTE zod.js 1.5.1
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -1818,7 +1818,8 @@ function canonCores(name, part, today) {
     if (r['Phần'] !== part) continue;
     for (const c of r['Hạch'] || []) {
       if (!hhlSeen(c['Từ'], today)) continue;
-      const pos = c['Vị trí'] || (n === 0 ? 'Đan điền' : n === 1 ? 'Ngực' : 'Mi tâm');
+      const base = c['Vị trí'] || (n === 0 ? 'Đan điền' : n === 1 ? 'Ngực' : 'Mi tâm');
+      const pos = !out[base] ? base : (['Đan điền', 'Ngực', 'Mi tâm'].find((k) => !out[k]) || (base + ' ' + (n + 1)));
       out[pos] = {
         "Tên gọi": c['Hình thái'] || 'Hồn hạch',
         "Thuộc tính": c['Thuộc tính'] || '',
