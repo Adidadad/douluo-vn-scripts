@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 1.4.6
+// DL-VN-REMOTE sect-bloodline.js 1.5.0
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -449,8 +449,9 @@ function titleOf(p, part) {
   const L = p['Cấp bậc Hồn lực'];
   if (!isNum(L)) return p['Xuất thân'] === 'Hồn thú' || isNum(p['Niên hạn tu vi']) ? beastTitle(p['Niên hạn tu vi'], p['Hung thú']) : '';
   
-  if (L >= 99) { const lt = limitTierOf(p, part); return lt ? 'Cực Hạn Đấu La · ' + lt : 'Cực Hạn Đấu La'; }
-  if (L >= 95) return 'Siêu Cấp Đấu La';
+  const peak = part === 'Đấu 1' ? 'Tuyệt Thế Đấu La' : 'Cực Hạn Đấu La';
+  if (L >= 99) { const lt = limitTierOf(p, part); return lt ? peak + ' · ' + lt : peak; }
+  if (L >= 95) return part === 'Đấu 1' ? 'Đỉnh Phong Đấu La' : 'Siêu Cấp Đấu La';
   // Khi kẹt ở cấp tròn chục, đã lấy được Hồn hoàn tiếp theo thì tính là bước vào bậc tiếp theo (cấp 30 ba hoàn = Hồn Tôn)
   const idx = Math.max(Math.ceil(L / 10) - 1, Math.min(ringCount(p), Math.floor(L / 10)));
   return TITLES[clampN(idx, 0, 9)];
@@ -473,8 +474,9 @@ function heroBottleneck(p) {
   if (expectedCap >= L) return Math.min(90, expectedCap);
   return L % 10 === 0 ? L : Math.min(90, Math.ceil(L / 10) * 10);
 }
-function nextHurdle(p, part) {
+function ringHurdle(p, part) {
   const L = p['Cấp bậc Hồn lực'];
+  const peak = part === 'Đấu 1' ? 'Tuyệt Thế Đấu La' : 'Cực Hạn Đấu La';
   const seat = p['Thần đồ'] && p['Thần đồ']['Thần vị'];
   if (!isNum(L)) {
     const y = p['Niên hạn tu vi'];
@@ -486,17 +488,50 @@ function nextHurdle(p, part) {
   if (seat) return { "Cấp độ": null, "Giải thích": 'Đã thành thần · Thăng cấp Thần giai theo cốt truyện' };
   if (L >= 99) {
     const lt = limitTierOf(p, part);
-    if (lt === 'Chuẩn Bán Thần') return { "Cấp độ": 99, "Giải thích": 'Cấp 99 · Cực Hạn Đấu La · Bán Thần (lĩnh ngộ sơ hình pháp tắc)' };
-    if (lt === 'Bán Thần') return { "Cấp độ": 99, "Giải thích": 'Cấp 99 · Cực Hạn Đấu La · Chuẩn Thần (đỉnh cao phàm trần)' };
+    if (lt === 'Chuẩn Bán Thần') return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak} · Bán Thần (lĩnh ngộ sơ hình pháp tắc)` };
+    if (lt === 'Bán Thần') return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak} · Chuẩn Thần (đỉnh cao phàm trần)` };
     if (lt === 'Chuẩn Thần') return { "Cấp độ": null, "Giải thích": 'Cấp 99 · Chuẩn Thần đỉnh phong; muốn lên nữa cần kế thừa Thần vị' };
-    return { "Cấp độ": null, "Giải thích": 'Cấp 99 · Cực Hạn Đấu La (Chuẩn Bán Thần → Bán Thần → Chuẩn Thần); muốn lên nữa cần kế thừa Thần vị' };
+    return { "Cấp độ": null, "Giải thích": `Cấp 99 · ${peak} (Chuẩn Bán Thần → Bán Thần → Chuẩn Thần); muốn lên nữa cần kế thừa Thần vị` };
   }
-  if (L >= 90) return { "Cấp độ": 99, "Giải thích": 'Cấp 99 · Cực Hạn Đấu La; muốn lên nữa cần Thần vị' };
+  if (L >= 90) return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak}; muốn lên nữa cần Thần vị` };
   const rings = ringCount(p);
   let T = Math.max(10, Math.ceil(L / 10) * 10);
   while (rings >= T / 10 && T < 90) T += 10;
   const need = T / 10;
   return { "Cấp độ": T, "Giải thích": `Bình cảnh cấp ${T} · Cần Đệ ${RING_ORD[need] || need} Hồn Hoàn` };
+}
+const CORE_HELD_RE = /^(?:Ngưng thành|Thoái biến|Nứt hạch|Nứt vỡ|Nứt tổn|Tổn thương|Vỡ nát|Phong ấn)$/iu;
+const coreGate = (part) => (part === 'Đấu 3' ? 70 : 90);
+function coreListOf(p) {
+  const raw = p && p['Hồn hạch'];
+  return Array.isArray(raw) ? raw : isObj(raw) ? Object.values(raw) : [];
+}
+const coresHeld = (p) => coreListOf(p).filter((c) => isObj(c) && CORE_HELD_RE.test(String(c['Giai đoạn'] || 'Ngưng thành').trim())).length;
+const coresNeeded = (level, part) => (!isNum(level) ? 0 : level >= 99 ? 2 : level >= coreGate(part) ? 1 : 0);
+function appendCoreHurdle(res, p, part, isHero) {
+  const L = p['Cấp bậc Hồn lực'];
+  if (!res || !isNum(L) || (p['Thần đồ'] && p['Thần đồ']['Thần vị']) || (p['Thần giai'] && GOD_LEVEL[p['Thần giai']]) || L > 99) return res;
+  const list = coreListOf(p);
+  const treatHero = isHero === true || (isHero === undefined && ('Khí vận' in p || 'Tiến độ tu vi' in p));
+  if (!treatHero && !list.length) return res;
+  const held = coresHeld(p), nowNeed = coresNeeded(L, part);
+  const ord = (n) => (typeof RING_ORD !== 'undefined' && RING_ORD[n] ? RING_ORD[n].toLowerCase() : n);
+  const put = (txt) => {
+    const s = res['Giải thích'];
+    if (s.includes('; muốn lên')) return { ...res, "Giải thích": s.replace('; muốn lên', txt + '; muốn lên') };
+    if (s.includes('; lên nữa')) return { ...res, "Giải thích": s.replace('; lên nữa', txt + '; lên nữa') };
+    return { ...res, "Giải thích": s + txt };
+  };
+  if (nowNeed > held) {
+    const why = held === 0 ? `từ cấp ${coreGate(part)} cần có Hồn hạch` : 'cấp 99 cần Hồn hạch thứ hai';
+    return put(`; thiếu Hồn hạch thứ ${ord(held + 1)} (${why}, hiện có ${held} viên; không cản lên cấp)`);
+  }
+  const T = res['Cấp độ'];
+  if (isNum(T) && T <= 99 && coresNeeded(T, part) > held) return put(`, đồng thời ngưng tụ Hồn hạch thứ ${ord(held + 1)}`);
+  return res;
+}
+function nextHurdle(p, part, isHero) {
+  return appendCoreHurdle(ringHurdle(p, part, isHero), p, part, isHero);
 }
 const SPIRIT_REALMS = ['Linh Nguyên Cảnh', 'Linh Thông Cảnh', 'Linh Hải Cảnh', 'Linh Uyên Cảnh', 'Linh Vực Cảnh', 'Thần Nguyên Cảnh'];
 function spiritRealm(points, part) {
