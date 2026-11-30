@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-danh-thue.js 1.5.1
+// DL-VN-REMOTE gf-danh-thue.js 1.5.2
 // Đấu La Bàn Tay Vàng · Chư Thiên Đánh Thuê
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

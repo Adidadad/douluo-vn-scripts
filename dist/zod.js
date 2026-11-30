@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.5.1
+// DL-VN-REMOTE zod.js 1.5.2
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -320,7 +320,7 @@ function soulCoreCalc(p, part) {
   for (const c of list) {
     const st = String(c['Giai đoạn'] || 'Ngưng thành');
     if (/Nứt hạch|Tổn thương|Vỡ nát|Nứt tổn/iu.test(st)) { out.damaged = true; continue; }
-    if (/Sơ hình|Phong ấn/iu.test(st)) continue;
+    if (/Xoáy nước|Sơ hình|Phong ấn/iu.test(st)) continue;
     active.push(c);
   }
   out.count = active.length;
@@ -1819,9 +1819,11 @@ function canonCores(name, part, today) {
     for (const c of r['Hạch'] || []) {
       if (!hhlSeen(c['Từ'], today)) continue;
       const base = c['Vị trí'] || (n === 0 ? 'Đan điền' : n === 1 ? 'Ngực' : 'Mi tâm');
-      const pos = !out[base] ? base : (['Đan điền', 'Ngực', 'Mi tâm'].find((k) => !out[k]) || (base + ' ' + (n + 1)));
+      let pos = base, seq = 2;
+      while (out[pos]) { pos = `${base} (${seq})`; seq += 1; }
       out[pos] = {
         "Tên gọi": c['Hình thái'] || 'Hồn hạch',
+        "Vị trí": base,
         "Thuộc tính": c['Thuộc tính'] || '',
         "Hình thái": c['Hình thái'] || 'Hồn hạch',
         "Giai đoạn": c['Giai đoạn'] || 'Ngưng thành',
@@ -2530,7 +2532,20 @@ function buildSchema(z) {
     "Trạng thái": E(['Đang suy nghĩ', 'Thành công', 'Tàn khuyết', 'Thất bại'], 'Đang suy nghĩ', ALIAS['Trạng thái sáng chiêu']),
     "Kết quả": S(),
   }, (v) => (typeof v === 'string' && v.trim() ? { "Tên chiêu": v.trim() } : null));
-  const Core = O({ "Tên gọi": S(), "Thuộc tính": S(), "Hình thái": S('Đơn hồn hạch'), "Giai đoạn": S('Ngưng thành'), "Hiệu quả": S(), "Ngày ngưng thành": SN().optional() });
+  const CORE_ALIAS = { '位置': 'Vị trí', '部位': 'Vị trí', '凝成日期': 'Ngày ngưng thành', '属性': 'Thuộc tính', '形态': 'Hình thái', '阶段': 'Giai đoạn', '名称': 'Tên gọi', '效果': 'Hiệu quả' };
+  const Core = pre((v) => renameOver(v, CORE_ALIAS), O({ "Tên gọi": S(), "Vị trí": SN().optional(), "Thuộc tính": S(), "Hình thái": S('Đơn hồn hạch'), "Giai đoạn": S('Ngưng thành'), "Hiệu quả": S(), "Ngày ngưng thành": SN().optional() }));
+  const Cores = pre((v) => {
+    if (!Array.isArray(v)) return v;
+    const out = {};
+    v.forEach((item, i) => {
+      if (!isObj(item)) return;
+      const base = String(item['Vị trí'] || item['Bộ phận'] || item['Tên gọi'] || item['位置'] || item['部位'] || item['名称'] || `Hồn hạch ${i + 1}`).trim() || `Hồn hạch ${i + 1}`;
+      let key = base, seq = 2;
+      while (out[key]) { key = `${base} (${seq})`; seq += 1; }
+      out[key] = item['Vị trí'] || item['位置'] ? item : { ...item, "Vị trí": base }; // 名称
+    });
+    return out;
+  }, R(Core, { keys: ['Vị trí', 'Bộ phận', 'Tên gọi', '位置', '部位', '名称'] }));
   const LimitTier = pre((v) => {
     if (v == null) return null;
     const s = String(v).trim();
@@ -2755,7 +2770,7 @@ function buildSchema(z) {
     "Võ Hồn": R(Soul),
     "Năng lực thiên phú": R(Ability),
     "Hồn cốt": R(Bone, { keys: ['Bộ phận', 'Tên gọi'] }),
-    "Hồn hạch": R(Core, { keys: ['Vị trí', 'Bộ phận', 'Tên gọi', '位置', '部位', '名称'] }),
+    "Hồn hạch": Cores,
     "Lĩnh vực": R(Domain),
     "Công pháp": Arts,
     "Tự sáng tạo Hồn kỹ": SelfSkills,
