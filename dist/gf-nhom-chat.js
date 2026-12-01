@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-nhom-chat.js 1.5.5
+// DL-VN-REMOTE gf-nhom-chat.js 1.5.6
 // Đấu La Bàn Tay Vàng · Nhóm Chat Xuyên Thời Đại
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
