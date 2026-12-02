@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 1.5.7
+// DL-VN-REMOTE sect-bloodline.js 1.5.8
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -1460,26 +1460,28 @@ function guardBloods(prevMap, nextMap, who, skip, log) {
   for (const [n, b] of Object.entries(nextMap)) {
     const o = pm[n];
     if (o) {
+      const gift = b['Nguồn gốc'] === 'Thần tứ' && o['Nguồn gốc'] !== 'Thần tứ';
+      const boon = b['Nguồn gốc'] === 'Cơ duyên' || gift;
       if (b['Nguồn vị'] !== o['Nguồn vị']) {
         const up = srcNo(o['Nguồn vị']) - srcNo(b['Nguồn vị']);
         const anc = b['Nguồn gốc'] === 'Phản tổ' && up === 1 && (o['Nồng độ'] || 0) >= 90;
-        const gift = b['Nguồn gốc'] === 'Thần tứ' && o['Nguồn gốc'] !== 'Thần tứ';
         if (!anc && !gift) { b['Nguồn vị'] = o['Nguồn vị']; log.push(`${who}·${n}: Nguồn vị chỉ đổi ở lượt Phản tổ/Biến dị/Dung hợp/Thần tứ, đã hoàn nguyên`); }
       }
       const ancNow = b['Nguồn gốc'] === 'Phản tổ' && b['Nguồn vị'] !== o['Nguồn vị'];
       if (ancNow) b['Nồng độ'] = 55;
       else {
-        const cap = skip ? 10 : 5;
+        const cap = boon ? 20 : (skip ? 15 : 5);
         if ((b['Nồng độ'] || 0) > (o['Nồng độ'] || 0) + cap) { b['Nồng độ'] = (o['Nồng độ'] || 0) + cap; log.push(`${who}·${n}: Nồng độ mỗi lượt tăng tối đa +${cap}`); }
       }
+      const wakeCap = boon ? 2 : 1;
       if ((b['Tầng thức tỉnh'] || 0) < (o['Tầng thức tỉnh'] || 0)) { b['Tầng thức tỉnh'] = o['Tầng thức tỉnh']; log.push(`${who}·${n}: Tầng thức tỉnh chỉ tăng không giảm, đã hoàn nguyên`); }
-      else if ((b['Tầng thức tỉnh'] || 0) > (o['Tầng thức tỉnh'] || 0) + 1) { b['Tầng thức tỉnh'] = (o['Tầng thức tỉnh'] || 0) + 1; log.push(`${who}·${n}: Tầng thức tỉnh mỗi lượt tăng tối đa +1`); }
+      else if ((b['Tầng thức tỉnh'] || 0) > (o['Tầng thức tỉnh'] || 0) + wakeCap) { b['Tầng thức tỉnh'] = (o['Tầng thức tỉnh'] || 0) + wakeCap; log.push(`${who}·${n}: Tầng thức tỉnh mỗi lượt tăng tối đa +${wakeCap}`); }
       continue;
     }
     const from = Array.isArray(b['Biến từ']) ? b['Biến từ'] : [];
     if (b['Nguồn gốc'] === 'Biến dị' && from[0] && pm[from[0]]) {
-      const lim = Math.max(0, srcNo(pm[from[0]]['Nguồn vị']) - 1);
-      if (srcNo(b['Nguồn vị']) < lim) { b['Nguồn vị'] = BLOOD_SOURCES[lim]; log.push(`${who}·${n}: Biến dị tối đa cao hơn huyết mạch gốc 1 nguồn vị`); }
+      const lim = Math.max(0, srcNo(pm[from[0]]['Nguồn vị']) - 2);
+      if (srcNo(b['Nguồn vị']) < lim) { b['Nguồn vị'] = BLOOD_SOURCES[lim]; log.push(`${who}·${n}: Biến dị tối đa cao hơn huyết mạch gốc 2 nguồn vị`); }
     }
     if (b['Nguồn gốc'] === 'Dung hợp' && from.length === 2) {
       const [x, y] = from;
