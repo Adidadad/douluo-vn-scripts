@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-hac-mac.js 1.5.6
+// DL-VN-REMOTE core-hac-mac.js 1.5.7
 // Đấu La Cốt Lõi · Vạn Niên Hắc Mạc
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
