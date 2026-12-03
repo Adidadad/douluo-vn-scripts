@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-chu-thien.js 1.5.9
+// DL-VN-REMOTE gf-chu-thien.js 1.5.10
 // Đấu La Bàn Tay Vàng · Nhóm Chat Chư Thiên
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

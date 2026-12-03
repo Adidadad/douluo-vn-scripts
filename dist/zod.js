@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.5.9
+// DL-VN-REMOTE zod.js 1.5.10
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -2155,7 +2155,7 @@ function xlBookHasData(raw) {
   return (isNum(raw['Điểm số']) && raw['Điểm số'] > 0) || (isNum(raw['Tổng phút']) && raw['Tổng phút'] > 0)
     || (isNum(raw['Phút tự động']) && raw['Phút tự động'] > 0) || (Array.isArray(raw['Gần đây']) && raw['Gần đây'].some(isObj));
 }
-function xlFinish(p, isHero) {
+function xlFinish(p, isHero, syncXp = true) {
   if (!p) return;
   if (isHero && !xlEligible(p)) { delete p['Tu Hành Bạ']; return; }
   if (isHero && (!isObj(p['Tu Hành Bạ']) || (!xlBookHasData(p['Tu Hành Bạ']) && isNum(p['Tiến độ tu vi']) && p['Tiến độ tu vi'] > 0))) {
@@ -2167,7 +2167,7 @@ function xlFinish(p, isHero) {
   b['Điểm số'] = xl4(b['Điểm số']);
   b['Ước tính'] = xlEstimate({ ...p, "Tu Hành Bạ": b });
   p['Tu Hành Bạ'] = b;
-  if (isHero) xlSyncXpToHero(p, b);
+  if (isHero && (syncXp || !isNum(p['Tiến độ tu vi']) || p['Tiến độ tu vi'] <= Math.round(b['Điểm số']))) xlSyncXpToHero(p, b);
 }
 function xlTicketRows(next) {
   const raw = next && next['Khóa đơn'];
@@ -2257,11 +2257,20 @@ function settleTraining(prev, next) {
       level = L0 + 1;
       xlLog(book, { "Ngày tháng": today, "Loại hình": 'Sự kiện', "Giờ": null, "Điểm số": null, "Giải thích": `Cấp ${L0}→${level}: Hấp thụ Hồn hoàn đột phá` });
       touched = true;
-    } else if (hero && reason && isNum(o && o['Tiến độ tu vi']) && isNum(p['Tiến độ tu vi']) && p['Tiến độ tu vi'] > o['Tiến độ tu vi']) {
-      const addXp = p['Tiến độ tu vi'] - o['Tiến độ tu vi'];
-      book['Điểm số'] += addXp;
-      xlLog(book, { "Ngày tháng": today, "Loại hình": 'Sự kiện', "Giờ": null, "Điểm số": xl4(addXp), "Giải thích": reason });
-      touched = true;
+    }
+    const prevXp = isNum(o && o['Tiến độ tu vi']) ? o['Tiến độ tu vi'] : Math.round(book['Điểm số']);
+    if (hero && L0 != null && level === L0 && isNum(p['Tiến độ tu vi']) && p['Tiến độ tu vi'] > prevXp) {
+      const rawAdd = p['Tiến độ tu vi'] - prevXp;
+      if (reason) {
+        book['Điểm số'] += rawAdd;
+        xlLog(book, { "Ngày tháng": today, "Loại hình": 'Sự kiện', "Giờ": null, "Điểm số": xl4(rawAdd), "Giải thích": reason });
+        touched = true;
+      } else if (!lines.length) {
+        const addXp = Math.min(20, rawAdd);
+        book['Điểm số'] += addXp;
+        xlLog(book, { "Ngày tháng": today, "Loại hình": 'Tu luyện', "Giờ": null, "Điểm số": xl4(addXp), "Giải thích": 'Đồng bộ từ Tiến độ tu vi' });
+        touched = true;
+      }
     }
 
     const env = xlEnv(p), envF = XL['Môi trường'][env];
@@ -2984,6 +2993,8 @@ function enforceLevel(p, part, isHero) {
     p['Tiến độ tu vi'] = 100;
     return;
   }
+  // Khi đã có Tu Hành Bạ (v2.1+), việc cộng dồn >=100 và cuộn lên cấp do settleTraining / xlCash đảm nhiệm, không pre-roll trong Schema.parse
+  if (isObj(p['Tu Hành Bạ'])) return;
   const cap = heroBottleneck(p);
   if (prog >= 100 && L < cap) {
     const gain = Math.min(Math.floor(prog / 100), cap - L);
@@ -3145,7 +3156,7 @@ function finishRoot(r) {
   const hero = r['Nhân vật chính'];
   finishPerson(hero, P, true);
   fillCanonMoves(hero, hero['Họ tên'], P, key, true, SELF_CAP['Nhân vật chính'], selfTaken(hero));
-  xlFinish(hero, true);
+  xlFinish(hero, true, false);
   finishLuck(hero['Khí vận'], key);
   if (hero['Họ tên'] && r['Nhân vật'][hero['Họ tên']]) delete r['Nhân vật'][hero['Họ tên']]; // Khi đóng vai nhân vật nguyên tác thì bản thân không vào hồ sơ NPC
   hero['Huyết mạch'] = finishBloods(hero['Huyết mạch'], hero['Họ tên'] || 'Nhân vật chính');
