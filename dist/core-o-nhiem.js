@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-o-nhiem.js 1.5.13
+// DL-VN-REMOTE core-o-nhiem.js 1.5.14
 // Đấu La Cốt Lõi · Thần Giới Ô Nhiễm
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
