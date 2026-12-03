@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-chu-than.js 1.5.11
+// DL-VN-REMOTE core-chu-than.js 1.5.12
 // Đấu La Cốt Lõi · Chư Thần Vây Xem
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
