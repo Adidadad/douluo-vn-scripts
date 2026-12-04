@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 1.5.16
+// DL-VN-REMOTE zod.js 1.5.17
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -3320,6 +3320,70 @@ function crossPart(prev, next) {
   return log;
 }
 
+function yearOfDate(s) {
+  if (typeof s !== 'string' || !s.trim()) return null;
+  const p = parseViDate(s);
+  if (!p || !isNum(p.y)) return null;
+  return (p.bc ? -1 : 1) * p.y;
+}
+
+// Tự động cộng Tuổi (và Niên hạn tu vi của Hồn thú thân thú) khi Ngày giới ngoại sang năm mới;
+// chỉ cộng cho nhân vật đã tồn tại từ lượt trước và AI chưa tự sửa trường đó trong lượt này để tránh cộng đúp.
+function advanceAges(prev, next, opts = {}) {
+  if (!isObj(prev) || !isObj(next)) return { delta: 0, aged: [], refresh: false };
+  const y0 = isObj(prev['Thời không']) ? yearOfDate(prev['Thời không']['Ngày giới ngoại']) : null;
+  const y1 = isObj(next['Thời không']) ? yearOfDate(next['Thời không']['Ngày giới ngoại']) : null;
+  if (y0 == null || y1 == null) return { delta: 0, aged: [], refresh: false };
+  const delta = (y0 < 0 && y1 > 0) ? (y1 - y0 - 1) : (y1 - y0);
+  if (delta <= 0) return { delta: 0, aged: [], refresh: false };
+  const heir = !!(opts && opts.heir);
+  const aged = [];
+  let refresh = false;
+
+  const bumpAge = (po, no, label) => {
+    if (!isObj(po) || !isObj(no)) return;
+    if (isNum(po['Tuổi']) && isNum(no['Tuổi']) && no['Tuổi'] === po['Tuổi']) {
+      no['Tuổi'] = clampN(Math.round(no['Tuổi'] + delta), 0, 1e7);
+      aged.push(label);
+    }
+  };
+  const bumpBeastYears = (po, no, isBeastForm) => {
+    if (!isBeastForm || !isObj(po) || !isObj(no)) return;
+    if (isNum(po['Niên hạn tu vi']) && isNum(no['Niên hạn tu vi']) && no['Niên hạn tu vi'] === po['Niên hạn tu vi']) {
+      no['Niên hạn tu vi'] = clampN(Math.round(no['Niên hạn tu vi'] + delta), 0, 1e8);
+      refresh = true;
+    }
+  };
+
+  const ph = prev['Nhân vật chính'], nh = next['Nhân vật chính'];
+  if (!heir && isObj(ph) && isObj(nh) && ph['Họ tên'] === nh['Họ tên']) {
+    bumpAge(ph, nh, nh['Họ tên'] || 'Nhân vật chính');
+    bumpBeastYears(ph, nh, nh['Xuất thân'] === 'Hồn thú' && nh['Hình thái'] === 'Thân thú');
+  }
+
+  const prevPeople = isObj(prev['Nhân vật']) ? prev['Nhân vật'] : {};
+  for (const [name, np] of entriesOf(next['Nhân vật'])) {
+    const pp = prevPeople[name];
+    if (!isObj(pp)) continue;
+    bumpAge(pp, np, name);
+    bumpBeastYears(pp, np, np['Xuất thân'] === 'Hồn thú' && np['Hình thái'] === 'Thân thú');
+  }
+
+  const ps = prev['Tông môn'], ns = next['Tông môn'];
+  if (!heir && isObj(ps) && isObj(ns) && ps['Tên gọi'] && ps['Tên gọi'] === ns['Tên gọi']) {
+    const prevMem = isObj(ps['Môn nhân']) ? ps['Môn nhân'] : {};
+    for (const [name, nm] of entriesOf(ns['Môn nhân'])) {
+      const pm = prevMem[name];
+      if (!isObj(pm)) continue;
+      if (nm['Trạng thái'] === 'Ngã xuống' || nm['Trạng thái'] === 'Vẫn lạc') continue;
+      bumpAge(pm, nm, 'Môn nhân·' + name);
+      bumpBeastYears(pm, nm, nm['Xuất thân'] === 'Thú tộc');
+    }
+  }
+
+  return { delta, aged, refresh };
+}
+
 const installDLExt = (() => {
 // ── Cốt lõi tự sự · Quy tắc dùng chung ──
 const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường']);
@@ -6578,12 +6642,20 @@ async function watchCrossPart() {
   await waitGlobalInitialized('Mvu');
   eventOn(Mvu.events.VARIABLE_UPDATE_ENDED, (variables, before) => {
     const prev = before && before.stat_data, next = variables && variables.stat_data;
+    const heir = takeHeirPass();
     try {
       if (reconcileActTransition(prev, next)) console.info('[Đấu La ZOD] Đã dọn sạch bảng màn mới sau chuyển màn', next['Chỉ dẫn nguyên tác']['Màn']);
       const log = crossPart(prev, next);
       if (log) console.info('[Đấu La ZOD] Chuyển cảnh xuyên phần', log);
     } catch (e) {
       console.error('[Đấu La ZOD] Xử lý hậu cập nhật thất bại, biến số giữ nguyên như AI viết', e);
+    }
+    try {
+      const ageRes = advanceAges(prev, next, { heir });
+      if (ageRes.refresh) refreshDerived(next);
+      if (ageRes.aged.length || ageRes.refresh) console.info(`[Đấu La ZOD] Tự động cộng +${ageRes.delta} năm`, ageRes.aged);
+    } catch (e) {
+      console.error('[Đấu La ZOD] Tự động tăng tuổi thất bại, giữ nguyên như AI viết', e);
     }
     try {
       const log = guardLuck(prev, next);
@@ -6599,7 +6671,7 @@ async function watchCrossPart() {
       console.error('[Đấu La ZOD] Kết toán Tu Hành Bạ thất bại, giữ nguyên như AI viết', e);
     }
     try {
-      const log = guardSect(prev, next, Math.random, { heir: takeHeirPass() });
+      const log = guardSect(prev, next, Math.random, { heir });
       if (log && log.log.length) console.info('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch', log.log);
     } catch (e) {
       console.error('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch thất bại, giữ nguyên như AI viết', e);
