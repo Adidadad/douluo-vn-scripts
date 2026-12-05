@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 1.5.19
+// DL-VN-REMOTE story-window.js 1.5.20
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -696,6 +696,22 @@ function sectPlan(entries, stat) {
   return { "Thay đổi": changes, "Đang bật": on ? 1 : 0 };
 }
 
+const EXPR_ENTRY = 'Bổ sung định dạng · Biểu cảm sai phân';
+const EXPR_ENTRY_CN = '格式补充·表情差分';
+function exprWanted(format, has) {
+  if (format === 'Bật' || format === '开') return true;
+  if (format === 'Tắt' || format === '关') return false;
+  return !!has;
+}
+function exprPlan(entries, on) {
+  const changes = [];
+  for (const e of entries || []) {
+    if (!e || (e.name !== EXPR_ENTRY && e.name !== EXPR_ENTRY_CN)) continue;
+    if (Boolean(e.enabled) !== !!on) changes.push({ uid: e.uid, name: e.name, enabled: !!on });
+  }
+  return { "Thay đổi": changes, "Đang bật": on ? 1 : 0 };
+}
+
 const WORLD_ENTRY = /^Thế giới quan·(?:Chung|(Đấu [1-3]|Thần Giới)·([^·\r\n]+))$/u;
 function worldPartOf(name) {
   const m = String(name || '').match(WORLD_ENTRY);
@@ -1304,13 +1320,23 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
     chain = next;
     return next;
   };
+  function exprFormat() {
+    try {
+      const v = need('getVariables')({ type: 'global' });
+      const x = v && (v['Biểu cảm Đấu La'] || v['斗罗表情']);
+      return x && typeof x === 'object' ? (x['Định dạng'] ?? x['格式']) : undefined;
+    } catch (_) { return undefined; }
+  }
+  function exprHas(part) {
+    try { const lib = W.DLAvatars; return !!(lib && typeof lib.exprHas === 'function' && lib.exprHas(part || '')); } catch (_) { return false; }
+  }
   const isActName = (() => { const s = new Set(); for (const b of ACT_INDEX.Phần) for (const a of b['Tiền sử'].concat(b['Chính truyện'])) s.add(a[0]); return (n) => s.has(n); })();
   async function inspect(skipTail) {
     status.book = primaryBook();
     const { stat, story } = latest(skipTail);
     status.plan = planWindow(ACT_INDEX, stat, story, settings().n);
     const part = personPart(stat, status.plan);
-    if (!status.book) { status.wp = null; status.open = []; status.people = null; status.core = null; status.gf = null; status.sect = null; status.world = null; status.hasSect = false; return null; }
+    if (!status.book) { status.wp = null; status.open = []; status.people = null; status.core = null; status.gf = null; status.sect = null; status.world = null; status.expr = null; status.hasSect = false; return null; }
     const entries = await need('getWorldbook')(status.book);
     status.wp = status.plan ? windowPlan(ACT_INDEX, entries, status.plan) : null;
     status.people = part ? { "Phần": part, ...personPlan(entries, part) } : null;
@@ -1326,6 +1352,8 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
     const gf = chatGf(rec, stat);
     const gp = gfPlan(entries, gf);
     status.gf = { "Bàn tay vàng": gf, ...gp };
+    const wantExpr = exprWanted(exprFormat(), exprHas(part));
+    status.expr = exprPlan(entries, wantExpr);
     for (const eb of extraBooks(status.book)) {
       try {
         const elist = await need('getWorldbook')(eb);
@@ -1333,6 +1361,7 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
           status.core['Đang bật'] += corePlan(elist, core)['Đang bật'];
           status.gf['Đang bật'] += gfPlan(elist, gf)['Đang bật'];
           if (status.sect) status.sect['Đang bật'] += sectPlan(elist, stat)['Đang bật'];
+          if (status.expr) status.expr['Đang bật'] += exprPlan(elist, wantExpr)['Đang bật'];
         }
       } catch (_) {}
     }
@@ -1349,12 +1378,14 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
       .concat(status.world ? status.world['Thay đổi'] : [])
       .concat(status.core ? status.core['Thay đổi'] : [])
       .concat(status.gf ? status.gf['Thay đổi'] : [])
-      .concat(status.sect ? status.sect['Thay đổi'] : []);
+      .concat(status.sect ? status.sect['Thay đổi'] : [])
+      .concat(status.expr ? status.expr['Thay đổi'] : []);
     const windowOn = (s.auto || force) && status.plan;
     const changes = people.concat(windowOn ? status.wp['Thay đổi'] : []);
     let extraChanged = 0;
     const wantCore = status.core ? status.core['Cốt lõi'] : chatCore(openingRecord(), null);
     const wantGf = status.gf ? status.gf['Bàn tay vàng'] : chatGf(openingRecord(), null);
+    const wantExpr = exprWanted(exprFormat(), exprHas(status.people && status.people['Phần']));
     const sectStub = status.hasSect ? { "Tông môn": { "Tên gọi": 'x' } } : {};
     for (const eb of extraBooks(status.book)) {
       let eList = null;
@@ -1364,6 +1395,7 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
         ...corePlan(eList, wantCore)['Thay đổi'],
         ...gfPlan(eList, wantGf)['Thay đổi'],
         ...sectPlan(eList, sectStub)['Thay đổi'],
+        ...exprPlan(eList, wantExpr)['Thay đổi'],
         ...(status.world ? worldPlan(eList, status.world['Phần'], status.world['Địa điểm'])['Thay đổi'] : []),
       ];
       if (!eDiff.length) continue;
@@ -1381,6 +1413,7 @@ const CN_BUILTIN_LUCK_NAMES = new Set(["位面钟灵","瑞兽临世","众念归�
     if (status.core) status.core = { ...status.core, "Thay đổi": [] };
     if (status.gf) status.gf = { ...status.gf, "Thay đổi": [] };
     if (status.sect) status.sect = { ...status.sect, "Thay đổi": [] };
+    if (status.expr) status.expr = { ...status.expr, "Thay đổi": [] };
     const totalChanged = changes.length + extraChanged;
     if (!windowOn) return { changed: totalChanged, peopleOnly: true };
     status.wp = { ...status.wp, "Thay đổi": [] };
@@ -1505,6 +1538,10 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
       body.append(el('h6', { text: 'Tông môn & Huyết mạch' }),
         el('p', { class: 'src', text: `Tra cứu nhanh Tông môn: ${status.sect['Đang bật'] ? 'đang bật' : 'đang tắt'} (theo chat hiện tại)` }));
     }
+    if (status.expr) {
+      body.append(el('h6', { text: 'Biểu cảm sai phân' }),
+        el('p', { class: 'src', text: `Bổ sung định dạng · Biểu cảm sai phân: ${status.expr['Đang bật'] ? 'đang bật' : 'đang tắt'} (cài đặt trong Thanh trạng thái › Cài đặt)` }));
+    }
     if (!status.book) body.append(el('p', { class: 'note', text: 'Thẻ này chưa liên kết sách thế giới, không thể đóng mở mục màn.' }));
     body.append(el('p', { class: 'note', text: status.note || '' }));
     const go = el('button', { class: 'go', disabled: status.busy ? true : null, onclick: () => act(async () => { status.note = noteOf(await sync({ force: true })); }) }, status.busy ? 'Đang tính lại……' : 'Tính lại theo tầng hiện tại');
@@ -1572,7 +1609,7 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     else { try { const w = api('waitGlobalInitialized'); if (w) Promise.resolve(w('Mvu')).then(mvuOn, () => {}); } catch (_) { /* Không có MVU thì chỉ dựa vào sự kiện quán rượu */ } }
     try { const ev = api('getButtonEvent'); if (ev) listen(ev(BUTTON), () => togglePanel()); } catch (_) { /* Không có giao diện nút bấm */ }
     const onWsChange = () => { if (!busy()) schedule(); };
-    for (const evName of ['dl-workshop-changed', 'dl-ext-registry-changed']) {
+    for (const evName of ['dl-workshop-changed', 'dl-ext-registry-changed', 'dl-expr-changed', 'dl-avatars-ready']) {
       try { W.addEventListener(evName, onWsChange); stops.push(() => W.removeEventListener(evName, onWsChange)); } catch (_) {}
     }
     schedule(0);
