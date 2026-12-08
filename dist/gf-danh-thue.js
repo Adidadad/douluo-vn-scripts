@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-danh-thue.js 1.5.24
+// DL-VN-REMOTE gf-danh-thue.js 2.0.0
 // Đấu La Bàn Tay Vàng · Chư Thiên Đánh Thuê
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -13,6 +13,1208 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const entriesOf = (o) => (isObj(o) ? Object.entries(o) : []);
+
+// ───────── Hệ số quy đổi cơ bản & trợ giúp cho Danh hiệu / Chiến lực ─────────
+const GOD_LEVEL = Object.freeze({ "Thần quan": 99, "Thần cấp ba": 100, "Thần cấp hai": 110, "Thần cấp một": 120, "Chuẩn Thần Vương": 135, "Thần Vương": 150 });
+const BEAST_POINTS = [[10, 10], [100, 24], [1e3, 44], [1e4, 70], [5e4, 86], [1e5, 95], [1e6, 109]];
+const FIERCE_POINTS = [[2e5, 98], [3e5, 100], [4e5, 101], [5e5, 103], [7e5, 105], [8e5, 108], [9e5, 108], [9.9e5, 109], [1e6, 109]];
+const NON_COMBAT_BEAST = /Thiên Mộng Băng Tằm|hồn thú phi chiến đấu|không giỏi chiến đấu|không có sức chiến đấu|không có lực công kích|天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力/iu;
+function isNonCombatBeast(p) {
+  if (!p) return false;
+  const text = [p['Họ tên'], p['Chủng tộc'], p['Thân phận'], p['Mô tả']].filter(Boolean).join(' ');
+  return NON_COMBAT_BEAST.test(text);
+}
+function logInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) return y0 + (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) * (y1 - y0);
+  }
+  return points[points.length - 1][1];
+}
+function beastLevel(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 1e6) return 109;
+  if (fierce || years >= 2e5) return Math.round(logInterp(FIERCE_POINTS, Math.max(years, 2e5)));
+  if (years < 10) return Math.max(1, Math.round(years));
+  return Math.round(logInterp(BEAST_POINTS, years));
+}
+function activeSoul(p) {
+  const list = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] !== 'Huyết mạch');
+  const on = list.find(([, w]) => w['Đang sử dụng']);
+  return on ? on[1] : list[0] ? list[0][1] : null;
+}
+const hasSeat = (p) => !!(p && p['Thần đồ'] && p['Thần đồ']['Thần vị']);
+const isTrueGod = (p) => hasSeat(p) || !!(p && p['Thần giai'] && GOD_LEVEL[p['Thần giai']] >= 100);
+
+/* Biến Đấu La · 2.0.0 / 3.1.0 Hệ thống Chiến lực tổng hợp toàn chiều & Xúc xắc đối kháng thực 2d10 (hàm thuần túy, không đụng DOM / z / máy chủ)
+ * Phụ thuộc (cùng phạm vi): Quy tắc dùng chung; khi Tông Môn Huyết Mạch đã nạp có thể đọc bloodTier / bloodLine / BLOOD_TIERS.
+ */
+
+// ───────── 1. Thước đo Chiến lực cơ chuẩn tu vi & quy đổi hai chiều ─────────
+const BASE_POWER_PTS = Object.freeze([
+  [0, 8], [1, 15], [10, 100], [20, 300], [30, 1000], [40, 3200],
+  [50, 10000], [60, 32000], [70, 120000], [80, 400000], [89, 1100000],
+  [90, 1500000], [91, 2200000], [92, 3300000], [93, 5000000], [94, 7500000],
+  [95, 16000000], [96, 24000000], [97, 36000000], [98, 55000000], [99, 90000000],
+  [100, 800000000], [110, 3000000000], [120, 12000000000], [135, 50000000000],
+  [150, 200000000000], [160, 500000000000],
+]);
+
+// Cơ chuẩn ba bậc Cực Hạn Đấu La cấp 99 (Chuẩn Bán Thần 9,000 vạn / Bán Thần 1.5 ức / Chuẩn Thần 2.6 ức; Thần Nguyên Cảnh tăng thêm 18%)
+const PEAK_BASE_POWER = Object.freeze({ "Chuẩn Bán Thần": 90000000, "Bán Thần": 150000000, "Chuẩn Thần": 260000000 });
+
+// Cơ chuẩn Thần giai Thần vị (Đấu 1–Đấu 3 & Thần Giới)
+const GOD_BASE_POWER = Object.freeze({
+  "Thần quan": 90000000,
+  "Thần cấp ba": 800000000,
+  "Thần cấp hai": 3000000000,
+  "Thần cấp một": 12000000000,
+  "Chuẩn Thần Vương": 50000000000,
+  "Thần Vương": 200000000000,
+});
+
+// Cơ chuẩn niên hạn tu vi Hồn thú & Hung thú (đã bao gồm thể phách & huyết mạch nền của giống loài; Đế Thiên 80 vạn năm ~ 3.8 ức)
+const BEAST_POWER_PTS = Object.freeze([
+  [1, 15], [10, 100], [100, 250], [1000, 4500], [10000, 120000],
+  [50000, 650000], [99999, 9500000], [100000, 18000000], [199999, 48000000],
+]);
+const FIERCE_POWER_PTS = Object.freeze([
+  [200000, 65000000], [300000, 100000000], [400000, 135000000],
+  [500000, 190000000], [700000, 280000000], [800000, 380000000],
+  [900000, 430000000], [990000, 480000000], [1000000, 520000000],
+]);
+
+function expInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  const [x0, y0] = points[points.length - 2], [x1, y1] = points[points.length - 1];
+  const slope = (Math.log(y1) - Math.log(y0)) / Math.max(1, x1 - x0);
+  return Math.exp(Math.log(y1) + Math.min(30, x - x1) * slope);
+}
+
+function logLogInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = (Math.log10(Math.max(1, x)) - Math.log10(Math.max(1, x0))) / Math.max(1e-9, Math.log10(x1) - Math.log10(x0));
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+/** Chiến lực cơ chuẩn tương ứng cấp bậc tu vi (0–160) */
+function basePowerAtLv(lv) {
+  if (!isNum(lv) || lv <= 0) return 8;
+  return Math.round(expInterp(BASE_POWER_PTS, clampN(lv, 0, 165)));
+}
+
+/** Suy ngược bậc quy đổi liên tục từ trị số Chiến lực (0–160, giữ 1 số lẻ) */
+function realmLvOfPower(power) {
+  const p = isNum(power) ? Math.max(8, power) : 8;
+  if (p <= BASE_POWER_PTS[0][1]) return 0;
+  for (let i = 1; i < BASE_POWER_PTS.length; i += 1) {
+    const [x0, y0] = BASE_POWER_PTS[i - 1], [x1, y1] = BASE_POWER_PTS[i];
+    if (p <= y1) {
+      if (x0 === 99 && x1 === 100) {
+        if (p < y1) {
+          const r = (Math.log(p) - Math.log(y0)) / (Math.log(y1) - Math.log(y0));
+          return Math.round((99 + r * 0.9) * 10) / 10;
+        }
+        return 100;
+      }
+      const t = (Math.log(p) - Math.log(y0)) / Math.max(1e-9, Math.log(y1) - Math.log(y0));
+      return Math.round((x0 + t * (x1 - x0)) * 10) / 10;
+    }
+  }
+  return 160;
+}
+
+/** Định dạng số lớn dễ đọc: 850 / 3,200 / 12.5 vạn / 1,850 vạn / 3.80 ức / 2,000 ức */
+function fmtPower(n) {
+  if (!isNum(n) || n <= 0) return '0';
+  const v = Math.round(n);
+  if (v < 10000) return v.toLocaleString('en-US');
+  if (v < 100000000) {
+    const w = v / 10000;
+    const s = w >= 100 ? Math.round(w).toLocaleString('en-US') : w >= 10 ? w.toFixed(1).replace(/\.0$/, '') : w.toFixed(2).replace(/\.?0+$/, '');
+    return s + ' vạn';
+  }
+  const y = v / 100000000;
+  if (y >= 10000) {
+    const wy = y / 10000;
+    return (wy >= 100 ? Math.round(wy).toLocaleString('en-US') : wy.toFixed(1).replace(/\.0$/, '')) + ' vạn ức';
+  }
+  const s = y >= 100 ? Math.round(y).toLocaleString('en-US') : y >= 10 ? y.toFixed(1).replace(/\.0$/, '') : y.toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+  return s + ' ức';
+}
+
+/** Trị số Chiến lực → nhận xét cảnh giới quy đổi trực quan (chỉ đọc hiển thị phụ trợ, không dùng để phán định) */
+function realmTextOfPower(power, part) {
+  if (!isNum(power) || power <= 0) return 'Phàm tục chưa nhập lưu';
+  const p1 = part === 'Đấu 1';
+  if (power >= 150000000000) return 'Chiến lực cảnh giới Thần Vương';
+  if (power >= 40000000000) return 'Chiến lực Chuẩn Thần Vương';
+  if (power >= 9500000000) return 'Tương đương Thần cấp một';
+  if (power >= 2400000000) return 'Tương đương Thần cấp hai';
+  if (power >= 720000000) return 'Tương đương Thần cấp ba';
+  if (power >= 450000000) return 'Cực cảnh Bán bộ Chân Thần';
+  if (power >= 230000000) return 'Tương đương Chuẩn Thần cấp 99';
+  if (power >= 135000000) return p1 ? 'Tương đương Tuyệt Thế Đấu La cao giai' : 'Tương đương Bán Thần cấp 99';
+  if (power >= 80000000) return p1 ? 'Tương đương Tuyệt Thế Đấu La cấp 99' : 'Tương đương Cực Hạn Đấu La cấp 99';
+  const lv = Math.max(1, Math.min(98, Math.round(realmLvOfPower(power))));
+  if (lv >= 95) return `Tương đương ${p1 ? 'Đỉnh Phong Đấu La' : 'Siêu Cấp Đấu La'} cấp ${lv}`;
+  if (lv >= 91) return `Tương đương Phong Hào Đấu La cấp ${lv}`;
+  if (lv === 90) return 'Tương đương Chuẩn Phong Hào cấp 90';
+  const idx = clampN(Math.ceil(lv / 10) - 1, 0, 8);
+  const titles = ['Hồn Sĩ', 'Hồn Sư', 'Đại Hồn Sư', 'Hồn Tôn', 'Hồn Tông', 'Hồn Vương', 'Hồn Đế', 'Hồn Thánh', 'Hồn Đấu La'];
+  return `Tương đương ${titles[idx]} cấp ${lv}`;
+}
+
+/** Niên hạn tu vi Hồn thú → Chiến lực cơ chuẩn */
+function beastBasePower(years, fierce) {
+  if (!isNum(years) || years <= 0) return 10;
+  if (years >= 1000000) return Math.round(520000000 * Math.pow(years / 1000000, 0.6));
+  if (fierce || years >= 200000) return Math.round(logLogInterp(FIERCE_POWER_PTS, Math.max(years, 200000)));
+  return Math.round(logLogInterp(BEAST_POWER_PTS, years));
+}
+
+// ───────── 2. Phân tách Ba Vùng Nhân Chiến lực toàn chiều & Đường cong hội tụ Phàm–Thần ─────────
+function softGain(x, knee = 0.8, tail = 0.45) {
+  if (!isNum(x) || x <= 0) return x || 0;
+  return x <= knee ? x : knee + (x - knee) * tail;
+}
+
+// Hội tụ mượt Phàm–Thần: phàm trần (<=75) phát huy tối đa ưu thế thần mạch/siêu hoàn; từ 95–100+ thu hẹp dần tránh vỡ tuyến Thần Vương
+function divineScale(lv) {
+  if (!isNum(lv) || lv <= 75) return 1.0;
+  if (lv <= 95) return 1.0 - 0.35 * ((lv - 75) / 20);
+  if (lv <= 100) return 0.65 - 0.41 * ((lv - 95) / 5);
+  if (lv <= 120) return 0.24 - 0.08 * ((lv - 100) / 20);
+  return 0.14;
+}
+
+const SOUL_QUALITY_GAIN = Object.freeze({
+  "Phế": -0.30, "Phổ thông": 0, "Ưu tú": 0.12, "Đỉnh cấp": 0.30, "Thần cấp": 0.80, "Siêu Thần cấp": 1.65,
+});
+const BLOOD_TIER_GAIN = Object.freeze({
+  "Phàm Huyết": 0.06, "Linh Huyết": 0.14, "Chân Linh": 0.35, "Đế Hoàng": 1.05, "Chí Tôn": 3.10, "Thái Sơ": 5.20,
+});
+function calcBloodRingGain(count) {
+  let g = 0;
+  const n = clampN(Math.round(count || 0), 0, 10);
+  for (let i = 1; i <= n; i += 1) g += i <= 4 ? 0.12 : i <= 7 ? 0.20 : 0.28;
+  return Math.min(2.0, g);
+}
+function beastExpectedBloodGain(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 700000) return 0.55;
+  if (fierce || years >= 200000) return 0.35;
+  if (years >= 100000) return 0.22;
+  if (years >= 10000) return 0.10;
+  return 0.05;
+}
+
+const LUCK_COMBAT_RE = /chiến lực|giao chiến|đối địch|sát phạt|phá phòng|công phạt|cường công|bạo kích|phong mang|bá thể|bất bại|vượt cấp|vượt bậc|tử chiến|huyết chiến|thần uy|kiếm ý|thương ý|quyền ý|chùy ý|vô địch|hộ thể|giảm thương|áp chế đối thủ|战力|交战|对敌|杀伐|破防|攻伐/iu;
+const LUCK_COMBAT_TIER = Object.freeze({ "Trắng": 0.03, "Vàng": 0.06, "Tím": 0.10, "Đỏ": 0.16, "Kim": 0.25, "Thải": 0.38, "Ách": -0.08, "Tuyệt": -0.12 });
+
+const STD_RING_YEARS = Object.freeze([400, 700, 1500, 4500, 10000, 20000, 40000, 65000, 90000]);
+const BONE_SLOT_WEIGHT = Object.freeze({ "Thân mình": 1.5, "Thân": 1.5, "Ngoại phụ": 1.35, "Đầu": 1.3, "Tay phải": 1.1, "Tay trái": 1.0, "Chân trái": 0.9, "Chân phải": 0.9 });
+const CORE_FORM_GAIN = Object.freeze({ "Hồn hạch": 0.12, "Đơn hồn hạch": 0.12, "Tinh thần Hồn hạch": 0.14, "Hồn hạch tinh thần": 0.14, "Đồng vị cộng chấn": 0.18, "Âm Dương bổ khuyết": 0.24, "Long hạch": 0.26, "Tam hồn hạch": 0.30 });
+const SELF_SKILL_GAIN = Object.freeze({ "Sơ thành": 0.04, "Tiểu thành": 0.08, "Đại thành": 0.14, "Viên mãn": 0.22 });
+
+const ARMOR_MUL_PTS = Object.freeze({
+  1: [[10, 2.20], [50, 1.85], [70, 1.45], [80, 1.28], [90, 1.15], [99, 1.05], [120, 1.02]],
+  2: [[10, 3.20], [60, 2.40], [70, 1.85], [80, 1.52], [90, 1.28], [95, 1.15], [99, 1.08], [120, 1.03]],
+  3: [[10, 4.50], [60, 3.40], [70, 2.50], [80, 1.90], [90, 1.52], [95, 1.32], [99, 1.18], [120, 1.06]],
+  4: [[10, 6.50], [70, 4.50], [80, 3.20], [90, 2.45], [95, 2.15], [99, 1.95], [100, 1.55], [110, 1.32], [120, 1.18], [150, 1.08]],
+  5: [[70, 5.50], [90, 3.10], [99, 2.40], [100, 1.95], [110, 1.62], [120, 1.38], [135, 1.22], [150, 1.12]],
+  6: [[70, 7.00], [90, 3.80], [99, 2.95], [100, 2.45], [110, 2.05], [120, 1.75], [135, 1.48], [150, 1.25]],
+});
+
+const MECH_POWER_FLOOR = Object.freeze({ "Trắng": 300, "Vàng": 3500, "Tím": 25000, "Đen": 250000, "Đỏ": 2500000 });
+const ARTIFACT_SUPER_RE = /Long Thần Thương|Long Thần Chiến Giáp|Thăng Long Trụ|Hải Thần Tam Xoa Kích|Tam Xoa Kích|Tu La Kiếm|Tu La Ma Kiếm|Tu La Huyết Kiếm|Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương|Thiên Thánh Liệt Uyên Kích|Long Thần Hạch Tâm|Long Thần Chi Tâm|Vĩnh Hằng Chi Nhãn|Tam Giới Thẩm Phán Chi Kiếm|Hỗn Độn Chi Kiếm|Hận Địa Vô Hoàn|Thẩm Phán Thiên Bình|Siêu Thần Khí/iu;
+const ARTIFACT_HALF_RE = /Bán Thần Khí|Ngụy Thần Khí|Sơ hình Thần Khí|Mảnh vỡ|Phỏng chế/iu;
+const ARTIFACT_GAIN = Object.freeze({ "Bán Thần Khí": 0.25, "Thần Khí": 0.75, "Siêu Thần Khí": 1.85 });
+
+const FUSION_SUPER_RE = /Long Thần Biến|Cửu Thải Thần Long|Song Thần Long Biến|Thần Vương Dung Hợp/iu;
+const FUSION_GOD_RE = /Song Thần Cộng Tồn|Phục Hoạt Chi Quang|Thôi Xán Trung Đích Điêu Linh|Hoàng Kim Chi Lộ|Cực Đống Trung Đích Sí Liệt|Thiên Đế Chi Chùy|Tử Kim Điệp Long Biến|Băng Sương Trung Đích Độc Vũ|Nữ Thần Điệp/iu;
+const FUSION_TOP_RE = /U Minh Bạch Hổ|Yêu Mị|Băng Tuyết Phiêu Linh|Hoàng Kim Thánh Long|Thiên La Địa Võng/iu;
+const FUSION_TIER_MUL = Object.freeze({ "Phổ thông": 1.8, "Đỉnh cấp": 2.8, "Thần cấp": 4.5, "Siêu Thần cấp": 8.0 });
+
+const SHELL_PEAK_POWER = Object.freeze({
+  1: 250, 2: 800, 3: 2800, 4: 9000, 5: 35000, 6: 150000,
+  7: 800000, 8: 6000000, 9: 180000000, 10: 700000000, 11: 2500000000, 12: 8500000000,
+});
+const HIDDEN_WEAPONS = Object.freeze([
+  { "Tên": 'Quan Âm Hữu Lệ', "Khớp": /Quan Âm Hữu Lệ/iu, "Đỉnh": 450000000, "Phá phòng pháp tắc": true, "Rút cạn hồn lực": true, "Cần tứ tuyệt": true, "Giải thích": 'Xuyên thấu bỏ qua phòng ngự một điểm, đánh trúng có thể vượt bậc trọng thương Chân Thần (chịu ước thúc bất tử thân thần linh nên không giết ngay Chân Thần đầy máu), dùng xong hồn lực về 0' },
+  { "Tên": 'Phật Nộ Đường Liên', "Khớp": /Phật Nộ Đường Liên/iu, "Đỉnh": 35000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Ám khí cơ quan đỉnh phong Đường Môn oanh tạc diện rộng, đủ trọng thương hoặc oanh sát Phong Hào Đấu La bình thường' },
+  { "Tên": 'Bồ Đề Huyết', "Khớp": /Bồ Đề Huyết/iu, "Đỉnh": 22000000, "Phá phòng pháp tắc": true, "Rút cạn hồn lực": false, "Cần tứ tuyệt": true, "Giải thích": 'Ngưng huyết hóa tinh tập kích phá phòng' },
+  { "Tên": 'Diêm Vương Thiếp', "Khớp": /Diêm Vương Thiếp/iu, "Đỉnh": 12000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Châm độc cực trí bám xương, không có thần quang hộ thể hoặc tịnh hóa cực trí trúng phải sẽ trọng thương' },
+  { "Tên": 'Bạo Vũ Lê Hoa Châm', "Khớp": /Bạo Vũ Lê Hoa Châm/iu, "Đỉnh": 9000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Hai mươi bảy châm liên châu bắn phá cương khí hộ thể' },
+  { "Tên": 'Khổng Tước Linh', "Khớp": /Khổng Tước Linh/iu, "Đỉnh": 1800000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Ba trăm sáu mươi lăm ám khí hình quạt bao phủ cường giả trung hạ giai' },
+  { "Tên": 'Tử Mẫu Truy Hồn Đoạt Mệnh Đảm', "Khớp": /Truy Hồn Đoạt Mệnh Đảm/iu, "Đỉnh": 450000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Song cầu sương độc tập kích bất ngờ' },
+  { "Tên": 'Gia Cát Thần Nỏ', "Khớp": /Gia Cát Thần Nỏ/iu, "Đỉnh": 35000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Nỏ thần phóng loạt uy hiếp Hồn Tông trở xuống' },
+]);
+
+function inferArtifactTier(name, rawTier, desc) {
+  if (rawTier === 'Bán Thần Khí' || rawTier === 'Thần Khí' || rawTier === 'Siêu Thần Khí') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (ARTIFACT_SUPER_RE.test(text)) return 'Siêu Thần Khí';
+  if (ARTIFACT_HALF_RE.test(text)) return 'Bán Thần Khí';
+  return 'Thần Khí';
+}
+
+function inferFusionTier(name, rawTier, desc) {
+  if (rawTier === 'Phổ thông' || rawTier === 'Đỉnh cấp' || rawTier === 'Thần cấp' || rawTier === 'Siêu Thần cấp') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (FUSION_SUPER_RE.test(text)) return 'Siêu Thần cấp';
+  if (FUSION_GOD_RE.test(text)) return 'Thần cấp';
+  if (FUSION_TOP_RE.test(text)) return 'Đỉnh cấp';
+  return 'Phổ thông';
+}
+
+/** Tầng bậc sinh mệnh: 0=Phàm tục, 1=Chân Thần giữ Thần vị, 2=Thần Vương */
+function lifeTierOf(p, part) {
+  const seat = p && p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  const rank = (seat && seat['Thần giai']) || (p && p['Thần giai']) || '';
+  if (rank === 'Thần Vương') return 2;
+  if (seat || (rank && GOD_BASE_POWER[rank] >= 800000000)) return 1;
+  return 0;
+}
+
+/** Tính Chiến lực cơ chuẩn tu vi (chưa nhân ba vùng trang bị) */
+function calcBasePower(p, part) {
+  if (!p) return 10;
+  let base = 10;
+  const isBeast = !isNum(p['Cấp bậc Hồn lực']) && isNum(p['Niên hạn tu vi']);
+  if (isNum(p['Cấp bậc Hồn lực'])) {
+    base = basePowerAtLv(p['Cấp bậc Hồn lực']);
+    if (p['Cấp bậc Hồn lực'] === 99 && !isTrueGod(p)) {
+      if (PEAK_BASE_POWER[p['Cực hạn giai vị']]) base = Math.max(base, PEAK_BASE_POWER[p['Cực hạn giai vị']]);
+      const sp = p['Tinh thần lực'] || {};
+      if (!sp['Thần thức'] && spiritRealm(sp['Điểm số'], part) === 'Thần Nguyên Cảnh') base = Math.round(base * 1.18);
+    }
+  } else if (isBeast) {
+    base = beastBasePower(p['Niên hạn tu vi'], p['Hung thú']);
+    if (isNonCombatBeast(p)) base = Math.min(base, 45000);
+  }
+  const seat = p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  if (seat && GOD_BASE_POWER[seat['Thần giai']]) base = Math.max(base, GOD_BASE_POWER[seat['Thần giai']]);
+  if (!seat && p['Thần giai'] && GOD_BASE_POWER[p['Thần giai']]) base = Math.max(base, GOD_BASE_POWER[p['Thần giai']]);
+  return Math.max(8, Math.round(base));
+}
+
+/** Vùng nhân 1: Thiên phú Bản nguyên (Võ Hồn × Huyết mạch & Khí vận; hỗ trợ 5 ô huyết mạch, đồng nguyên Long Thần, giải phóng dần khi cấp thấp & hội tụ Phàm–Thần) */
+function calcOriginMultiplier(p, baseLv, details) {
+  let soulSum = 0;
+  let bloodSum = 0;
+  const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
+  const souls = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] !== 'Huyết mạch');
+  const bloodRings = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] === 'Huyết mạch');
+  const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
+
+  if (souls.length || bloodRings.length) {
+    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
+    let bestQuality = cur ? cur['Phẩm chất'] : null;
+    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
+    for (const [, bw] of bloodRings) {
+      const bq = bw && bw['Phẩm chất'];
+      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
+      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    }
+    if (bestQg !== 0) {
+      const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
+      soulSum += effQg;
+      details.push(`Võ Hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
+    }
+    if (souls.length >= 2) {
+      const allSuper = souls.every(([, sw]) => sw && (sw['Phẩm chất'] === 'Siêu Thần cấp' || sw['Phẩm chất'] === 'Thần cấp'));
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      soulSum += extra;
+      details.push(`Nội tại ${souls.length >= 3 ? 'Tam sinh' : 'Song sinh'} Võ Hồn +${Math.round(extra * 100)}%`);
+    } else if (souls.length === 1 && bloodRings.length >= 1) {
+      const extra = 0.18 * lvScale;
+      soulSum += extra;
+      details.push(`Song tu Võ Hồn – Khí Huyết +${Math.round(extra * 100)}%`);
+    }
+  }
+  if (isNum(p && p['Hồn lực tiên thiên']) && p['Hồn lực tiên thiên'] >= 10) {
+    soulSum += p['Hồn lực tiên thiên'] >= 20 ? 0.12 : 0.05;
+  }
+
+  let sealRings = 0;
+  const bList = entriesOf(p && p['Huyết mạch']).map(([bn, b]) => {
+    const pur = clampN(isNum(b && b['Nồng độ']) ? b['Nồng độ'] : 60, 0, 100);
+    const tier = (b && b['Phẩm cấp']) || (typeof bloodTier === 'function' && b ? bloodTier(b['Nguồn vị'], pur) : 'Phàm Huyết');
+    const baseG = BLOOD_TIER_GAIN[tier] || 0.06;
+    const cap = Math.max(1, isNum(b && b['Giới hạn thức tỉnh']) && b['Giới hạn thức tỉnh'] > 0 ? b['Giới hạn thức tỉnh'] : 9);
+    const wake = clampN(isNum(b && b['Tầng thức tỉnh']) ? b['Tầng thức tỉnh'] : 0, 0, cap);
+    if (cap === 18 && wake >= 2) sealRings = Math.max(sealRings, Math.min(9, Math.floor(wake / 2)));
+    const pK = 0.42 + 0.58 * (pur / 100);
+    const wK = 0.28 + 0.72 * Math.pow(wake / cap, 1.15);
+    const g = baseG * pK * wK * lvScale;
+    return { bn, tier, g };
+  }).sort((a, b) => b.g - a.g);
+
+  if (bList.length) {
+    let bg = bList[0].g + bList.slice(1).reduce((acc, x) => acc + x.g * 0.48, 0);
+    if (isBeastOnly) bg = Math.max(0, bg - beastExpectedBloodGain(p['Niên hạn tu vi'], p['Hung thú']));
+    if (bg >= 0.02) {
+      bloodSum += bg;
+      const subCnt = bList.length - 1;
+      details.push(`${bList[0].bn} (${bList[0].tier}${subCnt > 0 ? ` + ${subCnt} mạch phụ` : ''}) +${Math.round(bg * 100)}%`);
+    }
+  }
+
+  let brCount = 0;
+  for (const [, bw] of bloodRings) brCount += ((bw && bw['Hồn hoàn']) || []).length;
+  const effBrCount = Math.max(brCount, sealRings);
+  if (effBrCount > 0) {
+    const brg = calcBloodRingGain(effBrCount) * lvScale;
+    bloodSum += brg;
+    details.push(`Khí Huyết Hồn Hoàn×${effBrCount} +${Math.round(brg * 100)}%`);
+  }
+
+  if (p && p['Khí vận'] && isObj(p['Khí vận']['Từ khóa'])) {
+    let lg = 0;
+    for (const [, e] of entriesOf(p['Khí vận']['Từ khóa'])) {
+      if (!e || e['Trạng thái'] !== 'Đang hiệu lực') continue;
+      if (e['Phẩm cấp'] === 'Ách' || e['Phẩm cấp'] === 'Tuyệt') {
+        if (/suy yếu|trọng thương|phản phệ|thể yếu|tổn hao/iu.test((e['Cái giá'] || '') + ' ' + (e['Hiệu quả'] || ''))) {
+          lg += LUCK_COMBAT_TIER[e['Phẩm cấp']] || -0.08;
+        }
+      } else if (e['Hạng mục'] === 'Thể chất' || e['Hạng mục'] === 'Huyết mạch' || LUCK_COMBAT_RE.test(e['Hiệu quả'] || '')) {
+        lg += LUCK_COMBAT_TIER[e['Phẩm cấp']] || 0.04;
+      }
+    }
+    lg = clampN(lg, -0.25, 0.55);
+    if (Math.abs(lg) >= 0.02) {
+      bloodSum += lg;
+      details.push(`Khí vận mệnh cách ${lg > 0 ? '+' : ''}${Math.round(lg * 100)}%`);
+    }
+  }
+
+  const dScale = divineScale(baseLv);
+  const sScaled = soulSum > 0 ? soulSum * dScale : soulSum;
+  const bScaled = bloodSum > 0 ? bloodSum * dScale : bloodSum;
+  const mSoul = Math.max(0.55, 1 + softGain(sScaled, 2.2, 0.60));
+  const mBlood = Math.max(0.70, 1 + softGain(bScaled, 4.2, 0.62));
+  return Math.max(0.55, Math.round((mSoul * mBlood) * 1000) / 1000);
+}
+
+function calcSingleSoulRingGain(rings) {
+  if (!Array.isArray(rings) || !rings.length) return 0;
+  let rg = 0;
+  rings.forEach((r, idx) => {
+    if (!r) return;
+    if (r['Thần cấp']) { rg += 0.24; return; }
+    const y = isNum(r['Niên hạn']) ? r['Niên hạn'] : null;
+    if (y != null && y >= 1000000) { rg += 0.44 + (idx < 6 ? 0.14 : 0); return; }
+    if (r['Hung thú'] || (y != null && y >= 200000)) {
+      const yy = Math.max(200000, y || 200000);
+      rg += 0.26 + 0.09 * Math.log10(yy / 100000) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y >= 100000) {
+      const gl = Math.max(1, Math.floor(y / 100000));
+      rg += 0.20 + 0.03 * (gl - 1) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y > 0 && idx < STD_RING_YEARS.length) {
+      const std = STD_RING_YEARS[idx];
+      const ratio = Math.max(10, y) / std;
+      if (ratio <= 2.0) rg += clampN(0.055 * Math.log10(ratio), -0.05, 0.03);
+      else rg += clampN(0.055 * Math.log10(2.0) + 0.24 * Math.log10(ratio / 2.0), 0, 0.34);
+    }
+  });
+  return rg;
+}
+
+/** Vùng nhân 2: Cấu trúc tu vi (Hồn hoàn chính & phụ, Hồn cốt 6 món + Ngoại phụ, Hồn hạch, Hồn linh, Tinh thần lực, Công pháp & Tự sáng tạo) */
+function calcBuildMultiplier(p, part, baseLv, details) {
+  let sum = 0;
+  const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
+  const souls = entriesOf(p && p['Võ Hồn']).filter(([, sw]) => sw && sw['Hình thái'] !== 'Huyết mạch');
+  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
+
+  if (w) {
+    let rg = calcSingleSoulRingGain(w['Hồn hoàn']);
+    let subRg = 0;
+    for (const [, sw] of souls) {
+      if (sw === w || !Array.isArray(sw['Hồn hoàn']) || !sw['Hồn hoàn'].length) continue;
+      subRg += Math.max(0, calcSingleSoulRingGain(sw['Hồn hoàn'])) * 0.50;
+    }
+    rg += subRg;
+    if (Math.abs(rg) >= 0.03) {
+      sum += rg;
+      details.push(`Cấu hình Hồn hoàn${subRg >= 0.05 ? ' (kèm hoàn phụ)' : ''} ${rg > 0 ? '+' : ''}${Math.round(rg * 100)}%`);
+    }
+  }
+
+  const bones = entriesOf(p && p['Hồn cốt']);
+  if (bones.length) {
+    let bg = 0, mainSlots = 0;
+    for (const [slot, b] of bones) {
+      if (!b) continue;
+      const wt = BONE_SLOT_WEIGHT[slot] || 1.0;
+      if (slot !== 'Ngoại phụ' && BONE_SLOT_WEIGHT[slot]) mainSlots += 1;
+      const y = isNum(b['Niên hạn']) ? b['Niên hạn'] : 10000;
+      let unit = 0.055;
+      if (y >= 1000000) unit = 0.26;
+      else if (y >= 200000) unit = 0.18 + 0.04 * Math.log10(y / 200000);
+      else if (y >= 100000) unit = 0.13;
+      else if (y >= 50000) unit = 0.085;
+      else if (y >= 10000) unit = 0.055;
+      else unit = 0.03;
+      bg += unit * wt;
+    }
+    if (mainSlots >= 6) bg += 0.30;
+    bg = softGain(bg, 0.80, 0.5);
+    if (bg >= 0.02) {
+      sum += bg;
+      details.push(`Hồn cốt×${bones.length}${mainSlots >= 6 ? ' (cộng hưởng 6 bộ phận)' : ''} +${Math.round(bg * 100)}%`);
+    }
+  }
+
+  const coresRaw = p && p['Hồn hạch'];
+  const cores = Array.isArray(coresRaw) ? coresRaw : isObj(coresRaw) ? Object.values(coresRaw) : [];
+  if (cores.length) {
+    let cg = 0;
+    for (const c of cores) {
+      if (!c) continue;
+      const st = String(c['Giai đoạn'] || '');
+      if (st === 'Ngưng thành' || st === 'Thoái biến') cg += CORE_FORM_GAIN[c['Hình thái']] || 0.12;
+      else if (st === 'Sơ hình') cg += 0.04;
+      else if (/Nứt|Vỡ/iu.test(st)) cg -= 0.16;
+      else if (/Tổn thương/iu.test(st)) cg -= 0.10;
+      else if (/Phong ấn/iu.test(st)) cg -= 0.06;
+    }
+    if (isBeastOnly && p['Niên hạn tu vi'] >= 100000 && cg > 0) cg = Math.max(0, cg - 0.16);
+    cg = clampN(cg, -0.35, 0.72);
+    if (Math.abs(cg) >= 0.03) {
+      sum += cg;
+      details.push(`Hồn hạch×${cores.length} ${cg > 0 ? '+' : ''}${Math.round(cg * 100)}%`);
+    }
+  }
+
+  let spg = 0;
+  for (const [, sw] of entriesOf(p && p['Võ Hồn'])) {
+    for (const [, sp] of entriesOf(sw && sw['Hồn linh'])) {
+      if (!sp || (sp['Trạng thái'] && sp['Trạng thái'] !== 'Bình thường') || sp['Có ý thức'] === false) continue;
+      const y = isNum(sp['Niên hạn']) ? sp['Niên hạn'] : 0;
+      if (y >= 1000000) spg += 0.14;
+      else if (sp['Hung thú'] || y >= 200000) spg += 0.10;
+      else if (y >= 100000) spg += 0.06;
+      else if (y >= 10000) spg += 0.025;
+    }
+  }
+  spg = Math.min(0.38, spg);
+  if (spg >= 0.03) {
+    sum += spg;
+    details.push(`Hồn linh hiệp chiến +${Math.round(spg * 100)}%`);
+  }
+
+  const sp = (p && p['Tinh thần lực']) || {};
+  const L = isNum(p && p['Cấp bậc Hồn lực']) ? p['Cấp bậc Hồn lực'] : isBeastOnly ? Math.min(99, realmLvOfPower(beastBasePower(p['Niên hạn tu vi'], p['Hung thú']))) : 0;
+  if (sp['Thần thức'] && !isTrueGod(p) && L < 100) {
+    sum += 0.45;
+    details.push('Phàm thân tu xuất Thần thức +45%');
+  } else if (isNum(sp['Điểm số']) && L > 0 && L < 100) {
+    const curRealm = SPIRIT_REALMS.indexOf(spiritRealm(sp['Điểm số'], part));
+    const expRealm = L < 20 ? 0 : L < 45 ? 1 : L < 70 ? 2 : L < 88 ? 3 : L < 98 ? 4 : 5;
+    const diff = curRealm - expRealm;
+    if (diff > 0) {
+      const sg = Math.min(0.32, diff * 0.11);
+      sum += sg;
+      details.push(`Tinh thần vượt bậc (${SPIRIT_REALMS[curRealm]}) +${Math.round(sg * 100)}%`);
+    }
+  }
+
+  let artG = 0;
+  for (const [, a] of entriesOf(p && p['Công pháp'])) {
+    if (!a || (a['Thẻ công pháp'] && a['Thẻ công pháp']['Đang vận chuyển'] === false)) continue;
+    const txt = `${a['Độ thuần thục'] || ''} ${a['Số tầng'] || ''}`;
+    if (/viên mãn|hạo hãn|đại thành|nhập vi|đệ cửu|đệ bát|đệ thất|tầng 9|tầng 8|tầng 7|cực cảnh|圆满|大成/iu.test(txt)) artG += 0.08;
+    else if (/tinh thông|tiểu thành|đệ lục|đệ ngũ|đệ tứ|tầng 6|tầng 5|tầng 4|giới tử|精通|小成/iu.test(txt)) artG += 0.05;
+    else artG += 0.025;
+  }
+  artG = Math.min(0.24, artG);
+
+  const moveScores = entriesOf(p && p['Tự sáng tạo Hồn kỹ']).map(([, m]) => {
+    const prof = String((m && m['Độ thuần thục']) || '');
+    for (const [k, v] of Object.entries(SELF_SKILL_GAIN)) if (prof.includes(k)) return v;
+    return 0.05;
+  }).sort((a, b) => b - a);
+  const moveG = Math.min(0.42, moveScores.slice(0, 3).reduce((a, b) => a + b, 0));
+  if (artG + moveG >= 0.03) {
+    sum += artG + moveG;
+    details.push(`Công pháp & Tuyệt học tự sáng tạo +${Math.round((artG + moveG) * 100)}%`);
+  }
+
+  const dScale = divineScale(baseLv);
+  const scaledSum = sum > 0 ? sum * dScale : sum;
+  return Math.max(0.60, Math.round((1 + softGain(scaledSum, 2.6, 0.62)) * 1000) / 1000);
+}
+
+/** Hệ số mặc Đấu khải (1–6 chữ) */
+function calcArmorMul(armor, refLv) {
+  if (!armor || armor['Trạng thái'] !== 'Đang trang bị') return 1;
+  const w = clampN(Math.round(Number(armor['Số chữ']) || 1), 1, 6);
+  const fullMul = linInterp(ARMOR_MUL_PTS[w], Math.max(10, refLv));
+  const gain = Math.max(0, fullMul - 1);
+  const coreK = /cốt lõi|hạch tâm|核心/iu.test(armor['Hình thái'] || '') ? 0.6 : 1;
+  const fitK = isNum(armor['Độ ăn ý']) ? clampN(0.5 + 0.5 * (clampN(armor['Độ ăn ý'], 0, 100) / 100), 0.5, 1) : 1;
+  return 1 + gain * coreK * fitK;
+}
+
+const MANUAL_BUFF_MAP = Object.freeze({
+  "Tăng nhẹ": 0.15, "Hỗ trợ tăng cường": 0.30, "Bí pháp bộc phát": 0.35, "Tạc hoàn tử chiến": 0.75,
+});
+const MANUAL_DEBUFF_MAP = Object.freeze({
+  "Bị hạn chế nhẹ": 0.15, "Trọng thương suy yếu": 0.35, "Pháp tắc phong cấm": 0.60,
+});
+
+function manualEffectRate(name, e) {
+  if (!e || e['Tự động']) return 0;
+  const label = `${name || ''} ${e['Mức độ'] || ''} ${e['Nguồn gốc'] || ''}`;
+  const kind = e['Loại hình'];
+  const tier = e['Mức độ'];
+  if (kind === 'Hạn chế') {
+    if (tier && MANUAL_DEBUFF_MAP[tier]) return -MANUAL_DEBUFF_MAP[tier];
+    if (/phong cấm|phong ấn|cấm cố/iu.test(label)) return -0.55;
+    if (/trọng thương|trọng sang|phản phệ/iu.test(label)) return -0.35;
+    const raw = Math.abs(Number(e['Trị số']) || 0);
+    return -clampN(raw > 1 ? raw / 100 : raw || 0.15, 0.05, 0.65);
+  }
+  if (kind === 'Gia thành') {
+    if (/tạc hoàn|炸环/iu.test(label)) return 0.75;
+    if (tier && MANUAL_BUFF_MAP[tier]) return Math.min(0.35, MANUAL_BUFF_MAP[tier]);
+    const raw = Number(e['Trị số']) || 0;
+    const rate = raw > 1 ? Math.min(0.35, raw * 0.025) : raw;
+    return clampN(rate, 0, 0.35);
+  }
+  return 0;
+}
+
+/** Tính toàn bộ bảng Chiến lực một nhân vật */
+function calcPersonPower(p, part) {
+  const details = [];
+  const base = calcBasePower(p, part);
+  const baseLv = Math.max(isNum(p && p['Cấp bậc Hồn lực']) ? p['Cấp bậc Hồn lực'] : 0, realmLvOfPower(base));
+  const mOrigin = calcOriginMultiplier(p, baseLv, details);
+  const mBuild = calcBuildMultiplier(p, part, baseLv, details);
+  const normal = Math.max(5, Math.round(base * mOrigin * mBuild));
+  const refLv = realmLvOfPower(normal);
+
+  let stateAdd = 0;
+  let armorMul = 1;
+  let mechFloor = 0;
+  const g = (p && p['Trang bị']) || {};
+
+  for (const [wn, w] of entriesOf(p && p['Võ Hồn'])) {
+    if (w && w['Võ Hồn Chân Thân'] === 'Đang triển khai') {
+      const avatarG = w['Phẩm chất'] === 'Siêu Thần cấp' ? 0.48 : w['Phẩm chất'] === 'Thần cấp' ? 0.40 : 0.32;
+      stateAdd += avatarG;
+      details.push(`Chân thân ${wn} triển khai +${Math.round(avatarG * 100)}%`);
+      break;
+    }
+  }
+
+  for (const [dn, d] of entriesOf(p && p['Lĩnh vực'])) {
+    if (!d || d['Trạng thái'] !== 'Đang triển khai') continue;
+    const pct = clampN(Number(d['Phần trăm gia thành']) || 0, 0, 200);
+    const dg = (d['Tầng bậc'] === 'Thần cấp' ? 0.60 : 0.22) + (pct / 100) * 0.35;
+    stateAdd += dg;
+    details.push(`${dn} triển khai +${Math.round(dg * 100)}%`);
+  }
+
+  if (g['Đấu khải'] && g['Đấu khải']['Trạng thái'] === 'Đang trang bị') {
+    armorMul = calcArmorMul(g['Đấu khải'], refLv);
+    if (armorMul > 1.01) details.push(`Mặc Đấu khải ${g['Đấu khải']['Số chữ'] || 1} chữ ×${armorMul.toFixed(2)}`);
+  }
+  if (g['Cơ giáp'] && /lái|xuất chiến|khởi động|kích hoạt|tác chiến|đang dùng|trang bị/iu.test(g['Cơ giáp']['Trạng thái'] || '')) {
+    mechFloor = MECH_POWER_FLOOR[g['Cơ giáp']['Màu sắc']] || 0;
+  }
+
+  const rawArts = entriesOf(p && p['Thần đồ'] && p['Thần đồ']['Thần khí']).filter(([, art]) => art && art['Đang trang bị'] !== false);
+  const hasDragonGodSpear = rawArts.some(([an]) => /Long Thần Thương/iu.test(an));
+  const eqArts = [];
+  let superBacklash = null;
+  const mortalArtK = baseLv < 60 ? 1.85 : baseLv < 95 ? (1.85 - 0.85 * ((baseLv - 60) / 35)) : 1.0;
+  for (const [an, art] of rawArts) {
+    if (hasDragonGodSpear && /Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương/iu.test(an) && !/Long Thần Thương/iu.test(an)) continue;
+    const tier = inferArtifactTier(an, art['Phẩm cấp'], art['Giải thích']);
+    const aff = clampN(isNum(art['Độ thân hòa']) ? art['Độ thân hòa'] : 50, 0, 100);
+    const affK = 0.35 + 0.65 * (aff / 100);
+    const baseAg = /Long Thần Thương|Tam Giới Thẩm Phán Chi Kiếm/iu.test(an) ? 2.25 : (ARTIFACT_GAIN[tier] || 0.5);
+    const ag = baseAg * affK * (tier === 'Siêu Thần Khí' ? mortalArtK : 1.0);
+    eqArts.push({ an, tier, aff, ag });
+  }
+  eqArts.sort((a, b) => b.ag - a.ag);
+  if (eqArts.length) {
+    const bestArt = eqArts[0];
+    const extraArts = eqArts.slice(1, 3);
+    const extraAg = extraArts.reduce((acc, x) => acc + x.ag * 0.32, 0);
+    const totalAg = bestArt.ag + extraAg;
+    stateAdd += totalAg;
+    const extraTxt = extraArts.length ? ` (cộng hưởng ${extraArts.map((x) => x.an).join(', ')})` : '';
+    details.push(`Cầm ${bestArt.tier} "${bestArt.an}"${extraTxt} +${Math.round(totalAg * 100)}%`);
+    if (bestArt.tier === 'Siêu Thần Khí' && lifeTierOf(p, part) === 0 && bestArt.aff < 80) {
+      const hpCost = Math.max(5, Math.round((80 - bestArt.aff) * 0.35));
+      superBacklash = {
+        "Thần khí": bestArt.an,
+        "Độ thân hòa": bestArt.aff,
+        "Trừ khí huyết mỗi hiệp": hpCost,
+        "Giải thích": `Phàm thân độ thân hòa thấp (${bestArt.aff}%) cưỡng ép thúc giục Siêu Thần Khí, mỗi hiệp phản phệ khoảng ${hpCost}% khí huyết`,
+      };
+    }
+  }
+
+  let manualBuff = 0, manualDebuff = 0;
+  for (const [en, ef] of entriesOf(p && p['Trạng thái hiệu lực'])) {
+    const r = manualEffectRate(en, ef);
+    if (r > 0) manualBuff = Math.max(manualBuff, r);
+    else if (r < 0) manualDebuff += -r;
+  }
+  stateAdd += manualBuff;
+
+  let combat = normal * armorMul * (1 + stateAdd);
+  if (mechFloor > 0) {
+    if (armorMul > 1.01) combat = Math.max(combat, mechFloor) * 1.18;
+    else combat = Math.max(combat, mechFloor);
+  }
+
+  let penaltyMul = Math.max(0.25, 1 - Math.min(0.75, manualDebuff));
+  const res = (p && p['Tài nguyên']) || {};
+  const hp = isNum(res['Khí huyết hình chiếu']) ? res['Khí huyết hình chiếu'] : isNum(res['Khí huyết']) ? res['Khí huyết'] : 100;
+  const wounds = Array.isArray(p && p['Thương thế']) ? p['Thương thế'].join(' ') : '';
+  if (hp <= 0 || /hấp hối|thoi thóp/iu.test(wounds)) penaltyMul *= 0.25;
+  else if (hp <= 20 || /trọng thương|đứt kinh mạch|tổn thương bản nguyên/iu.test(wounds)) penaltyMul *= 0.58;
+  else if (hp < 50) penaltyMul *= 0.85;
+
+  if (isNum(res['Hồn lực']) && res['Hồn lực'] <= 0) {
+    penaltyMul *= 0.24;
+    details.push('Cạn kiệt Hồn lực ×0.24');
+  }
+  combat = Math.max(1, Math.round(combat * penaltyMul));
+
+  return {
+    "Thường thái": normal,
+    "Thực chiến": combat,
+    "Văn bản thường thái": fmtPower(normal),
+    "Văn bản thực chiến": fmtPower(combat),
+    "Bậc quy đổi": realmLvOfPower(combat),
+    "Cảnh giới quy đổi": realmTextOfPower(combat, part),
+    "Vùng nhân": {
+      "Cơ chuẩn": base,
+      "Bản nguyên": mOrigin,
+      "Cấu trúc": mBuild,
+      "Trạng thái": Math.round((combat / Math.max(1, normal)) * 100) / 100,
+      "Chi tiết": details.slice(0, 8),
+    },
+    "Phụ tải Siêu Thần Khí": superBacklash,
+  };
+}
+
+/** Hợp toán Dung hợp kỹ đang thi triển */
+function applyActiveFusions(root, part) {
+  if (!root || !root['Nhân vật chính']) return;
+  const hero = root['Nhân vật chính'];
+  const allPeople = { [hero['Họ tên'] || 'Nhân vật chính']: hero, ...(root['Nhân vật'] || {}) };
+  const applyOne = (who) => {
+    if (!who || !who['Chiến lực']) return;
+    for (const [fn, fu] of entriesOf(who['Dung hợp kỹ'])) {
+      if (!fu || fu['Trạng thái'] !== 'Đang thi triển') continue;
+      const tier = inferFusionTier(fn, fu['Phẩm cấp'], fu['Hiệu quả']);
+      const fit = clampN(isNum(fu['Độ ăn ý']) ? fu['Độ ăn ý'] : 80, 0, 100);
+      const mul = (FUSION_TIER_MUL[tier] || 1.8) * (0.6 + 0.4 * (fit / 100));
+      let partnerSum = 0;
+      const partners = Array.isArray(fu['Cộng sự']) ? fu['Cộng sự'] : [];
+      for (const pn of partners) {
+        const partner = allPeople[pn];
+        if (partner && partner !== who && partner['Chiến lực']) partnerSum += partner['Chiến lực']['Thực chiến'];
+      }
+      const fused = partnerSum > 0
+        ? Math.round((who['Chiến lực']['Thực chiến'] + partnerSum) * mul)
+        : Math.round(who['Chiến lực']['Thực chiến'] * (1 + (mul - 1) * 0.72));
+      const shownMul = partnerSum > 0 ? mul : (1 + (mul - 1) * 0.72);
+      if (fused > who['Chiến lực']['Thực chiến']) {
+        who['Chiến lực']['Thực chiến'] = fused;
+        who['Chiến lực']['Văn bản thực chiến'] = fmtPower(fused);
+        who['Chiến lực']['Bậc quy đổi'] = realmLvOfPower(fused);
+        who['Chiến lực']['Cảnh giới quy đổi'] = realmTextOfPower(fused, part);
+        who['Chiến lực']['Vùng nhân']['Trạng thái'] = Math.round((fused / Math.max(1, who['Chiến lực']['Thường thái'])) * 100) / 100;
+        who['Chiến lực']['Vùng nhân']['Chi tiết'] = [
+          `${partnerSum > 0 ? 'Kỹ năng dung hợp' : 'Tự thể dung hợp'} "${fn}" (${tier} · ×${shownMul.toFixed(1)})`,
+          ...(who['Chiến lực']['Vùng nhân']['Chi tiết'] || []),
+        ].slice(0, 8);
+      }
+      break;
+    }
+  };
+  applyOne(hero);
+  for (const [, npc] of entriesOf(root['Nhân vật'])) applyOne(npc);
+}
+
+// ───────── 3. So sánh tỷ lệ Chiến lực & Động cơ Xúc xắc đối kháng 2d10 ─────────
+function comparePower(heroPower, foePower) {
+  const hp = Math.max(1, Number(heroPower) || 1);
+  const fp = Math.max(1, Number(foePower) || 1);
+  const ratio = hp / fp;
+  const logR = Math.log10(ratio);
+  const deltaP = clampN(Math.round(8 * logR), -24, 24);
+  const fmtRatio = ratio >= 100 ? Math.round(ratio) + 'x' : ratio >= 10 ? ratio.toFixed(1) + 'x' : ratio.toFixed(2) + 'x';
+  let situation;
+  if (ratio >= 30) situation = 'Nghiền ép tuyệt đối';
+  else if (ratio >= 10) situation = 'Nghiền ép';
+  else if (ratio >= 3.2) situation = 'Áp chế vững';
+  else if (ratio >= 1.5) situation = 'Chiếm ưu thế';
+  else if (ratio > 0.66) situation = 'Ngang tài ngang sức';
+  else if (ratio > 0.31) situation = 'Hơi lép vế';
+  else if (ratio > 0.10) situation = 'Bị áp chế';
+  else if (ratio > 0.033) situation = 'Bị nghiền ép';
+  else situation = 'Tuyệt cảnh cách biệt';
+
+  const stronger = ratio > 1.25 ? 'Nhân vật chính' : ratio < 0.8 ? 'Đối phương' : 'Tương đương';
+  const escapeMode = deltaP <= -12;
+  const invText = ratio >= 1
+    ? `Thực chiến của Nhân vật chính gấp khoảng ${fmtRatio} đối phương`
+    : `Thực chiến của đối phương gấp khoảng ${(1 / ratio >= 100 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1))} lần Nhân vật chính`;
+  return {
+    "Tỷ lệ": Math.round(ratio * 100) / 100,
+    "Văn bản tỷ lệ": fmtRatio,
+    "Cục diện": situation,
+    "Bên mạnh": stronger,
+    "Hiệu chỉnh xúc xắc": deltaP,
+    "Chế độ thoát thân": escapeMode,
+    "Giải thích": `${invText} (hiệu chỉnh chiến lực xúc xắc ${deltaP >= 0 ? '+' + deltaP : deltaP})`,
+  };
+}
+
+const COUNTER_PAIRS = Object.freeze([
+  [/Quang minh|Thần thánh|Thái dương|Thánh quang/iu, /Hắc ám|Tà ác|Tử linh|Oán linh|Thâm uyên|Quỷ/iu],
+  [/Băng|Hàn|Tuyết/iu, /Hỏa|Viêm|Sí/iu],
+  [/Chí dương|Thuần dương|Liệt dương/iu, /Chí âm|Cực âm|U minh/iu],
+  [/Sinh mệnh|Sáng sinh/iu, /Tử vong|Tịch diệt|Hủy diệt/iu],
+  [/Lôi|Lôi đình|Thiên lôi/iu, /Tà|Âm hồn|Tử linh/iu],
+]);
+
+function extractSoulAttrs(p) {
+  const normal = [], ultimate = [];
+  for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
+    for (const a of (w && w['Thuộc tính']) || []) {
+      if (!a || !a['Tên gọi']) continue;
+      normal.push(a['Tên gọi']);
+      if (a['Cực chí']) ultimate.push(a['Tên gọi']);
+    }
+  }
+  return { normal, ultimate };
+}
+
+function calcAttrMod(hero, foe) {
+  const ha = extractSoulAttrs(hero), fa = extractSoulAttrs(foe);
+  let mod = 0;
+  const notes = [];
+  for (const u of ha.ultimate) {
+    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực chí chi ${u} áp chế đồng thuộc tính +2`); break; }
+  }
+  for (const u of fa.ultimate) {
+    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực chí chi ${u} của địch áp chế -2`); break; }
+  }
+  for (const [rA, rB] of COUNTER_PAIRS) {
+    const hUltA = ha.ultimate.some((x) => rA.test(x)), fHasB = fa.normal.some((x) => rB.test(x)), fUltB = fa.ultimate.some((x) => rB.test(x));
+    const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
+    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực chí thuộc tính khắc chế +2'); break; }
+    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực chí thuộc tính của địch khắc chế -2'); break; }
+  }
+  return { mod: clampN(mod, -3, 3), notes };
+}
+
+function hasTangFourArts(hero) {
+  const arts = Object.keys((hero && hero['Công pháp']) || {}).join(' ');
+  let hit = 0;
+  for (const re of [/Huyền Thiên Công/iu, /Tử Cực Ma Đồng/iu, /Quỷ Ảnh Mê Tung/iu, /Huyền Ngọc Thủ|Khống Hạc Cầm Long/iu]) if (re.test(arts)) hit += 1;
+  return hit >= 3;
+}
+
+function resolveDisposableWeapon(stat, tacticWeaponName, userText) {
+  const h = (stat && stat['Nhân vật chính']) || {};
+  const shells = (h['Trang bị'] && h['Trang bị']['Đạn pháo định trang']) || {};
+  const bag = (stat && stat['Hành trang']) || {};
+  const query = `${tacticWeaponName || ''} ${userText || ''}`.trim();
+  if (!query) return null;
+
+  for (const [sn, sh] of entriesOf(shells)) {
+    if (!sh || !(sh['Số lượng'] > 0)) continue;
+    if ((tacticWeaponName && tacticWeaponName === sn) || (sn.length >= 2 && query.includes(sn))) {
+      const lv = clampN(Math.round(Number(sh['Cấp độ']) || 1), 1, 12);
+      return {
+        "Hạng mục": 'Đạn pháo định trang', "Tên gọi": sn, "Cấp độ": lv, "Đỉnh": SHELL_PEAK_POWER[lv] || 1000,
+        "Phá phòng pháp tắc": lv >= 12, "Rút cạn hồn lực": false, "Đường dẫn kho": 'Đạn pháo định trang',
+        "Giải thích": `Đạn pháo hồn đạo định trang cấp ${lv} uy lực đỉnh ${fmtPower(SHELL_PEAK_POWER[lv] || 1000)}`,
+      };
+    }
+  }
+  for (const hw of HIDDEN_WEAPONS) {
+    if (!hw['Khớp'].test(query)) continue;
+    const bagHit = entriesOf(bag).find(([bn, it]) => it && it['Số lượng'] > 0 && hw['Khớp'].test(bn));
+    if (!bagHit) continue;
+    let peak = hw['Đỉnh'];
+    let canPierce = hw['Phá phòng pháp tắc'];
+    if (hw['Cần tứ tuyệt'] && !hasTangFourArts(h)) {
+      peak = Math.round(peak * 0.15);
+      canPierce = false;
+    }
+    return {
+      "Hạng mục": 'Tuyệt thế ám khí', "Tên gọi": bagHit[0], "Đỉnh": peak, "Phá phòng pháp tắc": canPierce, "Rút cạn hồn lực": hw['Rút cạn hồn lực'],
+      "Đường dẫn kho": 'Hành trang', "Giải thích": hw['Giải thích'] + (hw['Cần tứ tuyệt'] && !canPierce ? ' (chưa tu thành Đường Môn Tứ Tuyệt, chưa kích hoạt cực cảnh bỏ qua phòng ngự)' : ''),
+    };
+  }
+  return null;
+}
+
+const TERRAIN_MOD = Object.freeze({ "Sân nhà đại ưu": 2, "Có chút địa lợi": 1, "Trung lập": 0, "Địa hình bất lợi": -1, "Tuyệt địa bị kìm": -2 });
+const INIT_MOD = Object.freeze({ "Đánh lén đắc thủ": 2, "Chiếm trước tiên cơ": 1, "Giao phong bình thường": 0, "Bị tập kích vội": -2, "Rơi vào phục kích": -3 });
+const FOE_STATE_MOD = Object.freeze({ "Bình thường": 0, "Khinh địch chủ quan": 2, "Phân tâm bị kìm": 2, "Tử chiến cuồng bạo": -1 });
+const TACTIC_META = Object.freeze({
+  "Giao phong thường quy": { mod: 0, atkScale: 1, defScale: 1, label: 'Giao phong thường quy' },
+  "Dốc toàn lực cường công": { mod: 1, atkScale: 1.25, defScale: 1.25, label: 'Dốc toàn lực cường công (thương tích hai bên tăng, tiêu hao hồn lực gấp đôi)' },
+  "Du đấu tích thế": { mod: 0, atkScale: 0.5, defScale: 0.55, poiseNext: 2, label: 'Du đấu tích thế (hiệp này giảm nửa tổn thất, hiệp sau Tích thế +2)' },
+  "Tử thủ chống đỡ": { mod: 1, atkScale: 0.2, defScale: 0.45, label: 'Tử thủ chống đỡ (bỏ cường công, ép giảm mạnh thương tích bản thân)' },
+  "Át chủ bài sát khí": { mod: 1, atkScale: 1.35, defScale: 1.1, label: 'Át chủ bài sát khí (dốc lực tung đòn quyết định)' },
+  "Cưỡng ép đột vây": { mod: 0, atkScale: 0, defScale: 0.7, escape: true, label: 'Cưỡng ép đột vây (kiểm định thoát khỏi chiến trường)' },
+});
+
+function roll2d10(rand = Math.random) {
+  const d1 = 1 + Math.floor(rand() * 10);
+  const d2 = 1 + Math.floor(rand() * 10);
+  const crit = d1 === 10 && d2 === 10 ? 2 : d1 === 1 && d2 === 1 ? -2 : 0;
+  return { d1, d2, sum: d1 + d2, crit, total: d1 + d2 + crit };
+}
+
+/** Tạo ngẫu nhiên thực《Kiểm định xúc xắc đối kháng hiệp này》 (chỉ chạy khi đang giao chiến hoặc người chơi chọn chiến thuật) */
+function rollBattleVerdict(stat, opts = {}) {
+  const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
+  const userText = String(opts.userText || '');
+  const part = (stat && stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || 'Đấu 1';
+  const H = (stat && stat['Nhân vật chính']) || {};
+  const B = (stat && stat['Chiến đấu']) || {};
+  const heroP = (H['Chiến lực'] && H['Chiến lực']['Thực chiến']) || calcPersonPower(H, part)['Thực chiến'];
+
+  let oppName = opts.targetName || null;
+  let oppObj = null;
+  let linkedNpc = null;
+  const oppEntries = entriesOf(B['Đối thủ']);
+  if (oppEntries.length) {
+    const picked = (B['Chiến thuật'] && B['Chiến thuật']['Mục tiêu'] && B['Đối thủ'][B['Chiến thuật']['Mục tiêu']])
+      ? [B['Chiến thuật']['Mục tiêu'], B['Đối thủ'][B['Chiến thuật']['Mục tiêu']]]
+      : oppEntries.slice().sort((a, b) => ((b[1]['Chiến lực'] && b[1]['Chiến lực']['Thực chiến']) || 0) - ((a[1]['Chiến lực'] && a[1]['Chiến lực']['Thực chiến']) || 0))[0];
+    [oppName, oppObj] = picked;
+    linkedNpc = oppObj && oppObj['Hồ sơ'] && stat['Nhân vật'] ? stat['Nhân vật'][oppObj['Hồ sơ']] : null;
+  } else if (B['Chiến thuật'] && B['Chiến thuật']['Mục tiêu'] && stat && stat['Nhân vật'] && stat['Nhân vật'][B['Chiến thuật']['Mục tiêu']]) {
+    oppName = B['Chiến thuật']['Mục tiêu'];
+    linkedNpc = stat['Nhân vật'][oppName];
+  } else if (opts.ambushNpc && stat && stat['Nhân vật'] && stat['Nhân vật'][opts.ambushNpc]) {
+    oppName = opts.ambushNpc;
+    linkedNpc = stat['Nhân vật'][oppName];
+  }
+
+  if (!oppObj && !linkedNpc) return null;
+
+  const foeProfile = linkedNpc || oppObj;
+  const foeP = (oppObj && oppObj['Chiến lực'] && oppObj['Chiến lực']['Thực chiến'])
+    || (linkedNpc && linkedNpc['Chiến lực'] && linkedNpc['Chiến lực']['Thực chiến'])
+    || calcPersonPower(foeProfile, part)['Thực chiến'];
+  const manualKiller = !!(B['Chiến thuật'] && B['Chiến thuật']['Chỉ lệnh'] === 'Át chủ bài sát khí');
+
+  if (heroP / Math.max(1, foeP) >= 50 && lifeTierOf(foeProfile, part) === 0) {
+    return {
+      "Chế độ": 'Nghiền ép dọn sân',
+      "Hiệp": (Number(B['Hiệp']) || 0) + 1,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": heroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": comparePower(heroP, foeP)['Văn bản tỷ lệ'],
+      "Chiến thuật": 'Ra tay nghiền ép',
+      "Xúc xắc phe ta": null,
+      "Xúc xắc đối phương": null,
+      "Chi tiết hiệu chỉnh": [`Chiến lực thực chiến áp đảo hơn 50 lần (${fmtPower(heroP)} vs ${fmtPower(foeP)}), miễn kiểm định một hiệp chế địch`],
+      "Điểm thắng ròng": 20,
+      "Mức độ": 'Càn quét áp đảo',
+      "Trừ máu địch": [50, 100],
+      "Trừ máu phe ta": [0, 0],
+      "Sát khí đã dùng": null,
+      "Chủ động sát khí": false,
+    };
+  }
+
+  const tacKey = (B['Chiến thuật'] && TACTIC_META[B['Chiến thuật']['Chỉ lệnh']]) ? B['Chiến thuật']['Chỉ lệnh'] : (opts.forceEscape ? 'Cưỡng ép đột vây' : 'Giao phong thường quy');
+  const tac = TACTIC_META[tacKey];
+  const weapon = resolveDisposableWeapon(stat, B['Chiến thuật'] && B['Chiến thuật']['Sát khí'], userText);
+  const effHeroP = weapon ? Math.max(heroP, weapon['Đỉnh']) : heroP;
+
+  const cmp = comparePower(effHeroP, foeP);
+  const mods = [];
+  let myMod = 0;
+
+  mods.push(`Tỷ lệ chiến lực ${cmp['Văn bản tỷ lệ']} (ΔP ${cmp['Hiệu chỉnh xúc xắc'] >= 0 ? '+' + cmp['Hiệu chỉnh xúc xắc'] : cmp['Hiệu chỉnh xúc xắc']})`);
+  if (weapon) mods.push(`Động dụng ${weapon['Hạng mục']} "${weapon['Tên gọi']}" (đỉnh ${fmtPower(weapon['Đỉnh'])})`);
+
+  const press = oppObj && oppObj['Áp chế huyết mạch'];
+  if (press && press['Phương hướng']) {
+    const pm = press['Uy áp'] ? 1 : Math.min(3, Math.max(1, press['Chênh lệch'] || 1));
+    if (press['Phương hướng'] === 'Ta áp chế đối phương') { myMod += pm; mods.push(`${press['Uy áp'] ? 'Uy áp huyết mạch' : 'Áp chế huyết mạch'} +${pm}`); }
+    else { myMod -= pm; mods.push(`Chịu ${press['Uy áp'] ? 'uy áp' : 'áp chế'} huyết mạch -${pm}`); }
+  }
+  const attr = calcAttrMod(H, foeProfile);
+  if (attr.mod !== 0) { myMod += attr.mod; mods.push(...attr.notes); }
+
+  const allyCnt = 1 + (Array.isArray(B['Phe ta']) ? B['Phe ta'].filter((n) => n && n !== H['Họ tên']).length : 0);
+  const foeCnt = Math.max(1, oppEntries.length);
+  if (allyCnt > foeCnt) { const m = Math.min(3, allyCnt - foeCnt); myMod += m; mods.push(`Phe ta ${allyCnt} đánh ${foeCnt} hợp kích +${m}`); }
+  else if (foeCnt > allyCnt) { const m = Math.min(3, foeCnt - allyCnt); myMod -= m; mods.push(`Lấy ${allyCnt} địch ${foeCnt} bị vây -${m}`); }
+
+  if (stat && stat['Cốt lõi tự sự'] && stat['Cốt lõi tự sự']['Cốt lõi'] === 'Tố Giảm Cầu Không' && isNum(stat['Cốt lõi tự sự']['Độ Không']) && stat['Cốt lõi tự sự']['Độ Không'] >= 25) {
+    const km = Math.min(3, Math.floor(stat['Cốt lõi tự sự']['Độ Không'] / 30));
+    if (km > 0) { myMod += km; mods.push(`Tố Giảm Cầu Không · Trừng minh sơ hở +${km}`); }
+  }
+  if (isNum(B['Tích thế']) && B['Tích thế'] > 0) {
+    const poise = clampN(B['Tích thế'], 0, 4);
+    myMod += poise;
+    mods.push(`Du đấu tích thế hiệp trước +${poise}`);
+  }
+  if (tac.mod !== 0) { myMod += tac.mod; mods.push(`${tacKey} +${tac.mod}`); }
+
+  const sit = B['Thế trận'] || {};
+  const roundNo = (Number(B['Hiệp']) || 0) + 1;
+  const terM = TERRAIN_MOD[sit['Địa lợi']] || 0;
+  if (terM !== 0) { myMod += terM; mods.push(`Địa lợi · ${sit['Địa lợi']} ${terM > 0 ? '+' + terM : terM}`); }
+  if (roundNo === 1) {
+    const iniM = INIT_MOD[sit['Tiên thủ']] || 0;
+    if (iniM !== 0) { myMod += iniM; mods.push(`Tiên thủ hiệp đầu · ${sit['Tiên thủ']} ${iniM > 0 ? '+' + iniM : iniM}`); }
+  }
+  const fsM = FOE_STATE_MOD[sit['Trạng thái địch']] || 0;
+  if (fsM !== 0) { myMod += fsM; mods.push(`Địch ${sit['Trạng thái địch']} ${fsM > 0 ? '+' + fsM : fsM}`); }
+
+  const myRoll = roll2d10(rand);
+  const foeRoll = roll2d10(rand);
+
+  if (weapon && weapon['Phá phòng pháp tắc'] && cmp['Hiệu chỉnh xúc xắc'] <= -6) {
+    const spiritLv = SPIRIT_REALMS.indexOf((H['Tinh thần lực'] && H['Tinh thần lực']['Cảnh giới']) || '');
+    const eyeMod = (H['Tinh thần lực'] && H['Tinh thần lực']['Thần thức'] ? 4 : Math.max(0, spiritLv - 2)) + (FOE_STATE_MOD[sit['Trạng thái địch']] || 0) + (roundNo === 1 ? 2 : 0);
+    const foeGuard = lifeTierOf(foeProfile, part) >= 2 ? 6 : lifeTierOf(foeProfile, part) >= 1 ? 3 : 1;
+    const pierceNet = (myRoll.total + eyeMod) - (foeRoll.total + foeGuard);
+    mods.push(`Kiểm định xuyên thấu phá phòng pháp tắc (đồng thuật tinh thần +${eyeMod} vs cảnh giác hộ thể địch +${foeGuard})`);
+    const foeIsGod = lifeTierOf(foeProfile, part) >= 1;
+    const hit = pierceNet >= 0;
+    return {
+      "Chế độ": 'Phá phòng pháp tắc',
+      "Hiệp": roundNo,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": heroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+      "Chiến thuật": `${tacKey} · ${weapon['Tên gọi']}`,
+      "Xúc xắc phe ta": myRoll,
+      "Xúc xắc đối phương": foeRoll,
+      "Chi tiết hiệu chỉnh": mods,
+      "Điểm thắng ròng": pierceNet,
+      "Mức độ": hit ? 'Phá phòng trọng thương' : 'Phá phòng chệch hướng',
+      "Trừ máu địch": hit ? [15, 32] : [0, 5],
+      "Khí huyết tối thiểu địch": foeIsGod ? 50 : 1,
+      "Trừ máu phe ta": hit ? [0, 20] : [15, 45],
+      "Sát khí đã dùng": weapon,
+      "Chủ động sát khí": manualKiller,
+      "Tích thế hiệp sau": 0,
+    };
+  }
+
+  const totalAdv = cmp['Hiệu chỉnh xúc xắc'] + myMod;
+  if (tac.escape || totalAdv <= -12) {
+    let escMod = clampN(Math.round(totalAdv * 0.25), -6, 4);
+    const activeW = activeSoul(H);
+    if (activeW && /Mẫn công|Không gian|Phi hành/iu.test(`${activeW['Hệ'] || ''} ${(activeW['Thuộc tính'] || []).map((a) => a['Tên gọi']).join(' ')}`)) {
+      escMod += 2;
+      mods.push('Mẫn công / Không gian cơ động đột vây +2');
+    }
+    if (/Quỷ Ảnh Mê Tung|Thuấn Di|Truyền tống không gian|Hãn Hải Càn Khôn Tráo|Ẩn thân/iu.test(Object.keys(H['Công pháp'] || {}).join(' ') + ' ' + userText)) {
+      escMod += 2;
+      mods.push('Thân pháp bí bảo yểm trợ +2');
+    }
+    const escNet = (myRoll.total + escMod) - foeRoll.total;
+    let tier, myLoss;
+    if (escNet >= 2) { tier = 'Thoát thân thành công'; myLoss = [0, 18]; }
+    else if (escNet >= -4) { tier = 'Khổ chiến cầm cự'; myLoss = [12, 35]; }
+    else { tier = 'Đột vây trúng thương'; myLoss = [30, 75]; }
+    if (!tac.escape) mods.push('Chênh lệch thực lực quá 30 lần: tự động chuyển sang kiểm định sinh cơ thoát thân');
+    return {
+      "Chế độ": 'Kiểm định thoát thân',
+      "Hiệp": roundNo,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": effHeroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+      "Chiến thuật": tac.escape ? 'Cưỡng ép đột vây' : 'Tuyệt cảnh chu toàn',
+      "Xúc xắc phe ta": myRoll,
+      "Xúc xắc đối phương": foeRoll,
+      "Chi tiết hiệu chỉnh": mods,
+      "Điểm thắng ròng": escNet,
+      "Mức độ": tier,
+      "Trừ máu địch": [0, 3],
+      "Trừ máu phe ta": myLoss,
+      "Sát khí đã dùng": weapon,
+      "Chủ động sát khí": manualKiller,
+      "Tích thế hiệp sau": 0,
+    };
+  }
+
+  let net = (myRoll.total + totalAdv) - foeRoll.total;
+  if (cmp['Hiệu chỉnh xúc xắc'] <= -6) net = Math.min(net, 3);
+  else if (cmp['Hiệu chỉnh xúc xắc'] <= -4) net = Math.min(net, 8);
+
+  let tier, foeLoss, myLoss;
+  if (net >= 9) {
+    tier = 'Càn quét áp đảo'; foeLoss = [35, 100]; myLoss = [0, 5];
+  } else if (net >= 4) {
+    tier = 'Chiếm ưu phá phòng'; foeLoss = [15, 35]; myLoss = [0, 10];
+  } else if (net >= -3) {
+    tier = 'Cân bằng ăn miếng trả miếng'; foeLoss = [5, 18]; myLoss = [5, 18];
+  } else if (net >= -8) {
+    tier = 'Bị đẩy lùi trúng thương'; foeLoss = [0, 10]; myLoss = [15, 35];
+  } else {
+    tier = 'Thất bại trọng thương'; foeLoss = [0, 5]; myLoss = [35, 85];
+  }
+
+  const scaleRange = ([lo, hi], k) => [Math.round(lo * k), Math.min(100, Math.round(hi * k))];
+  foeLoss = scaleRange(foeLoss, tac.atkScale);
+  myLoss = scaleRange(myLoss, tac.defScale);
+
+  return {
+    "Chế độ": 'Đối kháng trực diện',
+    "Hiệp": roundNo,
+    "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+    "Tên đối phương": oppName,
+    "Chiến lực phe ta": effHeroP,
+    "Chiến lực đối phương": foeP,
+    "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+    "Chiến thuật": tacKey,
+    "Xúc xắc phe ta": myRoll,
+    "Xúc xắc đối phương": foeRoll,
+    "Chi tiết hiệu chỉnh": mods,
+    "Điểm thắng ròng": net,
+    "Mức độ": tier,
+    "Trừ máu địch": foeLoss,
+    "Trừ máu phe ta": myLoss,
+    "Sát khí đã dùng": weapon,
+    "Chủ động sát khí": manualKiller,
+    "Tích thế hiệp sau": tac.poiseNext ? clampN((Number(B['Tích thế']) || 0) + tac.poiseNext, 0, 4) : 0,
+  };
+}
+
+function formatVerdictPrompt(v) {
+  if (!v) return '';
+  const dH = v['Xúc xắc phe ta'], dF = v['Xúc xắc đối phương'];
+  const diceLine = dH && dF
+    ? `Phe ta 2d10 [${dH.d1}+${dH.d2}${dH.crit ? (dH.crit > 0 ? ' Song thập đại vận+2' : ' Song nhất thất thủ-2') : ''}] vs Địch 2d10 [${dF.d1}+${dF.d2}${dF.crit ? (dF.crit > 0 ? ' +2' : ' -2') : ''}]｜Điểm thắng ròng ${v['Điểm thắng ròng'] >= 0 ? '+' + v['Điểm thắng ròng'] : v['Điểm thắng ròng']}`
+    : 'Chênh lệch áp đảo, miễn kiểm định';
+  const lines = [
+    '<Kiểm định xúc xắc đối kháng hiệp này>',
+    `【Xúc xắc đối kháng 2d10 · Hiệp ${v['Hiệp']} · ${v['Chế độ']}】`,
+    `- Đối trận: ${v['Tên phe ta']} (Thực chiến ${fmtPower(v['Chiến lực phe ta'])}) vs ${v['Tên đối phương']} (Thực chiến ${fmtPower(v['Chiến lực đối phương'])}, tỷ lệ ${v['Văn bản tỷ lệ']})｜Chiến thuật: ${v['Chiến thuật']}`,
+    `- Gieo xúc xắc: ${diceLine}`,
+    `- Hiệu chỉnh: ${(v['Chi tiết hiệu chỉnh'] || []).join('; ')}`,
+    `- Mức độ giao phong hiệp này: 【${v['Mức độ']}】 (tham khảo tổn thất: Khí huyết địch khoảng −${v['Trừ máu địch'][0]}%～${v['Trừ máu địch'][1]}%${v['Khí huyết tối thiểu địch'] ? ` [thân thần chân chính giữ tối thiểu ${v['Khí huyết tối thiểu địch']}%]` : ''}, Khí huyết phe ta khoảng −${v['Trừ máu phe ta'][0]}%～${v['Trừ máu phe ta'][1]}%).`,
+    '- Quy tắc tự sự & thu chiến: Nếu hiệp này đôi bên tiếp tục giao thủ, hãy tham khảo mức độ xúc xắc và tỷ lệ chiến lực trên để miêu tả diễn biến công thủ và biến động tài nguyên/thương thế; nếu kịch bản đã phân thắng bại, thoát vây, đình chiến, giảng hòa hoặc chuyển sang đi đường thường ngày, chỉ cần đổi /Chiến đấu/Đang giao chiến thành false và dọn sạch /Chiến đấu/Đối thủ là thu chiến không tổn thất.',
+  ];
+  if (v['Sát khí đã dùng']) {
+    lines.push(`- Nhắc tiêu hao át chủ bài: Nếu lượt này thực sự kích phát "${v['Sát khí đã dùng']['Tên gọi']}", hãy đồng bộ trừ số lượng trong kho${v['Sát khí đã dùng']['Rút cạn hồn lực'] ? ' và đưa Hồn lực nhân vật chính về 0' : ''}.`);
+  }
+  lines.push('</Kiểm định xúc xắc đối kháng hiệp này>');
+  return lines.join('\n');
+}
+
+// ───────── 4. settleBattleDice: ghi sổ xúc xắc đối kháng (tiến hiệp/tích thế, khấu trừ đạn dược; không khóa máu, không cấm thu chiến) ─────────
+function settleBattleDice(prev, next, verdict) {
+  if (!next || !isObj(next['Nhân vật chính']) || !isObj(next['Chiến đấu'])) return null;
+  const H = next['Nhân vật chính'];
+  const prevH = (prev && prev['Nhân vật chính']) || {};
+  const B = next['Chiến đấu'];
+  const prevB = (prev && prev['Chiến đấu']) || {};
+  if (!verdict) {
+    B['Phán quyết'] = null;
+    return null;
+  }
+
+  const hpField = (next['Thời không'] && next['Thời không']['Tầng thời gian'] === 'Thế giới ảo') ? 'Khí huyết hình chiếu' : 'Khí huyết';
+  const getHp = (p) => {
+    const r = (p && p['Tài nguyên']) || {};
+    return isNum(r[hpField]) ? r[hpField] : isNum(r['Khí huyết']) ? r['Khí huyết'] : 100;
+  };
+
+  let fought = !!B['Đang giao chiến'];
+  if (!fought) {
+    const oppName = verdict['Tên đối phương'];
+    const heroHurt = getHp(H) < getHp(prevH);
+    const prevOpp = (prevB['Đối thủ'] && prevB['Đối thủ'][oppName]) || (prev && prev['Nhân vật'] && prev['Nhân vật'][oppName]) || null;
+    const curOpp = (B['Đối thủ'] && B['Đối thủ'][oppName]) || (next['Nhân vật'] && next['Nhân vật'][oppName]) || null;
+    const foeHurt = prevOpp && curOpp && getHp(curOpp) < getHp(prevOpp);
+    const foeDefeated = !!(oppName && prev && prev['Nhân vật'] && (oppName in prev['Nhân vật']) && !(oppName in (next['Nhân vật'] || {})));
+    fought = !!(heroHurt || foeHurt || foeDefeated);
+  }
+
+  B['Chiến thuật'] = null;
+  if (!fought) {
+    B['Hiệp'] = 0;
+    B['Tích thế'] = 0;
+    B['Phán quyết'] = null;
+    return null;
+  }
+
+  const wp = verdict['Chủ động sát khí'] ? verdict['Sát khí đã dùng'] : null;
+  if (wp) {
+    if (wp['Đường dẫn kho'] === 'Đạn pháo định trang') {
+      const prevCnt = (prevH['Trang bị'] && prevH['Trang bị']['Đạn pháo định trang'] && prevH['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']] && prevH['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']]['Số lượng']) || 0;
+      const curSh = H['Trang bị'] && H['Trang bị']['Đạn pháo định trang'] && H['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']];
+      if (curSh && curSh['Số lượng'] >= prevCnt && prevCnt > 0) {
+        curSh['Số lượng'] = prevCnt - 1;
+        if (curSh['Số lượng'] <= 0) delete H['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']];
+      }
+    } else if (wp['Đường dẫn kho'] === 'Hành trang') {
+      const prevCnt = (prev && prev['Hành trang'] && prev['Hành trang'][wp['Tên gọi']] && prev['Hành trang'][wp['Tên gọi']]['Số lượng']) || 0;
+      const curIt = next['Hành trang'] && next['Hành trang'][wp['Tên gọi']];
+      if (curIt && curIt['Số lượng'] >= prevCnt && prevCnt > 0) {
+        curIt['Số lượng'] = prevCnt - 1;
+        if (curIt['Số lượng'] <= 0) delete next['Hành trang'][wp['Tên gọi']];
+      }
+    }
+    if (wp['Rút cạn hồn lực'] && H['Tài nguyên'] && H['Tài nguyên']['Hồn lực'] > 0) {
+      H['Tài nguyên']['Hồn lực'] = 0;
+    }
+  }
+
+  if (B['Đang giao chiến']) {
+    B['Hiệp'] = verdict['Hiệp'];
+    B['Tích thế'] = verdict['Tích thế hiệp sau'] || 0;
+  } else {
+    B['Hiệp'] = 0;
+    B['Tích thế'] = 0;
+  }
+  B['Phán quyết'] = JSON.parse(JSON.stringify(verdict));
+  return null;
+}
+
 
 const CN_DIGIT = '0123456789';
 // Chữ số từ 0–9999 (đủ dùng để hiển thị niên hạn, điểm số)
@@ -1119,12 +2321,10 @@ function gfBlockSchema(z, gfType, extraShape, finish, tones, opts) {
 function gfHeroEq(stat) {
   const h = stat && stat['Nhân vật chính'];
   if (!h || typeof h !== 'object') return 1;
-  const eq = h['Cấp bậc tương đương'];
-  if (eq && typeof eq === 'object') {
-    if (Number.isFinite(eq['Trạng thái thường'])) return eq['Trạng thái thường'];
-    if (Number.isFinite(eq['Hiện tại'])) return eq['Hiện tại'];
+  if (h['Chiến lực'] && typeof h['Chiến lực'] === 'object' && Number.isFinite(h['Chiến lực']['Thường thái']) && typeof realmLvOfPower === 'function') {
+    return Math.max(1, Math.round(realmLvOfPower(h['Chiến lực']['Thường thái'])));
   }
-  return Number.isFinite(h['Cấp bậc Hồn lực']) ? h['Cấp bậc Hồn lực'] : 1;
+  return Number.isFinite(h['Cấp bậc Hồn lực']) ? Math.max(1, h['Cấp bậc Hồn lực']) : 1;
 }
 
 function gfHeroType(stat) {
@@ -1322,8 +2522,7 @@ function gfPromptContext(stat, env) {
   const h = (stat && stat['Nhân vật chính']) || {};
   const t = (stat && stat['Thời không']) || {};
   const G = (stat && stat['Bàn tay vàng']) || {};
-  const eqObj = h['Cấp bậc tương đương'];
-  const eq = eqObj && typeof eqObj === 'object' ? (eqObj['Hiện tại'] ?? eqObj['Trạng thái thường'] ?? h['Cấp bậc Hồn lực']) : h['Cấp bậc Hồn lực'];
+  const pw = h['Chiến lực'] && typeof h['Chiến lực'] === 'object' ? (h['Chiến lực']['Văn bản thực chiến'] || fmtPower(h['Chiến lực']['Thực chiến'] || h['Chiến lực']['Thường thái'])) : null;
   const souls = h['Võ Hồn'] && typeof h['Võ Hồn'] === 'object' ? Object.keys(h['Võ Hồn']).join(', ') : '';
   const present = stat && stat['Nhân vật'] && typeof stat['Nhân vật'] === 'object'
     ? Object.entries(stat['Nhân vật']).filter(([, p]) => p && p['Có mặt']).map(([k]) => k)
@@ -1334,7 +2533,7 @@ function gfPromptContext(stat, env) {
     t['Ngày giới ngoại'] ? `Ngày giới ngoại: ${t['Ngày giới ngoại']}` : '',
     t['Địa điểm'] ? `Địa điểm: ${t['Địa điểm']}` : '',
     h['Xuất thân'] ? `Xuất thân: ${h['Xuất thân']}` : '',
-    eq != null ? `Cấp bậc tương đương: ${eq}` : '',
+    pw ? `Chiến lực thực chiến: ${pw}` : '',
     h['Cấp bậc Hồn lực'] != null ? `Hồn lực: cấp ${h['Cấp bậc Hồn lực']}` : '',
     souls ? `Võ Hồn: ${souls}` : '',
     h['Thương thế'] && String(h['Thương thế']) !== 'Không' ? `Thương thế: ${h['Thương thế']}` : '',
@@ -1407,7 +2606,7 @@ function gfFillTemplate(tpl, map) {
 
 /* Bàn tay vàng · Chư Thiên Đánh Thuê (quy tắc đầy đủ + cấu trúc biến + chốt chặn mỗi lượt + triệu hồi)
  * Quy tắc (phạm vi 4 phần Đấu La):
- *   - Giới hạn chịu tải = Cấp bậc tương đương trạng thái thường + 20, tuyệt đối không vượt đại tầng bậc (phàm trần tối đa 99; có Thần vị tối đa 150)
+ *   - Giới hạn chịu tải = 6 × Chiến lực thường thái (bị giới hạn trần theo tầng bậc sinh mệnh: phàm trần tối đa 7.8 ức, Thần quan/Chân Thần tối đa 1,800 ức, Thần Vương tối đa 10 vạn ức)
  *   - Hỗ trợ 27 nhân vật định sẵn (GF_HEROES) và nhân vật webnovel người chơi tự điền:
  *       Nhân vật tự điền lấy hồi chiêu theo phẩm cấp đã chọn (Trắng 3 / Vàng 5 / Tím 7 / Đỏ 10 / Kim 14 / Thải 20 ngày, mặc định Kim 14 ngày)
  *       Hồi chiêu thực tế = max(1, Số ngày hồi chiêu - Cộng thêm.Giảm hồi chiêu)
@@ -1417,12 +2616,18 @@ function gfFillTemplate(tpl, map) {
 const HERO_CD_BY_TIER = Object.freeze({ "Trắng": 3, "Vàng": 5, "Tím": 7, "Đỏ": 10, "Kim": 14, "Thải": 20 });
 const HERO_TIER_ALIAS = Object.freeze({ '白': 'Trắng', '黄': 'Vàng', '紫': 'Tím', '红': 'Đỏ', '金': 'Kim', '彩': 'Thải' });
 
+function stagePowerOf(eqLv) {
+  return Math.max(10, Math.round(basePowerAtLv(Number(eqLv) || 1) * 1.35));
+}
 function heroCarryCap(stat) {
-  const eq = Math.max(1, Math.round(gfHeroEq(stat)));
   const h = (stat && stat['Nhân vật chính']) || {};
-  const seat = !!((h['Thần đồ'] && h['Thần đồ']['Thần vị']) || h['Thần giai']);
-  const ceiling = seat ? 150 : (eq < 100 ? 99 : 109);
-  return Math.max(1, Math.min(eq + 20, ceiling));
+  const part = (stat && stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || 'Đấu 1';
+  const normal = (h['Chiến lực'] && Number.isFinite(h['Chiến lực']['Thường thái']) && h['Chiến lực']['Thường thái'] > 0)
+    ? h['Chiến lực']['Thường thái']
+    : calcPersonPower(h, part)['Thường thái'];
+  const lt = lifeTierOf(h, part);
+  const ceiling = lt >= 2 ? 1e13 : lt === 1 ? 180000000000 : 780000000;
+  return Math.max(100, Math.round(Math.min(normal * 6, ceiling)));
 }
 
 function heroCooldownBase(who, heroes) {
@@ -1457,14 +2662,15 @@ function heroInCooldown(D, today) {
 
 function heroPickStage(h, cap, wantStage) {
   const stages = Array.isArray(h && h['Giai đoạn']) ? h['Giai đoạn'] : [];
-  if (!stages.length) return { "Tên gọi": wantStage || 'Thời kỳ thường', "Thực lực nguyên tác": '', "Cấp bậc tương đương": cap };
+  if (!stages.length) return { "Tên gọi": wantStage || 'Thời kỳ thường', "Thực lực nguyên tác": '', "Chiến lực": cap };
   if (wantStage) {
     const exact = stages.find((s) => s['Tên gọi'] === wantStage);
     if (exact) return exact;
   }
   let best = stages[0];
   for (const s of stages) {
-    if (Number(s['Cấp bậc tương đương']) <= cap) best = s;
+    const sp = Number.isFinite(s['Chiến lực']) ? s['Chiến lực'] : stagePowerOf(s['Cấp bậc tương đương']);
+    if (sp <= cap) best = s;
   }
   return best;
 }
@@ -1602,7 +2808,7 @@ const GF_DEF = {
       "Lá bài tẩy": K.pick(['Chưa dùng', 'Đã dùng'], 'Chưa dùng', { '未用': 'Chưa dùng', '已用': 'Đã dùng' }),
       "Yêu cầu": reqShape,
       "Đang nhập thân": activeShape,
-      "Giới hạn chịu tải": K.int(21, 1, 150),
+      "Giới hạn chịu tải": K.int(600, 10, 1e15),
       "Cộng thêm": bonusShape,
       "Lịch sử": K.list(recShape, 10),
     }));
@@ -1619,7 +2825,7 @@ const GF_DEF = {
     const todayKey = dateKey(today);
     const heroes = typeof GF_HEROES !== 'undefined' ? GF_HEROES : [];
 
-    // 1. Luôn tính lại Giới hạn chịu tải theo cấp tương đương trạng thái thường
+    // 1. Luôn tính lại Giới hạn chịu tải theo Chiến lực thường thái
     D['Giới hạn chịu tải'] = heroCarryCap(after);
 
     if (prevD) {
@@ -1685,15 +2891,23 @@ const GF_DEF = {
   },
 
   pageData() {
+    const raw = typeof GF_HEROES !== 'undefined' ? GF_HEROES : [];
+    const heroes = raw.map((h) => ({
+      ...h,
+      "Giai đoạn": Array.isArray(h['Giai đoạn']) ? h['Giai đoạn'].map((s) => {
+        const pw = stagePowerOf(s['Cấp bậc tương đương']);
+        return { ...s, "Chiến lực": pw, "Văn bản chiến lực": fmtPower(pw) };
+      }) : [],
+    }));
     return {
-      heroes: typeof GF_HEROES !== 'undefined' ? GF_HEROES : [],
+      heroes,
       cdByTier: HERO_CD_BY_TIER,
     };
   },
 };
 
 
-const GF_PAGE = "function DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];\n  const TIER_CN_MAP = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng' };\n  const SYS_KEY = {\n    'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero',\n    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat',\n  };\n  const GF_CN_ALIAS = {\n    '未来模拟器': 'Mô Phỏng Tương Lai',\n    '深蓝加点': 'Thâm Lam Cộng Điểm',\n    '诸天代打': 'Chư Thiên Đánh Thuê',\n    '签到打卡': 'Điểm Danh Check-in',\n    '抽奖': 'Quay Thưởng',\n    '跨时代聊天群': 'Nhóm Chat Xuyên Thời Đại',\n    '无金手指': 'Không có Bàn tay vàng',\n  };\n  const normGfId = (g) => {\n    if (typeof g !== 'string') return '';\n    const t = g.trim();\n    return GF_CN_ALIAS[t] || t;\n  };\n  function parseViDate(text) {\n    const raw = String(text == null ? '' : text).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();\n    const mCn = raw.replace(/\\s+/g, '').replace(/^斗罗历/u, '').match(/^(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日$/u);\n    if (mCn) return { bc: !!mCn[1], y: +mCn[2], m: +mCn[3], d: +mCn[4] };\n    const s = raw.replace(/\\s+/g, ' ').toLowerCase();\n    if (!/^(?:đấu la lịch\\s*)?(?:trước|ngày|tháng|năm|\\d)/u.test(s)) return null;\n    const bc = /trước/u.test(s);\n    let m;\n    if ((m = s.match(/ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[3], m: +m[2], d: +m[1] };\n    if ((m = s.match(/tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[2], m: +m[1], d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*tháng\\s*(\\d{1,2})\\s*ngày\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[3], d: +m[2] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*ngày/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng/u))) return { bc, y: +m[1], m: +m[2], d: null };\n    if ((m = s.match(/(\\d{1,9})\\s*năm/u))) return { bc, y: +m[1], m: null, d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})/u))) return { bc, y: +m[1], m: null, d: null };\n    return null;\n  }\n  function dateKey(text) {\n    if (typeof text === 'number' && Number.isFinite(text)) return Math.trunc(text);\n    if (typeof text !== 'string') return null;\n    const p = parseViDate(text);\n    if (!p) return null;\n    const y = (p.bc ? -1 : 1) * p.y, mo = p.m || 1, d = p.d || 1;\n    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;\n    return y * 10000 + mo * 100 + d;\n  }\n  function splitKey(k) {\n    const y = Math.floor(k / 10000), md = k - y * 10000;\n    return [y, Math.floor(md / 100), md % 100];\n  }\n  function dayNo(k) {\n    const [y0, m, d] = splitKey(k);\n    const y = y0 - (m <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  function normalizeGfToneList(list, info) {\n    if (!Array.isArray(list)) return [];\n    const defName = (info && (info['Tên mặc định'] || info['默认名'])) || 'Hệ thống';\n    const defCall = (info && (info['Xưng hô mặc định'] || info['默认称呼'])) || 'Ký chủ';\n    return list\n      .filter((p) => p && typeof p === 'object')\n      .map((p) => {\n        const preset = String(p['Thiết lập'] || p['预设'] || p['Tên gọi'] || p['名称'] || p['名'] || '').trim();\n        if (!preset) return null;\n        const selfName = String(p['Tự xưng'] || p['自称'] || p['Tên gọi'] || p['名字'] || defName).trim();\n        const callName = String(p['Xưng hô'] || p['称呼'] || defCall).trim();\n        const desc = String(p['Mô tả'] || p['描述'] || p['述'] || '').trim();\n        return { ...p, \"Thiết lập\": preset, \"Tự xưng\": selfName, \"Tên gọi\": selfName, \"Xưng hô\": callName, \"Mô tả\": desc };\n      })\n      .filter(Boolean);\n  }\n  const gfOf = (st) => (st && st['Bàn tay vàng'] && typeof st['Bàn tay vàng'] === 'object' ? st['Bàn tay vàng'] : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && normGfId(g['Loại hình']) === GF; };\n\n  function dayNoText(s) {\n    const k = dateKey(s);\n    return k == null ? null : dayNo(k);\n  }\n  const daysTo = (from, to) => { const a = dayNoText(from), b = dayNoText(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const k = dateKey(s); if (k == null) return '—'; const [, m, d] = splitKey(k); return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };\n  const year = (s) => { const k = dateKey(s); if (k == null) return '—'; const [y] = splitKey(k); return y < 0 ? 'Tr.' + -y : String(y); };\n  const tierIn = (text) => {\n    const m = /(?:bậc|phẩm)\\s+(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\b|(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\s*(?:giai|bậc)|([彩金红紫黄白])阶/iu.exec(String(text || ''));\n    if (!m) return null;\n    const raw = m[1] || m[2] || m[3];\n    if (TIER_CN_MAP[raw]) return TIER_CN_MAP[raw];\n    return TIER.find((t) => t.toLowerCase() === raw.toLowerCase()) || raw;\n  };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn tay vàng chưa sẵn sàng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác trên bảng sẽ ghi vào tầng AI mới nhất; khi tạo lại hoặc lướt sang phương án khác ở tầng đó, các thao tác điểm danh, quay thưởng, cộng điểm đã làm ở tầng này sẽ hoàn tác cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  function head(G, o, kit) {\n    const tone = (G && G['Khẩu vị']) || {};\n    const lock = disabled(kit);\n    const nameStr = tone['Tên gọi'] || o['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n    const presetStr = tone['Thiết lập'] ? ' · ' + esc(tone['Thiết lập']) : ' · Tự đặt khẩu vị';\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(nameStr)}</b><span>${esc(G['Loại hình'])}${presetStr}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu vị</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const customPresets = INFO && (INFO['Khẩu vị thiết lập'] || INFO['口吻预设']);\n    const isChat = G['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';\n    const rawPresets = Array.isArray(customPresets)\n      ? customPresets\n      : ((BRIDGE && BRIDGE.tones && (isChat ? (BRIDGE.tones['Bot Quản Nhóm'] || BRIDGE.tones['群主机器人']) : (BRIDGE.tones['Hệ thống'] || BRIDGE.tones['系统']))) || []);\n    const presets = normalizeGfToneList(rawPresets, INFO);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G['Khẩu vị'] || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"Tên gọi\" maxlength=\"40\" value=\"${esc(tone['Tên gọi'] || '')}\"></label>\n          <label><span>Xưng hô ${isChat ? 'bạn nhóm' : 'với bạn'}</span><input type=\"text\" data-tk=\"Xưng hô\" maxlength=\"40\" value=\"${esc(tone['Xưng hô'] || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone['Thiết lập'] === p['Thiết lập'])}\">${esc(p['Thiết lập'])}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách & giọng điệu</span><textarea data-tk=\"Mô tả\" maxlength=\"300\" rows=\"2\">${esc(tone['Mô tả'] || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu vị</button>\n        </div>\n      </div>`;\n      let curPreset = tone['Thiết lập'] || null;\n      const nmIn = box.querySelector('[data-tk=\"Tên gọi\"]');\n      const callIn = box.querySelector('[data-tk=\"Xưng hô\"]');\n      const descIn = box.querySelector('[data-tk=\"Mô tả\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p['Thiết lập'];\n        nmIn.value = (isChat ? p['Tên gọi'] : (p['Tự xưng'] || p['Tên gọi'])) || nmIn.value;\n        callIn.value = p['Xưng hô'] || callIn.value;\n        descIn.value = p['Mô tả'] || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu vị', { \"Tên gọi\": nmIn.value, \"Xưng hô\": callIn.value, \"Thiết lập\": curPreset, \"Mô tả\": descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Đã cập nhật khẩu vị, có hiệu lực từ lượt chính văn tiếp theo');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n  }\n\n  function tasks(G, S) {\n    const list = Array.isArray(G['Nhiệm vụ']) ? G['Nhiệm vụ'] : [];\n    const on = list.filter((t) => t['Trạng thái'] === 'Đang tiến hành').length;\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const sysName = (G['Khẩu vị'] && G['Khẩu vị']['Tên gọi']) || 'Hệ thống';\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>Đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t) => {\n        const isUnlimited = !t['Thời hạn'] || t['Thời hạn'] === 'Không hạn' || t['Thời hạn'] === '不限';\n        const d = isUnlimited ? null : daysTo(today, t['Thời hạn']);\n        const due = isUnlimited ? 'Không hạn' : d == null ? short(t['Thời hạn']) : d < 0 ? 'Đã quá hạn' : d === 0 ? 'Hết hạn hôm nay' : `Còn ${d} ngày`;\n        const tier = tierIn(t['Phần thưởng']);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t['Hạng mục'])}\" data-s=\"${esc(t['Trạng thái'])}\">\n          <span class=\"jp-tk-k\">${esc(t['Hạng mục'])}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t['Tiêu đề'])}</b>${t['Trạng thái'] === 'Đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t['Nội dung'])}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t['Phần thưởng'])}</span>${t['Thất bại'] && t['Thất bại'] !== 'Không' && t['Thất bại'] !== '无' ? `<span class=\"l\">${esc(t['Thất bại'])}</span>` : ''}</div>\n          </div>\n          ${t['Trạng thái'] !== 'Đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t['Trạng thái'] === 'Đã hoàn thành' ? 'Xong' : 'Hỏng'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc(sysName)} chưa giao nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  function rewardCard(r, cls = '') {\n    const cross = r['Xuất xứ'] && r['Xuất xứ'] !== 'Đấu La';\n    return `<article class=\"jp-rw ${cls}\"${r['Phẩm cấp'] ? ` data-tier=\"${esc(r['Phẩm cấp'])}\"` : ''}>\n      <div class=\"jp-rw-h\">${r['Phẩm cấp'] ? `<span class=\"jp-rw-t\">${esc(r['Phẩm cấp'])}</span>` : ''}<b>${esc(r['Tên gọi'])}</b>${cross ? `<span class=\"jp-rw-x\">Xuyên giới · ${esc(r['Xuất xứ'])}</span>` : ''}</div>\n      ${r['Giải thích'] ? `<p>${esc(r['Giải thích'])}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class=\"wait\">Chờ nhập sổ chính văn</span>' : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    const list = (Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : []).filter((r) => r['Trạng thái'] === 'Chờ nhập sổ').slice().reverse();\n    const log = Array.isArray(G['Nhật ký nhập sổ']) ? G['Nhật ký nhập sổ'] : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập sổ<em>${list.length} mục · Sẽ vào sổ ở lượt chính văn tiếp theo</em></h5>\n      ${list.length ? `<div class=\"jp-lg\">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class=\"jp-none\">Không có phần thưởng đang chờ nhập sổ.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 4).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  const BLOCK_META_KEYS = new Set(['Hạng mục', 'Tiêu đề', 'Nhân vật', 'Xuất xứ', 'Giai đoạn', '类别', '标题', '人物', '出处', '阶段']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^[\\t ]*([^｜|\\r\\n]{1,24}?)[\\t ]*[｜|][\\t ]*(.*)$/u.exec(lines[i]);\n      if (!m || !BLOCK_META_KEYS.has(m[1].trim())) break;\n      meta[m[1].trim()] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st['Bàn tay vàng']) || { \"Loại hình\": GF, \"Khẩu vị\": { \"Tên gọi\": INFO['Tên mặc định'] } };\n      const key = (INFO && INFO.key) || SYS_KEY[normGfId(G['Loại hình'])] || 'sim';\n      const tone = G['Khẩu vị'] || {};\n      const cat = meta['Hạng mục'] || meta['类别'] || 'Nhắc nhở';\n      const title = meta['Tiêu đề'] || meta['标题'];\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Đinh' }),\n          kit.h('span', { class: 'sx-nm', text: tone['Tên gọi'] || G['Loại hình'] || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        title ? kit.h('h5', { class: 'qt-sx-t', text: title }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  const extraSysColor = INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO['Màu'])\n    ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO['Màu'][0] || '#5FE3F0'};--s2:${INFO['Màu'][1] || '#04141c'};--sg:color-mix(in srgb,${INFO['Màu'][0] || '#5FE3F0'} 45%,transparent);--s3:${INFO['Màu'][2] || '#FFD36B'}}`\n    : '';\n\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${extraSysColor}\n\n#dl-root .jp :is([data-tier=\"Trắng\"],[data-tier=\"白\"]){--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp :is([data-tier=\"Vàng\"],[data-tier=\"黄\"]){--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp :is([data-tier=\"Tím\"],[data-tier=\"紫\"]){--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp :is([data-tier=\"Đỏ\"],[data-tier=\"红\"]){--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp :is([data-tier=\"Kim\"],[data-tier=\"金\"]){--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp :is([data-tier=\"Thải\"],[data-tier=\"彩\"]){--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp :is([data-tier=\"Ách\"],[data-tier=\"厄\"]){--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp :is([data-tier=\"Tuyệt\"],[data-tier=\"绝\"]){--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Playfair Display\",\"Noto Serif\",Georgia,serif;--sans:\"Be Vietnam Pro\",\"Inter\",system-ui,-apple-system,sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"\\u201c\" \"\\u201d\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.12em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.08em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.12em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.1em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk:is([data-c=\"Chính tuyến\"],[data-c=\"主线\"]){--kc:var(--s1)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]){--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 10.5px/1 var(--serif);letter-spacing:.12em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk:is([data-c=\"Thường nhật\"],[data-c=\"日常\"]) .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]) .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.04em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"Thưởng \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"Phạt \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"],[data-s=\"Đã thất bại\"],[data-s=\"已失败\"]){opacity:.55}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.15em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-stamp{color:var(--ok)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw:is([data-tier=\"Kim\"],[data-tier=\"金\"])::after,#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"]) .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.06em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.05em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.04em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Cảnh báo\"],[data-cat=\"警告\"]) .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Nhiệm vụ thất bại\"],[data-cat=\"任务失败\"]) .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"KÝ\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 20px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.08em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo: dayNoText, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n\nfunction DLGF_PAGE_3(GF, INFO, BRIDGE, U) {\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17M3.5 12h17\" opacity=\".4\"/><path d=\"M12 7.5 16.5 12 12 16.5 7.5 12z\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\">\n    <g class=\"hero-mk1\"><circle r=\"26\" stroke-dasharray=\"1 4\"/><path d=\"M0-26v5M0 21v5M-26 0h5M21 0h5\"/></g>\n    <g class=\"hero-mk2\"><rect x=\"-13\" y=\"-13\" width=\"26\" height=\"26\" transform=\"rotate(45)\"/></g>\n    <circle r=\"6\" fill=\"currentColor\" stroke=\"none\" opacity=\".8\"/>\n  </svg>`;\n  const TIERS = ['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải'];\n  const TIER_ALIAS = { '白': 'Trắng', '黄': 'Vàng', '紫': 'Tím', '红': 'Đỏ', '金': 'Kim', '彩': 'Thải' };\n  const CD_TIER = (BRIDGE.data && BRIDGE.data.cdByTier) || { 'Trắng': 3, 'Vàng': 5, 'Tím': 7, 'Đỏ': 10, 'Kim': 14, 'Thải': 20 };\n  const heroesAll = () => (BRIDGE.data && Array.isArray(BRIDGE.data.heroes) ? BRIDGE.data.heroes : []);\n  const findHero = (name) => heroesAll().find((h) => (h['Họ tên'] || h['姓名']) === name) || null;\n  const heroColor = (h) => (h && (h['Màu chủ đạo'] || h['主题色'])) || '#B994FF';\n  const heroInitial = (s) => {\n    const parts = String(s || '?').trim().split(/\\s+/).filter(Boolean);\n    const tail = parts.length ? parts[parts.length - 1] : '?';\n    return Array.from(tail)[0] ? Array.from(tail)[0].toUpperCase() : '?';\n  };\n\n  function stateOf(D, S) {\n    if (D['Đang nhập thân']) return 'on';\n    if (D['Yêu cầu']) return 'req';\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const d = D['Hồi chiêu đến'] ? U.daysTo(today, D['Hồi chiêu đến']) : null;\n    if (d != null && d > 0) return 'cd';\n    return 'idle';\n  }\n\n  function gate(D, S) {\n    const st = stateOf(D, S);\n    const who = D['Đang nhập thân'] || D['Yêu cầu'];\n    const whoName = who && (who['Nhân vật'] || who['人物']);\n    const whoSrc = who && (who['Xuất xứ'] || who['出处']);\n    const whoStage = who && (who['Giai đoạn'] || who['阶段']);\n    const whoTask = who && (who['Ủy thác'] || who['委托']);\n    const whoTrump = !!(who && (who['Bài tẩy'] || who['底牌']));\n    const whoTurns = (who && (who['Số lượt đã qua'] != null ? who['Số lượt đã qua'] : who['已过轮'])) || 0;\n    const h = whoName && findHero(whoName);\n    const hc = heroColor(h);\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const cd = st === 'cd' ? U.daysTo(today, D['Hồi chiêu đến']) : 0;\n    const bonus = D['Cộng thêm'] || {};\n    const maxR = 3 + ((bonus['Thêm lượt nhập thân'] != null ? bonus['Thêm lượt nhập thân'] : bonus['多上身']) || 0);\n    const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n    const runes = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];\n    const trumpUsed = D['Lá bài tẩy'] === 'Đã dùng' || D['底牌'] === '已用';\n    return `<section class=\"jp-sec hero-gt\" data-part=\"gate\" data-st=\"${st}\" style=\"--hc:${U.esc(hc)}\">\n      <div class=\"hero-door\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <defs><radialGradient id=\"dl-hero-vx\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".95\"/><stop offset=\".25\" style=\"stop-color:var(--hc)\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#2a1458\" stop-opacity=\".6\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\"0\"/></radialGradient></defs>\n          <g class=\"g1\"><circle r=\"100\" class=\"gold\"/>${Array.from({ length: 36 }, (_, i) => `<path class=\"gold\" d=\"M0-100v${i % 3 ? 4 : 9}\" transform=\"rotate(${i * 10})\"/>`).join('')}</g>\n          <g class=\"g2\">${runes.map((r, i) => `<text transform=\"rotate(${i * 45}) translate(0 -80)\">${r}</text>`).join('')}<circle r=\"70\" class=\"vi\"/></g>\n          <g class=\"g3\"><circle r=\"58\" class=\"vi\" stroke-dasharray=\"30 10 4 10\"/></g>\n          <g class=\"vx\"><circle r=\"54\" fill=\"url(#dl-hero-vx)\"/>${Array.from({ length: 6 }, (_, i) => `<path class=\"arm\" d=\"M0 0 C 18 -10 30 -30 20 -52\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n          ${st === 'on' || st === 'req' ? `<text class=\"who\" y=\"14\">${U.esc(heroInitial(whoName))}</text>` : ''}\n        </svg>\n        <i class=\"hero-beam\" aria-hidden=\"true\"></i>\n        <i class=\"hero-frost\" aria-hidden=\"true\"></i>\n      </div>\n      <div class=\"hero-info\">\n        <h5 class=\"hero-st\">${st === 'on' ? 'Đang nhập thân' : st === 'req' ? 'Đã gõ cửa Tinh Môn' : st === 'cd' ? 'Tinh Môn hồi chiêu' : 'Tinh Môn sẵn sàng'}</h5>\n        ${st === 'on' ? `<p class=\"hero-who\"><b>${U.esc(whoName)}</b><span>${U.esc(whoSrc)} · ${U.esc(whoStage)}${whoTrump ? ' · Bài tẩy giáng lâm' : ''}</span></p>\n          <p class=\"hero-rd\">${Array.from({ length: maxR }, (_, i) => `<i class=\"${i + 1 <= whoTurns ? 'on' : ''}\"></i>`).join('')}<span>Lượt ${whoTurns} / ${maxR} · Hết lượt phải rút lui</span></p>\n          <p class=\"hero-q\">Ủy thác: ${U.esc(whoTask)}</p>`\n        : st === 'req' ? `<p class=\"hero-who\"><b>${U.esc(whoName)}</b><span>${U.esc(whoSrc)} · ${U.esc(whoStage)}${whoTrump ? ' · Triệu hồi bài tẩy' : ''}</span></p><p class=\"hero-q\">Ủy thác: ${U.esc(whoTask)}</p><p class=\"hero-n\">Ở lượt chính văn tiếp theo, nhân vật này sẽ tiếp quản thân xác bạn.</p>`\n        : st === 'cd' ? `<p class=\"hero-cd\"><b>${cd}</b><span>ngày nữa mở lại Tinh Môn (${U.short(D['Hồi chiêu đến'])})</span></p><p class=\"hero-n\">${trumpUsed ? 'Phản phệ rút lui chưa dứt và lá bài tẩy đã dùng, cần đợi hết hồi chiêu.' : 'Trong thời gian hồi chiêu, Tinh Môn thường bị đóng băng; lúc tuyệt cảnh vẫn có thể dùng lá bài tẩy duy nhất cả ván.'}</p>`\n        : `<p class=\"hero-n\">Chọn một nhân vật Chư Thiên bên dưới hoặc tự điền nhân vật webnovel, viết một câu ủy thác để mở cổng. Mỗi lần nhập thân tối đa ${maxR} lượt, chiến lực thường không vượt quá giới hạn chịu tải.</p>`}\n        <dl class=\"hero-kv\">\n          <div><dt>Chịu tải tối đa</dt><dd>${D['Giới hạn chịu tải']}<small> cấp</small></dd></div>\n          <div><dt>Lá bài tẩy</dt><dd class=\"${trumpUsed ? 'used' : 'gold'}\">${U.esc(D['Lá bài tẩy'])}</dd></div>\n          <div><dt>Giảm hồi chiêu</dt><dd>${cut}<small> ngày</small></dd></div>\n          <div><dt>Thêm lượt</dt><dd>${(bonus['Thêm lượt nhập thân'] != null ? bonus['Thêm lượt nhập thân'] : bonus['多上身']) || 0}<small> lượt</small></dd></div>\n        </dl>\n      </div>\n    </section>`;\n  }\n\n  function wall(D, S, filterTier, pageLock) {\n    const st = stateOf(D, S);\n    const frost = st !== 'idle';\n    const bonus = D['Cộng thêm'] || {};\n    const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n    const normFilter = TIER_ALIAS[filterTier] || filterTier;\n    const list = heroesAll().filter((h) => !normFilter || normFilter === 'Tất cả' || (TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || h['品阶']) === normFilter);\n    const trumpUsed = D['Lá bài tẩy'] === 'Đã dùng' || D['底牌'] === '已用';\n    const cantSummon = !!pageLock || st === 'on' || st === 'req' || (st === 'cd' && trumpUsed);\n    return `<section class=\"jp-sec hero-wl\" data-part=\"wall\"${frost ? ' data-frost=\"1\"' : ''}>\n      <div class=\"hero-wl-hd\">\n        <h5 class=\"jp-st\">Danh sách Chư Thiên<em>${heroesAll().length} nhân vật định sẵn · Hỗ trợ tự điền nhân vật webnovel</em></h5>\n        <button type=\"button\" class=\"jp-btn hero-cus-btn\" data-custom-open ${cantSummon ? 'disabled' : ''}>+ Tự điền nhân vật</button>\n      </div>\n      <div class=\"hero-filt\" role=\"group\" aria-label=\"Lọc theo phẩm cấp\">\n        ${['Tất cả'].concat(TIERS).map((t) => `<button type=\"button\" data-ft=\"${t}\" aria-pressed=\"${String((normFilter || 'Tất cả') === t)}\">${t}</button>`).join('')}\n      </div>\n      <div class=\"hero-cus\" hidden>\n        <p class=\"hero-sum-h\">Tự điền nhân vật Chư Thiên<span>Nhân vật webnovel ngoài danh sách định sẵn cũng có thể triệu hồi</span></p>\n        <div class=\"hero-cus-grid\">\n          <label><span>Tên nhân vật</span><input class=\"jp-in\" data-cf=\"Nhân vật\" maxlength=\"48\" placeholder=\"Vd: Hàn Lập / Tôn Ngộ Không\"></label>\n          <label><span>Tác phẩm xuất xứ</span><input class=\"jp-in\" data-cf=\"Xuất xứ\" maxlength=\"48\" placeholder=\"Tên tác phẩm\"></label>\n          <label><span>Giai đoạn</span><input class=\"jp-in\" data-cf=\"Giai đoạn\" maxlength=\"48\" placeholder=\"Vd: Nguyên Anh kỳ / Tề Thiên Đại Thánh\"></label>\n          <label><span>Phẩm cấp (tính hồi chiêu)</span><select class=\"jp-in\" data-cf=\"Phẩm cấp\">${TIERS.map((t) => `<option value=\"${t}\"${t === 'Kim' ? ' selected' : ''}>Bậc ${t} · Hồi chiêu ${Math.max(1, CD_TIER[t] - cut)} ngày</option>`).join('')}</select></label>\n        </div>\n        <label class=\"hero-cus-row\"><span>Tính cách & lối đánh</span><input class=\"jp-in\" data-cf=\"Giải thích\" maxlength=\"200\" placeholder=\"Tóm tắt thực lực, lối đánh hoặc câu cửa miệng (≤200 ký tự)\"></label>\n        <label class=\"hero-cus-row\"><span>Ủy thác</span><input class=\"jp-in\" data-cf=\"Ủy thác\" maxlength=\"160\" placeholder=\"Một câu ngắn gọn: muốn người đó làm gì giúp bạn\"></label>\n        <div class=\"hero-cus-act\">\n          <label class=\"hero-sum-dp\"><input type=\"checkbox\" data-cf=\"Bài tẩy\" ${trumpUsed ? 'disabled' : ''}${st === 'cd' && !trumpUsed ? ' checked' : ''}><span>Triệu hồi bài tẩy: xuất 1 chiêu vượt cấp / triệu hồi khi đang hồi chiêu (1 lần cả ván${trumpUsed ? ', đã dùng' : ''})</span></label>\n          <button type=\"button\" class=\"jp-btn\" data-custom-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-custom-go ${cantSummon ? 'disabled' : ''}>Mở Tinh Môn</button>\n        </div>\n      </div>\n      <div class=\"hero-cards\">${list.map((h) => {\n        const name = h['Họ tên'] || h['姓名'];\n        const src = h['Xuất xứ'] || h['出处'];\n        const tier = TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || h['品阶'] || 'Kim';\n        const baseCd = h['Số ngày hồi chiêu'] != null ? h['Số ngày hồi chiêu'] : (h['冷却天数'] || 14);\n        const cd = Math.max(1, baseCd - cut);\n        const stgs = Array.isArray(h['Giai đoạn']) ? h['Giai đoạn'] : (Array.isArray(h['阶段']) ? h['阶段'] : []);\n        const styleDesc = h['Lối đánh'] || h['打法'] || '';\n        return `<button type=\"button\" class=\"hero-c\" data-n=\"${U.esc(name)}\" data-tier=\"${U.esc(tier)}\" style=\"--hc:${U.esc(heroColor(h))}\" aria-pressed=\"false\">\n          <i class=\"hero-c-g\" aria-hidden=\"true\">${U.esc(heroInitial(name))}</i>\n          <span class=\"hero-c-t\">${U.esc(tier)}</span>\n          <b>${U.esc(name)}</b>\n          <span class=\"hero-c-s\">${U.esc(src)}</span>\n          <span class=\"hero-c-l\">${stgs.length} giai đoạn · Hồi chiêu ${cd} ngày</span>\n          <span class=\"hero-c-p\">${U.esc(styleDesc)}</span>\n        </button>`;\n      }).join('')}</div>\n      <div class=\"hero-sum\" hidden>\n        <p class=\"hero-sum-h\">Triệu hồi <b></b><span class=\"hero-sum-meta\"></span></p>\n        <label class=\"hero-sum-stg\"><span>Giai đoạn</span><select class=\"jp-in\" data-stage></select></label>\n        <label class=\"hero-sum-in\"><span>Ủy thác</span><input maxlength=\"160\" placeholder=\"Một câu ngắn gọn: muốn người đó làm gì giúp bạn\"></label>\n        <label class=\"hero-sum-dp\"><input type=\"checkbox\" ${trumpUsed ? 'disabled' : ''}><span>Dùng bài tẩy: xuất 1 chiêu vượt cấp, triệu hồi ngay khi hồi chiêu (1 lần cả ván${trumpUsed ? ', đã dùng' : ''})</span></label>\n        <button type=\"button\" class=\"jp-btn pri\" data-go ${cantSummon ? 'disabled' : ''}>Mở cổng</button>\n      </div>\n    </section>`;\n  }\n\n  function records(D) {\n    const list = (Array.isArray(D['Lịch sử']) ? D['Lịch sử'] : []).slice().reverse();\n    return `<section class=\"jp-sec\" data-part=\"rec\"><h5 class=\"jp-st\">Lịch sử đánh thuê<em>Tối đa 10 mục</em></h5>\n      ${list.length ? `<ol class=\"hero-rec\">${list.map((r) => `<li><b>${U.esc(r['Nhân vật'])}</b><span>${U.esc(r['Xuất xứ'])}</span><p>${U.esc(r['Ủy thác'])} → ${U.esc(r['Kết quả'])}</p><time>${U.short(r['Ngày tháng'])}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng thỉnh ai đánh thuê.</p>'}</section>`;\n  }\n\n  function say(G, S) {\n    const D = G['Đánh thuê'] || {};\n    const c = (G['Khẩu vị'] && G['Khẩu vị']['Xưng hô']) || 'Ký chủ';\n    const st = stateOf(D, S);\n    if (st === 'on') return `${D['Đang nhập thân']['Nhân vật']} đã nhập thân (Lượt ${D['Đang nhập thân']['Số lượt đã qua']}). ${c} cứ việc xem đối phương ra tay.`;\n    if (st === 'req') return `Tinh Môn đã được gõ cửa, ${D['Yêu cầu']['Nhân vật']} sẽ giáng lâm ở lượt chính văn tiếp theo.`;\n    if (st === 'cd') return `${c} nguyên khí chưa hồi phục, Tinh Môn vẫn đang đóng băng hồi chiêu.`;\n    return `${c} muốn mượn tay vị cường giả Chư Thiên nào? Giới hạn chịu tải hiện tại là cấp ${D['Giới hạn chịu tải']}.`;\n  }\n\n  function page(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Đánh thuê']) return U.frag('<div class=\"jp\" data-sys=\"hero\"><p class=\"jp-none\">Tầng hiện tại không có dữ liệu Chư Thiên Đánh Thuê.</p></div>');\n    const D = G['Đánh thuê'];\n    const lock = U.disabled(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"hero\" data-motion=\"${U.motionOf(kit)}\">\n      <div class=\"hero-sky\" aria-hidden=\"true\"></div>\n      ${U.head(G, { mark, stats: [{ k: 'cap', v: D['Giới hạn chịu tải'], u: 'cấp', label: 'Chịu tải tối đa' }] }, kit)}\n      ${U.lockBanner(lock)}\n      ${gate(D, S)}\n      ${wall(D, S, 'Tất cả', lock)}\n      ${records(D)}\n      ${U.tasks(G, S)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    bind(el, S, kit);\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G, S), kit), 120);\n    return el;\n  }\n\n  function bind(el, initialS, kit) {\n    let curS = initialS;\n    let sel = null;\n    let filterTier = 'Tất cả';\n    let busy = false;\n\n    async function doSummon(payload) {\n      if (busy) return;\n      const lock = U.disabled(kit);\n      if (lock) { U.toast(el, lock); return; }\n      busy = true;\n      const still = U.still(kit);\n      try {\n        const r = await U.act('Triệu hồi', payload, { deferRefresh: true });\n        if (!r || !r.ok) { U.toast(el, (r && r.why) || 'Triệu hồi thất bại'); return; }\n        curS = r.stat || curS;\n        const nextG = curS['Bàn tay vàng'], nextD = nextG['Đánh thuê'];\n        const g = U.swap(el, 'gate', gate(nextD, curS));\n        if (g) g.style.setProperty('--i', '0');\n        U.swap(el, 'wall', wall(nextD, curS, filterTier, null));\n        U.swap(el, 'rec', records(nextD));\n        U.typeIn(el.querySelector('.jp-say'), say(nextG, curS), kit);\n        const reqObj = r['Yêu cầu'] || r['请求'] || {};\n        U.toast(el, `Đã gõ cửa triệu hồi ${reqObj['Nhân vật'] || reqObj['人物']} (sẽ nhập thân ở lượt chính văn tiếp theo)`);\n        if (g && !still) {\n          g.classList.add('open');\n          const door = g.querySelector('.hero-door');\n          if (door) {\n            const dr = door.getBoundingClientRect(), hr = el.getBoundingClientRect();\n            U.burst(el, dr.left - hr.left + dr.width / 2, dr.top - hr.top + dr.height / 2, [r['Màu'] || r['色'] || '#B994FF', '#FFD36B', '#fff'], kit, 24, 130);\n          }\n          setTimeout(() => { if (g.isConnected) g.classList.remove('open'); }, 1800);\n        }\n        setTimeout(() => U.syncBar(), still ? 0 : 900);\n      } finally {\n        busy = false;\n      }\n    }\n\n    el.addEventListener('click', (e) => {\n      const ft = e.target.closest('[data-ft]');\n      if (ft) {\n        filterTier = ft.dataset.ft;\n        sel = null;\n        const nextD = curS['Bàn tay vàng']['Đánh thuê'];\n        U.swap(el, 'wall', wall(nextD, curS, filterTier, U.disabled(kit)));\n        return;\n      }\n      if (e.target.closest('[data-custom-open]')) {\n        const box = el.querySelector('.hero-cus');\n        if (box) box.hidden = !box.hidden;\n        return;\n      }\n      if (e.target.closest('[data-custom-cancel]')) {\n        const box = el.querySelector('.hero-cus');\n        if (box) box.hidden = true;\n        return;\n      }\n      if (e.target.closest('[data-custom-go]')) {\n        const box = el.querySelector('.hero-cus');\n        if (!box) return;\n        const val = (k) => { const x = box.querySelector(`[data-cf=\"${k}\"]`); return x ? x.value.trim() : ''; };\n        const dp = box.querySelector('[data-cf=\"Bài tẩy\"]');\n        doSummon({\n          \"Tự điền\": true,\n          \"Nhân vật\": val('Nhân vật'),\n          \"Xuất xứ\": val('Xuất xứ'),\n          \"Giai đoạn\": val('Giai đoạn'),\n          \"Phẩm cấp\": val('Phẩm cấp'),\n          \"Giải thích\": val('Giải thích'),\n          \"Ủy thác\": val('Ủy thác'),\n          \"Bài tẩy\": !!(dp && dp.checked),\n        });\n        return;\n      }\n      const c = e.target.closest('.hero-c');\n      if (c) {\n        const D = curS['Bàn tay vàng']['Đánh thuê'];\n        const st = stateOf(D, curS);\n        if (st === 'on' || st === 'req') { U.toast(el, 'Đang có nhân vật trên đường giáng lâm hoặc đang nhập thân'); return; }\n        sel = c.dataset.n;\n        const h = findHero(sel);\n        el.querySelectorAll('.hero-c').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));\n        const box = el.querySelector('.hero-sum');\n        if (!box || !h) return;\n        const bonus = D['Cộng thêm'] || {};\n        const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n        const tier = TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || 'Kim';\n        const baseCd = h['Số ngày hồi chiêu'] != null ? h['Số ngày hồi chiêu'] : 14;\n        box.hidden = false;\n        box.style.setProperty('--hc', heroColor(h));\n        box.querySelector('.hero-sum-h b').textContent = h['Họ tên'] || h['姓名'];\n        const meta = box.querySelector('.hero-sum-meta');\n        if (meta) meta.textContent = `${h['Xuất xứ'] || h['出处']} · Bậc ${tier} · Hồi chiêu ${Math.max(1, baseCd - cut)} ngày`;\n        const stgSel = box.querySelector('[data-stage]');\n        if (stgSel) {\n          const stages = Array.isArray(h['Giai đoạn']) ? h['Giai đoạn'] : [];\n          stgSel.innerHTML = stages.map((s) => `<option value=\"${U.esc(s['Tên gọi'])}\">${U.esc(s['Tên gọi'])} (Tương đương cấp ${s['Cấp bậc tương đương']})</option>`).join('');\n          let pickIdx = 0;\n          stages.forEach((s, i) => { if (Number(s['Cấp bậc tương đương']) <= D['Giới hạn chịu tải']) pickIdx = i; });\n          if (stages[pickIdx]) stgSel.value = stages[pickIdx]['Tên gọi'];\n        }\n        if (st === 'cd') {\n          const dp = box.querySelector('.hero-sum-dp input');\n          if (dp && !dp.disabled) dp.checked = true;\n        }\n        return;\n      }\n      if (e.target.closest('[data-go]')) {\n        const box = el.querySelector('.hero-sum');\n        if (!box || !sel) { U.toast(el, 'Vui lòng chọn một nhân vật Chư Thiên trước'); return; }\n        const stgSel = box.querySelector('[data-stage]');\n        const dp = box.querySelector('.hero-sum-dp input');\n        doSummon({\n          \"Nhân vật\": sel,\n          \"Giai đoạn\": stgSel ? stgSel.value : '',\n          \"Ủy thác\": box.querySelector('.hero-sum-in input').value.trim(),\n          \"Bài tẩy\": !!(dp && dp.checked),\n        });\n      }\n    });\n  }\n\n  function dock(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Đánh thuê']) return null;\n    const D = G['Đánh thuê'], st = stateOf(D, S);\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    if (st === 'cd') {\n      const d = U.daysTo(today, D['Hồi chiêu đến']);\n      return U.dockMark('hero', iconPath, `${d}<small> ngày</small>`, 'dim', `Chư Thiên Đánh Thuê · Hồi chiêu đến ${U.short(D['Hồi chiêu đến'])}`, kit, INFO['Thẻ tab']);\n    }\n    if (st === 'on') return U.dockMark('hero', iconPath, U.esc(heroInitial(D['Đang nhập thân']['Nhân vật'])), 'hot', `Đang nhập thân: ${D['Đang nhập thân']['Nhân vật']} · Lượt ${D['Đang nhập thân']['Số lượt đã qua']}`, kit, INFO['Thẻ tab']);\n    if (st === 'req') return U.dockMark('hero', iconPath, 'Gõ', 'hot', `Đã gõ cửa: ${D['Yêu cầu']['Nhân vật']}`, kit, INFO['Thẻ tab']);\n    return U.dockMark('hero', iconPath, 'Mở', '', `Chư Thiên Đánh Thuê · Chịu tải tối đa cấp ${D['Giới hạn chịu tải']}`, kit, INFO['Thẻ tab']);\n  }\n\n  // ── Khối chính văn <proxy> / <đánh_thuê> / <代打> ──\n  function renderHeroProse(body, hc, kit) {\n    const paras = String(body || '').split(/\\n+/).map((x) => x.trim()).filter(Boolean);\n    return paras.map((line) => {\n      const parts = [];\n      const re = /\\{([^}]{1,32})\\}(?:「([^」]*)」|«([^»]*)»)/gu;\n      let last = 0, m;\n      while ((m = re.exec(line))) {\n        if (m.index > last) parts.push(line.slice(last, m.index));\n        const txt = m[2] != null ? m[2] : (m[3] || '');\n        const openQ = m[2] != null ? '「' : '«';\n        const closeQ = m[2] != null ? '」' : '»';\n        parts.push(kit.h('span', { class: 'qt-dlg', style: { '--hc': hc } },\n          kit.h('b', { text: m[1] }),\n          `${openQ}${txt}${closeQ}`));\n        last = m.index + m[0].length;\n      }\n      if (last < line.length) parts.push(line.slice(last));\n      return kit.h('p', {}, parts);\n    });\n  }\n\n  const takeoverBlock = {\n    render(seg, kit) {\n      const { meta, body } = U.parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = st && st['Bàn tay vàng'];\n      const D = G && G['Đánh thuê'];\n      const whoName = meta['Nhân vật'] || meta['人物'] || (D && D['Đang nhập thân'] && D['Đang nhập thân']['Nhân vật']) || 'Khách Chư Thiên';\n      const h = findHero(whoName);\n      const hc = heroColor(h);\n      const u = D && D['Đang nhập thân'] && D['Đang nhập thân']['Nhân vật'] === whoName ? D['Đang nhập thân'] : null;\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      return kit.h('section', {\n        class: 'qt-blk qt-hero' + (t != null ? ' in' : ''),\n        style: { '--hc': hc, ...(t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : {}) },\n      },\n      kit.h('i', { class: 'qt-hero-g', 'aria-hidden': 'true', text: heroInitial(whoName) }),\n      kit.h('i', { class: 'qt-hero-bar', 'aria-hidden': 'true' }),\n      kit.h('header', {},\n        kit.h('span', { class: 'qt-k', text: u && u['Bài tẩy'] ? 'Bài tẩy nhập thân' : 'Nhập thân' }),\n        kit.h('b', { text: whoName }),\n        kit.h('span', { text: [meta['Xuất xứ'] || meta['出处'], meta['Giai đoạn'] || meta['阶段']].filter(Boolean).join(' · ') }),\n        u ? kit.h('em', { text: `Lượt ${u['Số lượt đã qua']}` }) : null),\n      kit.h('div', { class: 'qt-body' }, renderHeroProse(body, hc, kit)));\n    },\n  };\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"hero\"]{background:radial-gradient(70% 50% at 80% 0%,rgba(185,148,255,.16),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(255,211,107,.06),transparent 70%),linear-gradient(180deg,#0e0920,#05030c)}\n#dl-root .hero-sky{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#fff9,transparent),radial-gradient(1px 1px at 33% 62%,#fff7,transparent),radial-gradient(1.4px 1.4px at 58% 22%,#FFD36Bcc,transparent),radial-gradient(1px 1px at 74% 70%,#fff8,transparent),radial-gradient(1px 1px at 88% 34%,#d9c8ffaa,transparent),radial-gradient(1.2px 1.2px at 22% 84%,#fff6,transparent),radial-gradient(1px 1px at 48% 92%,#fff6,transparent),radial-gradient(1px 1px at 92% 88%,#FFD36B99,transparent);background-size:340px 340px;animation:heroDrift 60s linear infinite}\n@keyframes heroDrift{to{background-position:340px 170px}}\n#dl-root .jp[data-sys=\"hero\"] .jp-hd{border-bottom-color:rgba(255,211,107,.25)}\n#dl-root .jp[data-sys=\"hero\"] .jp-nm b{color:#FFE7A8}\n#dl-root .hero-mk1{transform-origin:0 0;animation:jpSpin 30s linear infinite}#dl-root .hero-mk2{transform-origin:0 0;animation:jpSpin 12s linear infinite reverse}\n#dl-root .hero-gt{display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:center}\n#dl-root .hero-door{position:relative;aspect-ratio:1}\n#dl-root .hero-door svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}\n#dl-root .hero-door .gold{fill:none;stroke:#FFD36B;stroke-width:1;opacity:.75}\n#dl-root .hero-door .vi{fill:none;stroke:#B994FF;stroke-width:1;opacity:.55}\n#dl-root .hero-door text{font:700 10px var(--mono);fill:#d9c8ff;text-anchor:middle;opacity:.7}\n#dl-root .hero-door .g1{transform-origin:0 0;animation:jpSpin 50s linear infinite}\n#dl-root .hero-door .g2{transform-origin:0 0;animation:jpSpin 34s linear infinite reverse}\n#dl-root .hero-door .g3{transform-origin:0 0;animation:jpSpin 14s linear infinite}\n#dl-root .hero-door .vx{transform-origin:0 0;animation:jpSpin 9s linear infinite;opacity:.45;transition:opacity .6s}\n#dl-root .hero-door .arm{fill:none;stroke:#fff;stroke-width:1.2;opacity:.35}\n#dl-root .hero-door .who{font:900 44px var(--serif);fill:#fff;opacity:1;filter:drop-shadow(0 0 10px var(--hc));animation:heroWho 2.4s ease-in-out infinite}\n@keyframes heroWho{50%{opacity:.75}}\n#dl-root .hero-gt[data-st=\"req\"] .vx,#dl-root .hero-gt[data-st=\"on\"] .vx{opacity:1;animation-duration:3s}\n#dl-root .hero-gt[data-st=\"on\"] .g3{animation-duration:4s}\n#dl-root .hero-beam{position:absolute;left:50%;bottom:50%;z-index:0;width:60px;height:0;margin-left:-30px;background:linear-gradient(0deg,var(--hc),color-mix(in srgb,var(--hc) 40%,transparent) 40%,transparent);filter:blur(6px);opacity:0;pointer-events:none}\n#dl-root .hero-gt[data-st=\"on\"] .hero-beam,#dl-root .hero-gt[data-st=\"req\"] .hero-beam{height:120%;opacity:.45;animation:heroBeam 2.6s ease-in-out infinite}\n#dl-root .hero-gt.open .hero-beam{animation:heroOpen 1.8s cubic-bezier(.2,.7,.2,1) both}\n@keyframes heroBeam{50%{opacity:.7;width:76px;margin-left:-38px}}\n@keyframes heroOpen{0%{height:0;opacity:0;width:20px;margin-left:-10px}25%{height:500px;opacity:1;width:100px;margin-left:-50px;filter:blur(3px)}100%{height:120%;opacity:.45;width:60px;margin-left:-30px}}\n#dl-root .hero-frost{position:absolute;inset:6%;z-index:2;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,rgba(200,230,255,.08),rgba(170,210,255,.28) 70%,transparent 72%),repeating-conic-gradient(from 10deg,rgba(220,240,255,.22) 0 2deg,transparent 2deg 30deg);transition:opacity .7s}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-frost{opacity:1}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-door svg{filter:grayscale(.7) brightness(.7) hue-rotate(40deg)}\n#dl-root .hero-st{margin:0;font:900 20px/1.15 var(--serif);letter-spacing:.12em;color:#FFE7A8;text-shadow:0 0 16px rgba(255,211,107,.4)}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-st{color:#bfe0ff;text-shadow:0 0 16px rgba(160,210,255,.5)}\n#dl-root .hero-gt[data-st=\"on\"] .hero-st,#dl-root .hero-gt[data-st=\"req\"] .hero-st{color:var(--hc);text-shadow:0 0 16px var(--hc)}\n#dl-root .hero-who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0 0}\n#dl-root .hero-who b{font:900 19px/1 var(--serif);color:#fff}#dl-root .hero-who span{font:600 11.5px var(--mono);color:rgba(244,239,230,.72)}\n#dl-root .hero-rd{display:flex;align-items:center;gap:4px;margin:8px 0 0;font-size:11.5px;color:rgba(244,239,230,.6)}\n#dl-root .hero-rd i{width:16px;height:6px;background:rgba(255,255,255,.1);transform:skewX(-20deg)}\n#dl-root .hero-rd i.on{background:var(--hc);box-shadow:0 0 6px var(--hc)}\n#dl-root .hero-rd span{margin-left:8px}\n#dl-root .hero-q{margin:6px 0 0;font:13px/1.6 var(--serif);color:#f4efe6}\n#dl-root .hero-n{margin:6px 0 0;font-size:12.5px;color:rgba(244,239,230,.72)}\n#dl-root .hero-cd{display:flex;align-items:baseline;gap:8px;margin:8px 0 0}\n#dl-root .hero-cd b{font:800 38px/1 var(--mono);color:#bfe0ff;text-shadow:0 0 14px rgba(160,210,255,.6)}\n#dl-root .hero-cd span{color:rgba(244,239,230,.72);font-size:12.5px}\n#dl-root .hero-kv{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 20px;margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,211,107,.18)}\n#dl-root .hero-kv dt{font:600 10px/1.6 var(--mono);letter-spacing:.12em;color:rgba(244,239,230,.52)}\n#dl-root .hero-kv dd{margin:0;font:700 14.5px/1.2 var(--mono);color:#fff}#dl-root .hero-kv dd small{font-size:11px;color:rgba(244,239,230,.52)}\n#dl-root .hero-kv dd.gold{color:#FFD36B;text-shadow:0 0 10px rgba(255,211,107,.6)}#dl-root .hero-kv dd.used{color:rgba(244,239,230,.45);text-decoration:line-through}\n#dl-root .hero-wl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n#dl-root .hero-wl-hd .jp-st{margin:0;flex:1}\n#dl-root .hero-cus-btn{height:26px;padding:0 10px;font-size:11.5px}\n#dl-root .hero-filt{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}\n#dl-root .hero-filt button{height:24px;padding:0 10px;border:1px solid rgba(185,148,255,.28);border-radius:3px;background:rgba(16,10,32,.6);color:rgba(244,239,230,.75);font:600 11px/1 var(--mono);cursor:pointer}\n#dl-root .hero-filt button[aria-pressed=\"true\"]{border-color:#FFD36B;color:#0e0920;background:#FFD36B}\n#dl-root .hero-cus{margin-bottom:12px;padding:12px;border:1px solid rgba(185,148,255,.45);border-radius:3px;background:rgba(18,12,38,.85);display:grid;gap:8px}\n#dl-root .hero-cus[hidden]{display:none}\n#dl-root .hero-cus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#dl-root .hero-cus label{display:grid;gap:4px;font-size:11px;color:rgba(244,239,230,.72)}\n#dl-root .hero-cus-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}\n#dl-root .hero-cus-act .hero-sum-dp{margin-right:auto}\n#dl-root .hero-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}\n#dl-root .hero-c{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:142px;padding:10px 11px;text-align:left;border:1px solid color-mix(in srgb,var(--hc) 35%,transparent);border-radius:3px;background:linear-gradient(170deg,color-mix(in srgb,var(--hc) 20%,#0b0718),#07040f 70%);overflow:hidden;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}\n#dl-root .hero-c::before{content:\"\";position:absolute;left:0;right:0;top:0;height:2px;background:var(--hc);box-shadow:0 0 10px var(--hc)}\n#dl-root .hero-c:hover{transform:translateY(-2px);border-color:var(--hc);box-shadow:0 8px 20px -8px var(--hc)}\n#dl-root .hero-c[aria-pressed=\"true\"]{border-color:var(--hc);box-shadow:0 0 0 1px var(--hc),0 0 22px -4px var(--hc)}\n#dl-root .hero-c-g{position:absolute;right:4px;bottom:-18px;z-index:-1;font:900 92px/1 var(--serif);font-style:normal;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--hc) 55%,transparent);opacity:.5}\n#dl-root .hero-c-t{padding:1px 5px;font:800 10px/1.4 var(--mono);color:#0b0b10;background:var(--c1,#ccc);border-radius:2px}\n#dl-root .hero-c b{margin-top:4px;font:900 15px/1.2 var(--serif);letter-spacing:.03em;color:#fff;text-shadow:0 0 10px var(--hc)}\n#dl-root .hero-c-s{font:600 11px/1.4 var(--serif);color:var(--hc)}\n#dl-root .hero-c-l{font:500 10.5px/1.4 var(--mono);color:rgba(244,239,230,.58)}\n#dl-root .hero-c-p{margin-top:auto;padding-top:5px;font-size:11px;line-height:1.45;color:rgba(244,239,230,.72);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}\n#dl-root .hero-wl[data-frost] .hero-c{filter:saturate(.3) brightness(.72)}\n#dl-root .hero-sum{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--hc);border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),rgba(10,6,22,.85))}\n#dl-root .hero-sum[hidden]{display:none}\n#dl-root .hero-sum-h{margin:0;grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font:700 13px/1.3 var(--serif);color:rgba(244,239,230,.75)}\n#dl-root .hero-sum-h b{color:var(--hc);font-size:16px}\n#dl-root .hero-sum-h span{font:500 11px var(--mono);color:rgba(244,239,230,.58)}\n#dl-root .hero-sum-stg,#dl-root .hero-sum-in{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(244,239,230,.75)}\n#dl-root .hero-sum-stg select{flex:1;min-width:0}\n#dl-root .hero-sum-in{border-bottom:1px solid color-mix(in srgb,var(--hc) 50%,transparent)}\n#dl-root .hero-sum-in span{font:700 12px var(--serif);letter-spacing:.1em;color:var(--hc);flex:none}\n#dl-root .hero-sum-in input{flex:1;min-width:0;padding:6px 0;font:13.5px var(--serif);color:#fff;background:none;border:0;outline:0}\n#dl-root .hero-sum-dp{display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD36B;cursor:pointer}\n#dl-root .hero-sum-dp input{accent-color:#FFD36B}\n#dl-root .hero-sum .jp-btn.pri{grid-row:2/5;grid-column:2;--s1:var(--hc);--s2:#0b0718;--sg:var(--hc);min-height:48px;padding:0 22px}\n#dl-root .hero-rec{display:grid;gap:5px;margin:0;padding:0;list-style:none}\n#dl-root .hero-rec li{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:baseline;font-size:12px;color:rgba(244,239,230,.58)}\n#dl-root .hero-rec b{font:700 13px var(--serif);color:#FFE7A8}#dl-root .hero-rec p{margin:0;color:rgba(244,239,230,.78)}#dl-root .hero-rec time{font-family:var(--mono)}\n@container jp (max-width:560px){\n#dl-root .hero-gt{grid-template-columns:120px 1fr;gap:14px;align-items:start}\n#dl-root .hero-kv{grid-template-columns:repeat(2,auto);grid-column:1/-1}\n#dl-root .hero-cards{grid-template-columns:repeat(2,1fr)}\n#dl-root .hero-cus-grid{grid-template-columns:1fr}\n#dl-root .hero-sum{grid-template-columns:1fr}#dl-root .hero-sum .jp-btn.pri{grid-row:auto;grid-column:auto}\n#dl-root .hero-rec li{grid-template-columns:auto 1fr auto}#dl-root .hero-rec li span{display:none}\n}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-sky,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-door g,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-beam{animation:none!important}\n\n[data-dlp-theme] .qt-hero{position:relative;overflow:hidden;margin:16px 0;padding:14px 18px 14px 26px;border:1px solid color-mix(in srgb,var(--hc,#B994FF) 42%,transparent);border-radius:3px;background:linear-gradient(100deg,color-mix(in srgb,var(--hc,#B994FF) 16%,#0b0812),#08060d 62%);isolation:isolate}\n[data-dlp-theme] .qt-hero-bar{position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(0deg,var(--hc,#B994FF),#fff 50%,var(--hc,#B994FF));background-size:100% 200%;box-shadow:0 0 16px var(--hc,#B994FF);animation:qtHeroBar 2.2s linear infinite}\n@keyframes qtHeroBar{to{background-position:0 -200%}}\n[data-dlp-theme] .qt-hero-g{position:absolute;right:4px;bottom:-24px;z-index:-1;font:900 140px/1 var(--dlp-serif,serif);font-style:normal;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--hc,#B994FF) 45%,transparent);opacity:.55;pointer-events:none}\n[data-dlp-theme] .qt-hero header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n[data-dlp-theme] .qt-hero .qt-k{padding:2px 7px;font:800 10.5px/1.4 ui-monospace,Consolas,monospace;color:#0b0812;background:var(--hc,#B994FF);letter-spacing:.12em;border-radius:2px}\n[data-dlp-theme] .qt-hero header b{font:900 18px/1 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff;text-shadow:0 0 10px var(--hc,#B994FF)}\n[data-dlp-theme] .qt-hero header span:not(.qt-k){font:600 11.5px/1 ui-monospace,Consolas,monospace;color:var(--hc,#B994FF)}\n[data-dlp-theme] .qt-hero header em{margin-left:auto;padding:2px 7px;font:700 10.5px/1.4 ui-monospace,Consolas,monospace;font-style:normal;color:#0b0812;background:var(--hc,#B994FF);border-radius:2px}\n[data-dlp-theme] .qt-hero .qt-body p{margin:6px 0;color:#e6e1ee;line-height:1.78}\n[data-dlp-theme] .qt-hero .qt-dlg{color:#fff}[data-dlp-theme] .qt-hero .qt-dlg b{color:var(--hc,#B994FF);margin-right:2px}\n:is([data-dlp-motion=\"reduced\"],[data-dlp-motion=\"off\"]) .qt-hero-bar{animation:none!important}\n@media (prefers-reduced-motion:reduce){[data-dlp-theme] .qt-hero-bar{animation:none!important}}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: {\n      'system': U.systemBlock,\n      'hệ_thống': U.systemBlock,\n      '\\u7cfb\\u7edf': U.systemBlock,\n      'proxy': takeoverBlock,\n      'đánh_thuê': takeoverBlock,\n      '\\u4ee3\\u6253': takeoverBlock,\n    },\n    bar: { tab: INFO['Thẻ tab'], iconPath, when: U.mine, page, dock },\n  };\n}\n\n\nreturn DLGF_PAGE_3(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
+const GF_PAGE = "function DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];\n  const TIER_CN_MAP = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng' };\n  const SYS_KEY = {\n    'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero',\n    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat',\n  };\n  const GF_CN_ALIAS = {\n    '未来模拟器': 'Mô Phỏng Tương Lai',\n    '深蓝加点': 'Thâm Lam Cộng Điểm',\n    '诸天代打': 'Chư Thiên Đánh Thuê',\n    '签到打卡': 'Điểm Danh Check-in',\n    '抽奖': 'Quay Thưởng',\n    '跨时代聊天群': 'Nhóm Chat Xuyên Thời Đại',\n    '无金手指': 'Không có Bàn tay vàng',\n  };\n  const normGfId = (g) => {\n    if (typeof g !== 'string') return '';\n    const t = g.trim();\n    return GF_CN_ALIAS[t] || t;\n  };\n  function parseViDate(text) {\n    const raw = String(text == null ? '' : text).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();\n    const mCn = raw.replace(/\\s+/g, '').replace(/^斗罗历/u, '').match(/^(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日$/u);\n    if (mCn) return { bc: !!mCn[1], y: +mCn[2], m: +mCn[3], d: +mCn[4] };\n    const s = raw.replace(/\\s+/g, ' ').toLowerCase();\n    if (!/^(?:đấu la lịch\\s*)?(?:trước|ngày|tháng|năm|\\d)/u.test(s)) return null;\n    const bc = /trước/u.test(s);\n    let m;\n    if ((m = s.match(/ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[3], m: +m[2], d: +m[1] };\n    if ((m = s.match(/tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[2], m: +m[1], d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*tháng\\s*(\\d{1,2})\\s*ngày\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[3], d: +m[2] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*ngày/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng/u))) return { bc, y: +m[1], m: +m[2], d: null };\n    if ((m = s.match(/(\\d{1,9})\\s*năm/u))) return { bc, y: +m[1], m: null, d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})/u))) return { bc, y: +m[1], m: null, d: null };\n    return null;\n  }\n  function dateKey(text) {\n    if (typeof text === 'number' && Number.isFinite(text)) return Math.trunc(text);\n    if (typeof text !== 'string') return null;\n    const p = parseViDate(text);\n    if (!p) return null;\n    const y = (p.bc ? -1 : 1) * p.y, mo = p.m || 1, d = p.d || 1;\n    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;\n    return y * 10000 + mo * 100 + d;\n  }\n  function splitKey(k) {\n    const y = Math.floor(k / 10000), md = k - y * 10000;\n    return [y, Math.floor(md / 100), md % 100];\n  }\n  function dayNo(k) {\n    const [y0, m, d] = splitKey(k);\n    const y = y0 - (m <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  function normalizeGfToneList(list, info) {\n    if (!Array.isArray(list)) return [];\n    const defName = (info && (info['Tên mặc định'] || info['默认名'])) || 'Hệ thống';\n    const defCall = (info && (info['Xưng hô mặc định'] || info['默认称呼'])) || 'Ký chủ';\n    return list\n      .filter((p) => p && typeof p === 'object')\n      .map((p) => {\n        const preset = String(p['Thiết lập'] || p['预设'] || p['Tên gọi'] || p['名称'] || p['名'] || '').trim();\n        if (!preset) return null;\n        const selfName = String(p['Tự xưng'] || p['自称'] || p['Tên gọi'] || p['名字'] || defName).trim();\n        const callName = String(p['Xưng hô'] || p['称呼'] || defCall).trim();\n        const desc = String(p['Mô tả'] || p['描述'] || p['述'] || '').trim();\n        return { ...p, \"Thiết lập\": preset, \"Tự xưng\": selfName, \"Tên gọi\": selfName, \"Xưng hô\": callName, \"Mô tả\": desc };\n      })\n      .filter(Boolean);\n  }\n  const gfOf = (st) => (st && st['Bàn tay vàng'] && typeof st['Bàn tay vàng'] === 'object' ? st['Bàn tay vàng'] : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && normGfId(g['Loại hình']) === GF; };\n\n  function dayNoText(s) {\n    const k = dateKey(s);\n    return k == null ? null : dayNo(k);\n  }\n  const daysTo = (from, to) => { const a = dayNoText(from), b = dayNoText(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const k = dateKey(s); if (k == null) return '—'; const [, m, d] = splitKey(k); return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };\n  const year = (s) => { const k = dateKey(s); if (k == null) return '—'; const [y] = splitKey(k); return y < 0 ? 'Tr.' + -y : String(y); };\n  const tierIn = (text) => {\n    const m = /(?:bậc|phẩm)\\s+(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\b|(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\s*(?:giai|bậc)|([彩金红紫黄白])阶/iu.exec(String(text || ''));\n    if (!m) return null;\n    const raw = m[1] || m[2] || m[3];\n    if (TIER_CN_MAP[raw]) return TIER_CN_MAP[raw];\n    return TIER.find((t) => t.toLowerCase() === raw.toLowerCase()) || raw;\n  };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn tay vàng chưa sẵn sàng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác trên bảng sẽ ghi vào tầng AI mới nhất; khi tạo lại hoặc lướt sang phương án khác ở tầng đó, các thao tác điểm danh, quay thưởng, cộng điểm đã làm ở tầng này sẽ hoàn tác cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  function head(G, o, kit) {\n    const tone = (G && G['Khẩu vị']) || {};\n    const lock = disabled(kit);\n    const nameStr = tone['Tên gọi'] || o['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n    const presetStr = tone['Thiết lập'] ? ' · ' + esc(tone['Thiết lập']) : ' · Tự đặt khẩu vị';\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(nameStr)}</b><span>${esc(G['Loại hình'])}${presetStr}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu vị</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const customPresets = INFO && (INFO['Khẩu vị thiết lập'] || INFO['口吻预设']);\n    const isChat = G['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';\n    const rawPresets = Array.isArray(customPresets)\n      ? customPresets\n      : ((BRIDGE && BRIDGE.tones && (isChat ? (BRIDGE.tones['Bot Quản Nhóm'] || BRIDGE.tones['群主机器人']) : (BRIDGE.tones['Hệ thống'] || BRIDGE.tones['系统']))) || []);\n    const presets = normalizeGfToneList(rawPresets, INFO);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G['Khẩu vị'] || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"Tên gọi\" maxlength=\"40\" value=\"${esc(tone['Tên gọi'] || '')}\"></label>\n          <label><span>Xưng hô ${isChat ? 'bạn nhóm' : 'với bạn'}</span><input type=\"text\" data-tk=\"Xưng hô\" maxlength=\"40\" value=\"${esc(tone['Xưng hô'] || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone['Thiết lập'] === p['Thiết lập'])}\">${esc(p['Thiết lập'])}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách & giọng điệu</span><textarea data-tk=\"Mô tả\" maxlength=\"300\" rows=\"2\">${esc(tone['Mô tả'] || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu vị</button>\n        </div>\n      </div>`;\n      let curPreset = tone['Thiết lập'] || null;\n      const nmIn = box.querySelector('[data-tk=\"Tên gọi\"]');\n      const callIn = box.querySelector('[data-tk=\"Xưng hô\"]');\n      const descIn = box.querySelector('[data-tk=\"Mô tả\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p['Thiết lập'];\n        nmIn.value = (isChat ? p['Tên gọi'] : (p['Tự xưng'] || p['Tên gọi'])) || nmIn.value;\n        callIn.value = p['Xưng hô'] || callIn.value;\n        descIn.value = p['Mô tả'] || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu vị', { \"Tên gọi\": nmIn.value, \"Xưng hô\": callIn.value, \"Thiết lập\": curPreset, \"Mô tả\": descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Đã cập nhật khẩu vị, có hiệu lực từ lượt chính văn tiếp theo');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n  }\n\n  function tasks(G, S) {\n    const list = Array.isArray(G['Nhiệm vụ']) ? G['Nhiệm vụ'] : [];\n    const on = list.filter((t) => t['Trạng thái'] === 'Đang tiến hành').length;\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const sysName = (G['Khẩu vị'] && G['Khẩu vị']['Tên gọi']) || 'Hệ thống';\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>Đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t) => {\n        const isUnlimited = !t['Thời hạn'] || t['Thời hạn'] === 'Không hạn' || t['Thời hạn'] === '不限';\n        const d = isUnlimited ? null : daysTo(today, t['Thời hạn']);\n        const due = isUnlimited ? 'Không hạn' : d == null ? short(t['Thời hạn']) : d < 0 ? 'Đã quá hạn' : d === 0 ? 'Hết hạn hôm nay' : `Còn ${d} ngày`;\n        const tier = tierIn(t['Phần thưởng']);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t['Hạng mục'])}\" data-s=\"${esc(t['Trạng thái'])}\">\n          <span class=\"jp-tk-k\">${esc(t['Hạng mục'])}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t['Tiêu đề'])}</b>${t['Trạng thái'] === 'Đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t['Nội dung'])}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t['Phần thưởng'])}</span>${t['Thất bại'] && t['Thất bại'] !== 'Không' && t['Thất bại'] !== '无' ? `<span class=\"l\">${esc(t['Thất bại'])}</span>` : ''}</div>\n          </div>\n          ${t['Trạng thái'] !== 'Đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t['Trạng thái'] === 'Đã hoàn thành' ? 'Xong' : 'Hỏng'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc(sysName)} chưa giao nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  function rewardCard(r, cls = '') {\n    const cross = r['Xuất xứ'] && r['Xuất xứ'] !== 'Đấu La';\n    return `<article class=\"jp-rw ${cls}\"${r['Phẩm cấp'] ? ` data-tier=\"${esc(r['Phẩm cấp'])}\"` : ''}>\n      <div class=\"jp-rw-h\">${r['Phẩm cấp'] ? `<span class=\"jp-rw-t\">${esc(r['Phẩm cấp'])}</span>` : ''}<b>${esc(r['Tên gọi'])}</b>${cross ? `<span class=\"jp-rw-x\">Xuyên giới · ${esc(r['Xuất xứ'])}</span>` : ''}</div>\n      ${r['Giải thích'] ? `<p>${esc(r['Giải thích'])}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class=\"wait\">Chờ nhập sổ chính văn</span>' : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    const list = (Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : []).filter((r) => r['Trạng thái'] === 'Chờ nhập sổ').slice().reverse();\n    const log = Array.isArray(G['Nhật ký nhập sổ']) ? G['Nhật ký nhập sổ'] : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập sổ<em>${list.length} mục · Sẽ vào sổ ở lượt chính văn tiếp theo</em></h5>\n      ${list.length ? `<div class=\"jp-lg\">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class=\"jp-none\">Không có phần thưởng đang chờ nhập sổ.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 4).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  const BLOCK_META_KEYS = new Set(['Hạng mục', 'Tiêu đề', 'Nhân vật', 'Xuất xứ', 'Giai đoạn', '类别', '标题', '人物', '出处', '阶段']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^[\\t ]*([^｜|\\r\\n]{1,24}?)[\\t ]*[｜|][\\t ]*(.*)$/u.exec(lines[i]);\n      if (!m || !BLOCK_META_KEYS.has(m[1].trim())) break;\n      meta[m[1].trim()] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st['Bàn tay vàng']) || { \"Loại hình\": GF, \"Khẩu vị\": { \"Tên gọi\": INFO['Tên mặc định'] } };\n      const key = (INFO && INFO.key) || SYS_KEY[normGfId(G['Loại hình'])] || 'sim';\n      const tone = G['Khẩu vị'] || {};\n      const cat = meta['Hạng mục'] || meta['类别'] || 'Nhắc nhở';\n      const title = meta['Tiêu đề'] || meta['标题'];\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Đinh' }),\n          kit.h('span', { class: 'sx-nm', text: tone['Tên gọi'] || G['Loại hình'] || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        title ? kit.h('h5', { class: 'qt-sx-t', text: title }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  const extraSysColor = INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO['Màu'])\n    ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO['Màu'][0] || '#5FE3F0'};--s2:${INFO['Màu'][1] || '#04141c'};--sg:color-mix(in srgb,${INFO['Màu'][0] || '#5FE3F0'} 45%,transparent);--s3:${INFO['Màu'][2] || '#FFD36B'}}`\n    : '';\n\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${extraSysColor}\n\n#dl-root .jp :is([data-tier=\"Trắng\"],[data-tier=\"白\"]){--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp :is([data-tier=\"Vàng\"],[data-tier=\"黄\"]){--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp :is([data-tier=\"Tím\"],[data-tier=\"紫\"]){--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp :is([data-tier=\"Đỏ\"],[data-tier=\"红\"]){--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp :is([data-tier=\"Kim\"],[data-tier=\"金\"]){--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp :is([data-tier=\"Thải\"],[data-tier=\"彩\"]){--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp :is([data-tier=\"Ách\"],[data-tier=\"厄\"]){--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp :is([data-tier=\"Tuyệt\"],[data-tier=\"绝\"]){--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Playfair Display\",\"Noto Serif\",Georgia,serif;--sans:\"Be Vietnam Pro\",\"Inter\",system-ui,-apple-system,sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"\\u201c\" \"\\u201d\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.12em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.08em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.12em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.1em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk:is([data-c=\"Chính tuyến\"],[data-c=\"主线\"]){--kc:var(--s1)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]){--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 10.5px/1 var(--serif);letter-spacing:.12em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk:is([data-c=\"Thường nhật\"],[data-c=\"日常\"]) .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]) .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.04em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"Thưởng \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"Phạt \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"],[data-s=\"Đã thất bại\"],[data-s=\"已失败\"]){opacity:.55}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.15em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-stamp{color:var(--ok)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw:is([data-tier=\"Kim\"],[data-tier=\"金\"])::after,#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"]) .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.06em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.05em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.04em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Cảnh báo\"],[data-cat=\"警告\"]) .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Nhiệm vụ thất bại\"],[data-cat=\"任务失败\"]) .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"KÝ\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 20px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.08em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo: dayNoText, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n\nfunction DLGF_PAGE_3(GF, INFO, BRIDGE, U) {\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17M3.5 12h17\" opacity=\".4\"/><path d=\"M12 7.5 16.5 12 12 16.5 7.5 12z\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\">\n    <g class=\"hero-mk1\"><circle r=\"26\" stroke-dasharray=\"1 4\"/><path d=\"M0-26v5M0 21v5M-26 0h5M21 0h5\"/></g>\n    <g class=\"hero-mk2\"><rect x=\"-13\" y=\"-13\" width=\"26\" height=\"26\" transform=\"rotate(45)\"/></g>\n    <circle r=\"6\" fill=\"currentColor\" stroke=\"none\" opacity=\".8\"/>\n  </svg>`;\n  const TIERS = ['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải'];\n  const TIER_ALIAS = { '白': 'Trắng', '黄': 'Vàng', '紫': 'Tím', '红': 'Đỏ', '金': 'Kim', '彩': 'Thải' };\n  const CD_TIER = (BRIDGE.data && BRIDGE.data.cdByTier) || { 'Trắng': 3, 'Vàng': 5, 'Tím': 7, 'Đỏ': 10, 'Kim': 14, 'Thải': 20 };\n  const heroesAll = () => (BRIDGE.data && Array.isArray(BRIDGE.data.heroes) ? BRIDGE.data.heroes : []);\n  const findHero = (name) => heroesAll().find((h) => (h['Họ tên'] || h['姓名']) === name) || null;\n  const heroColor = (h) => (h && (h['Màu chủ đạo'] || h['主题色'])) || '#B994FF';\n  const heroInitial = (s) => {\n    const parts = String(s || '?').trim().split(/\\s+/).filter(Boolean);\n    const tail = parts.length ? parts[parts.length - 1] : '?';\n    return Array.from(tail)[0] ? Array.from(tail)[0].toUpperCase() : '?';\n  };\n\n  function stateOf(D, S) {\n    if (D['Đang nhập thân']) return 'on';\n    if (D['Yêu cầu']) return 'req';\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const d = D['Hồi chiêu đến'] ? U.daysTo(today, D['Hồi chiêu đến']) : null;\n    if (d != null && d > 0) return 'cd';\n    return 'idle';\n  }\n\n  function fmtCap(n) {\n    const v = Math.round(Number(n) || 0);\n    if (v <= 0) return '0';\n    if (v < 10000) return v.toLocaleString('en-US');\n    if (v < 100000000) {\n      const w = v / 10000;\n      return (w >= 100 ? Math.round(w).toLocaleString('en-US') : w >= 10 ? w.toFixed(1).replace(/\\.0$/, '') : w.toFixed(2).replace(/\\.?0+$/, '')) + ' vạn';\n    }\n    const y = v / 100000000;\n    return (y >= 100 ? Math.round(y).toLocaleString('en-US') : y >= 10 ? y.toFixed(1).replace(/\\.0$/, '') : y.toFixed(2).replace(/0$/, '').replace(/\\.$/, '')) + ' ức';\n  }\n  function gate(D, S) {\n    const st = stateOf(D, S);\n    const who = D['Đang nhập thân'] || D['Yêu cầu'];\n    const whoName = who && (who['Nhân vật'] || who['人物']);\n    const whoSrc = who && (who['Xuất xứ'] || who['出处']);\n    const whoStage = who && (who['Giai đoạn'] || who['阶段']);\n    const whoTask = who && (who['Ủy thác'] || who['委托']);\n    const whoTrump = !!(who && (who['Bài tẩy'] || who['底牌']));\n    const whoTurns = (who && (who['Số lượt đã qua'] != null ? who['Số lượt đã qua'] : who['已过轮'])) || 0;\n    const h = whoName && findHero(whoName);\n    const hc = heroColor(h);\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const cd = st === 'cd' ? U.daysTo(today, D['Hồi chiêu đến']) : 0;\n    const bonus = D['Cộng thêm'] || {};\n    const maxR = 3 + ((bonus['Thêm lượt nhập thân'] != null ? bonus['Thêm lượt nhập thân'] : bonus['多上身']) || 0);\n    const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n    const runes = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];\n    const trumpUsed = D['Lá bài tẩy'] === 'Đã dùng' || D['底牌'] === '已用';\n    return `<section class=\"jp-sec hero-gt\" data-part=\"gate\" data-st=\"${st}\" style=\"--hc:${U.esc(hc)}\">\n      <div class=\"hero-door\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <defs><radialGradient id=\"dl-hero-vx\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".95\"/><stop offset=\".25\" style=\"stop-color:var(--hc)\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#2a1458\" stop-opacity=\".6\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\"0\"/></radialGradient></defs>\n          <g class=\"g1\"><circle r=\"100\" class=\"gold\"/>${Array.from({ length: 36 }, (_, i) => `<path class=\"gold\" d=\"M0-100v${i % 3 ? 4 : 9}\" transform=\"rotate(${i * 10})\"/>`).join('')}</g>\n          <g class=\"g2\">${runes.map((r, i) => `<text transform=\"rotate(${i * 45}) translate(0 -80)\">${r}</text>`).join('')}<circle r=\"70\" class=\"vi\"/></g>\n          <g class=\"g3\"><circle r=\"58\" class=\"vi\" stroke-dasharray=\"30 10 4 10\"/></g>\n          <g class=\"vx\"><circle r=\"54\" fill=\"url(#dl-hero-vx)\"/>${Array.from({ length: 6 }, (_, i) => `<path class=\"arm\" d=\"M0 0 C 18 -10 30 -30 20 -52\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n          ${st === 'on' || st === 'req' ? `<text class=\"who\" y=\"14\">${U.esc(heroInitial(whoName))}</text>` : ''}\n        </svg>\n        <i class=\"hero-beam\" aria-hidden=\"true\"></i>\n        <i class=\"hero-frost\" aria-hidden=\"true\"></i>\n      </div>\n      <div class=\"hero-info\">\n        <h5 class=\"hero-st\">${st === 'on' ? 'Đang nhập thân' : st === 'req' ? 'Đã gõ cửa Tinh Môn' : st === 'cd' ? 'Tinh Môn hồi chiêu' : 'Tinh Môn sẵn sàng'}</h5>\n        ${st === 'on' ? `<p class=\"hero-who\"><b>${U.esc(whoName)}</b><span>${U.esc(whoSrc)} · ${U.esc(whoStage)}${whoTrump ? ' · Bài tẩy giáng lâm' : ''}</span></p>\n          <p class=\"hero-rd\">${Array.from({ length: maxR }, (_, i) => `<i class=\"${i + 1 <= whoTurns ? 'on' : ''}\"></i>`).join('')}<span>Lượt ${whoTurns} / ${maxR} · Hết lượt phải rút lui</span></p>\n          <p class=\"hero-q\">Ủy thác: ${U.esc(whoTask)}</p>`\n        : st === 'req' ? `<p class=\"hero-who\"><b>${U.esc(whoName)}</b><span>${U.esc(whoSrc)} · ${U.esc(whoStage)}${whoTrump ? ' · Triệu hồi bài tẩy' : ''}</span></p><p class=\"hero-q\">Ủy thác: ${U.esc(whoTask)}</p><p class=\"hero-n\">Ở lượt chính văn tiếp theo, nhân vật này sẽ tiếp quản thân xác bạn.</p>`\n        : st === 'cd' ? `<p class=\"hero-cd\"><b>${cd}</b><span>ngày nữa mở lại Tinh Môn (${U.short(D['Hồi chiêu đến'])})</span></p><p class=\"hero-n\">${trumpUsed ? 'Phản phệ rút lui chưa dứt và lá bài tẩy đã dùng, cần đợi hết hồi chiêu.' : 'Trong thời gian hồi chiêu, Tinh Môn thường bị đóng băng; lúc tuyệt cảnh vẫn có thể dùng lá bài tẩy duy nhất cả ván.'}</p>`\n        : `<p class=\"hero-n\">Chọn một nhân vật Chư Thiên bên dưới hoặc tự điền nhân vật webnovel, viết một câu ủy thác để mở cổng. Mỗi lần nhập thân tối đa ${maxR} lượt, chiến lực thường không vượt quá giới hạn chịu tải.</p>`}\n        <dl class=\"hero-kv\">\n          <div><dt>Chịu tải tối đa</dt><dd>${fmtCap(D['Giới hạn chịu tải'])}<small> chiến lực</small></dd></div>\n          <div><dt>Lá bài tẩy</dt><dd class=\"${trumpUsed ? 'used' : 'gold'}\">${U.esc(D['Lá bài tẩy'])}</dd></div>\n          <div><dt>Giảm hồi chiêu</dt><dd>${cut}<small> ngày</small></dd></div>\n          <div><dt>Thêm lượt</dt><dd>${(bonus['Thêm lượt nhập thân'] != null ? bonus['Thêm lượt nhập thân'] : bonus['多上身']) || 0}<small> lượt</small></dd></div>\n        </dl>\n      </div>\n    </section>`;\n  }\n\n  function wall(D, S, filterTier, pageLock) {\n    const st = stateOf(D, S);\n    const frost = st !== 'idle';\n    const bonus = D['Cộng thêm'] || {};\n    const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n    const normFilter = TIER_ALIAS[filterTier] || filterTier;\n    const list = heroesAll().filter((h) => !normFilter || normFilter === 'Tất cả' || (TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || h['品阶']) === normFilter);\n    const trumpUsed = D['Lá bài tẩy'] === 'Đã dùng' || D['底牌'] === '已用';\n    const cantSummon = !!pageLock || st === 'on' || st === 'req' || (st === 'cd' && trumpUsed);\n    return `<section class=\"jp-sec hero-wl\" data-part=\"wall\"${frost ? ' data-frost=\"1\"' : ''}>\n      <div class=\"hero-wl-hd\">\n        <h5 class=\"jp-st\">Danh sách Chư Thiên<em>${heroesAll().length} nhân vật định sẵn · Hỗ trợ tự điền nhân vật webnovel</em></h5>\n        <button type=\"button\" class=\"jp-btn hero-cus-btn\" data-custom-open ${cantSummon ? 'disabled' : ''}>+ Tự điền nhân vật</button>\n      </div>\n      <div class=\"hero-filt\" role=\"group\" aria-label=\"Lọc theo phẩm cấp\">\n        ${['Tất cả'].concat(TIERS).map((t) => `<button type=\"button\" data-ft=\"${t}\" aria-pressed=\"${String((normFilter || 'Tất cả') === t)}\">${t}</button>`).join('')}\n      </div>\n      <div class=\"hero-cus\" hidden>\n        <p class=\"hero-sum-h\">Tự điền nhân vật Chư Thiên<span>Nhân vật webnovel ngoài danh sách định sẵn cũng có thể triệu hồi</span></p>\n        <div class=\"hero-cus-grid\">\n          <label><span>Tên nhân vật</span><input class=\"jp-in\" data-cf=\"Nhân vật\" maxlength=\"48\" placeholder=\"Vd: Hàn Lập / Tôn Ngộ Không\"></label>\n          <label><span>Tác phẩm xuất xứ</span><input class=\"jp-in\" data-cf=\"Xuất xứ\" maxlength=\"48\" placeholder=\"Tên tác phẩm\"></label>\n          <label><span>Giai đoạn</span><input class=\"jp-in\" data-cf=\"Giai đoạn\" maxlength=\"48\" placeholder=\"Vd: Nguyên Anh kỳ / Tề Thiên Đại Thánh\"></label>\n          <label><span>Phẩm cấp (tính hồi chiêu)</span><select class=\"jp-in\" data-cf=\"Phẩm cấp\">${TIERS.map((t) => `<option value=\"${t}\"${t === 'Kim' ? ' selected' : ''}>Bậc ${t} · Hồi chiêu ${Math.max(1, CD_TIER[t] - cut)} ngày</option>`).join('')}</select></label>\n        </div>\n        <label class=\"hero-cus-row\"><span>Tính cách & lối đánh</span><input class=\"jp-in\" data-cf=\"Giải thích\" maxlength=\"200\" placeholder=\"Tóm tắt thực lực, lối đánh hoặc câu cửa miệng (≤200 ký tự)\"></label>\n        <label class=\"hero-cus-row\"><span>Ủy thác</span><input class=\"jp-in\" data-cf=\"Ủy thác\" maxlength=\"160\" placeholder=\"Một câu ngắn gọn: muốn người đó làm gì giúp bạn\"></label>\n        <div class=\"hero-cus-act\">\n          <label class=\"hero-sum-dp\"><input type=\"checkbox\" data-cf=\"Bài tẩy\" ${trumpUsed ? 'disabled' : ''}${st === 'cd' && !trumpUsed ? ' checked' : ''}><span>Triệu hồi bài tẩy: xuất 1 chiêu vượt cấp / triệu hồi khi đang hồi chiêu (1 lần cả ván${trumpUsed ? ', đã dùng' : ''})</span></label>\n          <button type=\"button\" class=\"jp-btn\" data-custom-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-custom-go ${cantSummon ? 'disabled' : ''}>Mở Tinh Môn</button>\n        </div>\n      </div>\n      <div class=\"hero-cards\">${list.map((h) => {\n        const name = h['Họ tên'] || h['姓名'];\n        const src = h['Xuất xứ'] || h['出处'];\n        const tier = TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || h['品阶'] || 'Kim';\n        const baseCd = h['Số ngày hồi chiêu'] != null ? h['Số ngày hồi chiêu'] : (h['冷却天数'] || 14);\n        const cd = Math.max(1, baseCd - cut);\n        const stgs = Array.isArray(h['Giai đoạn']) ? h['Giai đoạn'] : (Array.isArray(h['阶段']) ? h['阶段'] : []);\n        const styleDesc = h['Lối đánh'] || h['打法'] || '';\n        return `<button type=\"button\" class=\"hero-c\" data-n=\"${U.esc(name)}\" data-tier=\"${U.esc(tier)}\" style=\"--hc:${U.esc(heroColor(h))}\" aria-pressed=\"false\">\n          <i class=\"hero-c-g\" aria-hidden=\"true\">${U.esc(heroInitial(name))}</i>\n          <span class=\"hero-c-t\">${U.esc(tier)}</span>\n          <b>${U.esc(name)}</b>\n          <span class=\"hero-c-s\">${U.esc(src)}</span>\n          <span class=\"hero-c-l\">${stgs.length} giai đoạn · Hồi chiêu ${cd} ngày</span>\n          <span class=\"hero-c-p\">${U.esc(styleDesc)}</span>\n        </button>`;\n      }).join('')}</div>\n      <div class=\"hero-sum\" hidden>\n        <p class=\"hero-sum-h\">Triệu hồi <b></b><span class=\"hero-sum-meta\"></span></p>\n        <label class=\"hero-sum-stg\"><span>Giai đoạn</span><select class=\"jp-in\" data-stage></select></label>\n        <label class=\"hero-sum-in\"><span>Ủy thác</span><input maxlength=\"160\" placeholder=\"Một câu ngắn gọn: muốn người đó làm gì giúp bạn\"></label>\n        <label class=\"hero-sum-dp\"><input type=\"checkbox\" ${trumpUsed ? 'disabled' : ''}><span>Dùng bài tẩy: xuất 1 chiêu vượt cấp, triệu hồi ngay khi hồi chiêu (1 lần cả ván${trumpUsed ? ', đã dùng' : ''})</span></label>\n        <button type=\"button\" class=\"jp-btn pri\" data-go ${cantSummon ? 'disabled' : ''}>Mở cổng</button>\n      </div>\n    </section>`;\n  }\n\n  function records(D) {\n    const list = (Array.isArray(D['Lịch sử']) ? D['Lịch sử'] : []).slice().reverse();\n    return `<section class=\"jp-sec\" data-part=\"rec\"><h5 class=\"jp-st\">Lịch sử đánh thuê<em>Tối đa 10 mục</em></h5>\n      ${list.length ? `<ol class=\"hero-rec\">${list.map((r) => `<li><b>${U.esc(r['Nhân vật'])}</b><span>${U.esc(r['Xuất xứ'])}</span><p>${U.esc(r['Ủy thác'])} → ${U.esc(r['Kết quả'])}</p><time>${U.short(r['Ngày tháng'])}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng thỉnh ai đánh thuê.</p>'}</section>`;\n  }\n\n  function say(G, S) {\n    const D = G['Đánh thuê'] || {};\n    const c = (G['Khẩu vị'] && G['Khẩu vị']['Xưng hô']) || 'Ký chủ';\n    const st = stateOf(D, S);\n    if (st === 'on') return `${D['Đang nhập thân']['Nhân vật']} đã nhập thân (Lượt ${D['Đang nhập thân']['Số lượt đã qua']}). ${c} cứ việc xem đối phương ra tay.`;\n    if (st === 'req') return `Tinh Môn đã được gõ cửa, ${D['Yêu cầu']['Nhân vật']} sẽ giáng lâm ở lượt chính văn tiếp theo.`;\n    if (st === 'cd') return `${c} nguyên khí chưa hồi phục, Tinh Môn vẫn đang đóng băng hồi chiêu.`;\n    return `${c} muốn mượn tay vị cường giả Chư Thiên nào? Giới hạn chịu tải hiện tại là ${fmtCap(D['Giới hạn chịu tải'])} chiến lực.`;\n  }\n\n  function page(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Đánh thuê']) return U.frag('<div class=\"jp\" data-sys=\"hero\"><p class=\"jp-none\">Tầng hiện tại không có dữ liệu Chư Thiên Đánh Thuê.</p></div>');\n    const D = G['Đánh thuê'];\n    const lock = U.disabled(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"hero\" data-motion=\"${U.motionOf(kit)}\">\n      <div class=\"hero-sky\" aria-hidden=\"true\"></div>\n      ${U.head(G, { mark, stats: [{ k: 'cap', v: fmtCap(D['Giới hạn chịu tải']), u: 'chiến lực', label: 'Chịu tải tối đa' }] }, kit)}\n      ${U.lockBanner(lock)}\n      ${gate(D, S)}\n      ${wall(D, S, 'Tất cả', lock)}\n      ${records(D)}\n      ${U.tasks(G, S)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    bind(el, S, kit);\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G, S), kit), 120);\n    return el;\n  }\n\n  function bind(el, initialS, kit) {\n    let curS = initialS;\n    let sel = null;\n    let filterTier = 'Tất cả';\n    let busy = false;\n\n    async function doSummon(payload) {\n      if (busy) return;\n      const lock = U.disabled(kit);\n      if (lock) { U.toast(el, lock); return; }\n      busy = true;\n      const still = U.still(kit);\n      try {\n        const r = await U.act('Triệu hồi', payload, { deferRefresh: true });\n        if (!r || !r.ok) { U.toast(el, (r && r.why) || 'Triệu hồi thất bại'); return; }\n        curS = r.stat || curS;\n        const nextG = curS['Bàn tay vàng'], nextD = nextG['Đánh thuê'];\n        const g = U.swap(el, 'gate', gate(nextD, curS));\n        if (g) g.style.setProperty('--i', '0');\n        U.swap(el, 'wall', wall(nextD, curS, filterTier, null));\n        U.swap(el, 'rec', records(nextD));\n        U.typeIn(el.querySelector('.jp-say'), say(nextG, curS), kit);\n        const reqObj = r['Yêu cầu'] || r['请求'] || {};\n        U.toast(el, `Đã gõ cửa triệu hồi ${reqObj['Nhân vật'] || reqObj['人物']} (sẽ nhập thân ở lượt chính văn tiếp theo)`);\n        if (g && !still) {\n          g.classList.add('open');\n          const door = g.querySelector('.hero-door');\n          if (door) {\n            const dr = door.getBoundingClientRect(), hr = el.getBoundingClientRect();\n            U.burst(el, dr.left - hr.left + dr.width / 2, dr.top - hr.top + dr.height / 2, [r['Màu'] || r['色'] || '#B994FF', '#FFD36B', '#fff'], kit, 24, 130);\n          }\n          setTimeout(() => { if (g.isConnected) g.classList.remove('open'); }, 1800);\n        }\n        setTimeout(() => U.syncBar(), still ? 0 : 900);\n      } finally {\n        busy = false;\n      }\n    }\n\n    el.addEventListener('click', (e) => {\n      const ft = e.target.closest('[data-ft]');\n      if (ft) {\n        filterTier = ft.dataset.ft;\n        sel = null;\n        const nextD = curS['Bàn tay vàng']['Đánh thuê'];\n        U.swap(el, 'wall', wall(nextD, curS, filterTier, U.disabled(kit)));\n        return;\n      }\n      if (e.target.closest('[data-custom-open]')) {\n        const box = el.querySelector('.hero-cus');\n        if (box) box.hidden = !box.hidden;\n        return;\n      }\n      if (e.target.closest('[data-custom-cancel]')) {\n        const box = el.querySelector('.hero-cus');\n        if (box) box.hidden = true;\n        return;\n      }\n      if (e.target.closest('[data-custom-go]')) {\n        const box = el.querySelector('.hero-cus');\n        if (!box) return;\n        const val = (k) => { const x = box.querySelector(`[data-cf=\"${k}\"]`); return x ? x.value.trim() : ''; };\n        const dp = box.querySelector('[data-cf=\"Bài tẩy\"]');\n        doSummon({\n          \"Tự điền\": true,\n          \"Nhân vật\": val('Nhân vật'),\n          \"Xuất xứ\": val('Xuất xứ'),\n          \"Giai đoạn\": val('Giai đoạn'),\n          \"Phẩm cấp\": val('Phẩm cấp'),\n          \"Giải thích\": val('Giải thích'),\n          \"Ủy thác\": val('Ủy thác'),\n          \"Bài tẩy\": !!(dp && dp.checked),\n        });\n        return;\n      }\n      const c = e.target.closest('.hero-c');\n      if (c) {\n        const D = curS['Bàn tay vàng']['Đánh thuê'];\n        const st = stateOf(D, curS);\n        if (st === 'on' || st === 'req') { U.toast(el, 'Đang có nhân vật trên đường giáng lâm hoặc đang nhập thân'); return; }\n        sel = c.dataset.n;\n        const h = findHero(sel);\n        el.querySelectorAll('.hero-c').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));\n        const box = el.querySelector('.hero-sum');\n        if (!box || !h) return;\n        const bonus = D['Cộng thêm'] || {};\n        const cut = (bonus['Giảm hồi chiêu'] != null ? bonus['Giảm hồi chiêu'] : bonus['冷却缩短']) || 0;\n        const tier = TIER_ALIAS[h['Phẩm cấp']] || h['Phẩm cấp'] || 'Kim';\n        const baseCd = h['Số ngày hồi chiêu'] != null ? h['Số ngày hồi chiêu'] : 14;\n        box.hidden = false;\n        box.style.setProperty('--hc', heroColor(h));\n        box.querySelector('.hero-sum-h b').textContent = h['Họ tên'] || h['姓名'];\n        const meta = box.querySelector('.hero-sum-meta');\n        if (meta) meta.textContent = `${h['Xuất xứ'] || h['出处']} · Bậc ${tier} · Hồi chiêu ${Math.max(1, baseCd - cut)} ngày`;\n        const stgSel = box.querySelector('[data-stage]');\n        if (stgSel) {\n          const stages = Array.isArray(h['Giai đoạn']) ? h['Giai đoạn'] : [];\n          stgSel.innerHTML = stages.map((s) => `<option value=\"${U.esc(s['Tên gọi'])}\">${U.esc(s['Tên gọi'])} (Chiến lực ${U.esc(s['Văn bản chiến lực'] || fmtCap(s['Chiến lực'] || 0))})</option>`).join('');\n          let pickIdx = 0;\n          stages.forEach((s, i) => { if (Number(s['Chiến lực'] || 0) <= D['Giới hạn chịu tải']) pickIdx = i; });\n          if (stages[pickIdx]) stgSel.value = stages[pickIdx]['Tên gọi'];\n        }\n        if (st === 'cd') {\n          const dp = box.querySelector('.hero-sum-dp input');\n          if (dp && !dp.disabled) dp.checked = true;\n        }\n        return;\n      }\n      if (e.target.closest('[data-go]')) {\n        const box = el.querySelector('.hero-sum');\n        if (!box || !sel) { U.toast(el, 'Vui lòng chọn một nhân vật Chư Thiên trước'); return; }\n        const stgSel = box.querySelector('[data-stage]');\n        const dp = box.querySelector('.hero-sum-dp input');\n        doSummon({\n          \"Nhân vật\": sel,\n          \"Giai đoạn\": stgSel ? stgSel.value : '',\n          \"Ủy thác\": box.querySelector('.hero-sum-in input').value.trim(),\n          \"Bài tẩy\": !!(dp && dp.checked),\n        });\n      }\n    });\n  }\n\n  function dock(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Đánh thuê']) return null;\n    const D = G['Đánh thuê'], st = stateOf(D, S);\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    if (st === 'cd') {\n      const d = U.daysTo(today, D['Hồi chiêu đến']);\n      return U.dockMark('hero', iconPath, `${d}<small> ngày</small>`, 'dim', `Chư Thiên Đánh Thuê · Hồi chiêu đến ${U.short(D['Hồi chiêu đến'])}`, kit, INFO['Thẻ tab']);\n    }\n    if (st === 'on') return U.dockMark('hero', iconPath, U.esc(heroInitial(D['Đang nhập thân']['Nhân vật'])), 'hot', `Đang nhập thân: ${D['Đang nhập thân']['Nhân vật']} · Lượt ${D['Đang nhập thân']['Số lượt đã qua']}`, kit, INFO['Thẻ tab']);\n    if (st === 'req') return U.dockMark('hero', iconPath, 'Gõ', 'hot', `Đã gõ cửa: ${D['Yêu cầu']['Nhân vật']}`, kit, INFO['Thẻ tab']);\n    return U.dockMark('hero', iconPath, 'Mở', '', `Chư Thiên Đánh Thuê · Chịu tải tối đa ${fmtCap(D['Giới hạn chịu tải'])}`, kit, INFO['Thẻ tab']);\n  }\n\n  // ── Khối chính văn <proxy> / <đánh_thuê> / <代打> ──\n  function renderHeroProse(body, hc, kit) {\n    const paras = String(body || '').split(/\\n+/).map((x) => x.trim()).filter(Boolean);\n    return paras.map((line) => {\n      const parts = [];\n      const re = /\\{([^}]{1,32})\\}(?:「([^」]*)」|«([^»]*)»)/gu;\n      let last = 0, m;\n      while ((m = re.exec(line))) {\n        if (m.index > last) parts.push(line.slice(last, m.index));\n        const txt = m[2] != null ? m[2] : (m[3] || '');\n        const openQ = m[2] != null ? '「' : '«';\n        const closeQ = m[2] != null ? '」' : '»';\n        parts.push(kit.h('span', { class: 'qt-dlg', style: { '--hc': hc } },\n          kit.h('b', { text: m[1] }),\n          `${openQ}${txt}${closeQ}`));\n        last = m.index + m[0].length;\n      }\n      if (last < line.length) parts.push(line.slice(last));\n      return kit.h('p', {}, parts);\n    });\n  }\n\n  const takeoverBlock = {\n    render(seg, kit) {\n      const { meta, body } = U.parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = st && st['Bàn tay vàng'];\n      const D = G && G['Đánh thuê'];\n      const whoName = meta['Nhân vật'] || meta['人物'] || (D && D['Đang nhập thân'] && D['Đang nhập thân']['Nhân vật']) || 'Khách Chư Thiên';\n      const h = findHero(whoName);\n      const hc = heroColor(h);\n      const u = D && D['Đang nhập thân'] && D['Đang nhập thân']['Nhân vật'] === whoName ? D['Đang nhập thân'] : null;\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      return kit.h('section', {\n        class: 'qt-blk qt-hero' + (t != null ? ' in' : ''),\n        style: { '--hc': hc, ...(t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : {}) },\n      },\n      kit.h('i', { class: 'qt-hero-g', 'aria-hidden': 'true', text: heroInitial(whoName) }),\n      kit.h('i', { class: 'qt-hero-bar', 'aria-hidden': 'true' }),\n      kit.h('header', {},\n        kit.h('span', { class: 'qt-k', text: u && u['Bài tẩy'] ? 'Bài tẩy nhập thân' : 'Nhập thân' }),\n        kit.h('b', { text: whoName }),\n        kit.h('span', { text: [meta['Xuất xứ'] || meta['出处'], meta['Giai đoạn'] || meta['阶段']].filter(Boolean).join(' · ') }),\n        u ? kit.h('em', { text: `Lượt ${u['Số lượt đã qua']}` }) : null),\n      kit.h('div', { class: 'qt-body' }, renderHeroProse(body, hc, kit)));\n    },\n  };\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"hero\"]{background:radial-gradient(70% 50% at 80% 0%,rgba(185,148,255,.16),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(255,211,107,.06),transparent 70%),linear-gradient(180deg,#0e0920,#05030c)}\n#dl-root .hero-sky{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#fff9,transparent),radial-gradient(1px 1px at 33% 62%,#fff7,transparent),radial-gradient(1.4px 1.4px at 58% 22%,#FFD36Bcc,transparent),radial-gradient(1px 1px at 74% 70%,#fff8,transparent),radial-gradient(1px 1px at 88% 34%,#d9c8ffaa,transparent),radial-gradient(1.2px 1.2px at 22% 84%,#fff6,transparent),radial-gradient(1px 1px at 48% 92%,#fff6,transparent),radial-gradient(1px 1px at 92% 88%,#FFD36B99,transparent);background-size:340px 340px;animation:heroDrift 60s linear infinite}\n@keyframes heroDrift{to{background-position:340px 170px}}\n#dl-root .jp[data-sys=\"hero\"] .jp-hd{border-bottom-color:rgba(255,211,107,.25)}\n#dl-root .jp[data-sys=\"hero\"] .jp-nm b{color:#FFE7A8}\n#dl-root .hero-mk1{transform-origin:0 0;animation:jpSpin 30s linear infinite}#dl-root .hero-mk2{transform-origin:0 0;animation:jpSpin 12s linear infinite reverse}\n#dl-root .hero-gt{display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:center}\n#dl-root .hero-door{position:relative;aspect-ratio:1}\n#dl-root .hero-door svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}\n#dl-root .hero-door .gold{fill:none;stroke:#FFD36B;stroke-width:1;opacity:.75}\n#dl-root .hero-door .vi{fill:none;stroke:#B994FF;stroke-width:1;opacity:.55}\n#dl-root .hero-door text{font:700 10px var(--mono);fill:#d9c8ff;text-anchor:middle;opacity:.7}\n#dl-root .hero-door .g1{transform-origin:0 0;animation:jpSpin 50s linear infinite}\n#dl-root .hero-door .g2{transform-origin:0 0;animation:jpSpin 34s linear infinite reverse}\n#dl-root .hero-door .g3{transform-origin:0 0;animation:jpSpin 14s linear infinite}\n#dl-root .hero-door .vx{transform-origin:0 0;animation:jpSpin 9s linear infinite;opacity:.45;transition:opacity .6s}\n#dl-root .hero-door .arm{fill:none;stroke:#fff;stroke-width:1.2;opacity:.35}\n#dl-root .hero-door .who{font:900 44px var(--serif);fill:#fff;opacity:1;filter:drop-shadow(0 0 10px var(--hc));animation:heroWho 2.4s ease-in-out infinite}\n@keyframes heroWho{50%{opacity:.75}}\n#dl-root .hero-gt[data-st=\"req\"] .vx,#dl-root .hero-gt[data-st=\"on\"] .vx{opacity:1;animation-duration:3s}\n#dl-root .hero-gt[data-st=\"on\"] .g3{animation-duration:4s}\n#dl-root .hero-beam{position:absolute;left:50%;bottom:50%;z-index:0;width:60px;height:0;margin-left:-30px;background:linear-gradient(0deg,var(--hc),color-mix(in srgb,var(--hc) 40%,transparent) 40%,transparent);filter:blur(6px);opacity:0;pointer-events:none}\n#dl-root .hero-gt[data-st=\"on\"] .hero-beam,#dl-root .hero-gt[data-st=\"req\"] .hero-beam{height:120%;opacity:.45;animation:heroBeam 2.6s ease-in-out infinite}\n#dl-root .hero-gt.open .hero-beam{animation:heroOpen 1.8s cubic-bezier(.2,.7,.2,1) both}\n@keyframes heroBeam{50%{opacity:.7;width:76px;margin-left:-38px}}\n@keyframes heroOpen{0%{height:0;opacity:0;width:20px;margin-left:-10px}25%{height:500px;opacity:1;width:100px;margin-left:-50px;filter:blur(3px)}100%{height:120%;opacity:.45;width:60px;margin-left:-30px}}\n#dl-root .hero-frost{position:absolute;inset:6%;z-index:2;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,rgba(200,230,255,.08),rgba(170,210,255,.28) 70%,transparent 72%),repeating-conic-gradient(from 10deg,rgba(220,240,255,.22) 0 2deg,transparent 2deg 30deg);transition:opacity .7s}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-frost{opacity:1}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-door svg{filter:grayscale(.7) brightness(.7) hue-rotate(40deg)}\n#dl-root .hero-st{margin:0;font:900 20px/1.15 var(--serif);letter-spacing:.12em;color:#FFE7A8;text-shadow:0 0 16px rgba(255,211,107,.4)}\n#dl-root .hero-gt[data-st=\"cd\"] .hero-st{color:#bfe0ff;text-shadow:0 0 16px rgba(160,210,255,.5)}\n#dl-root .hero-gt[data-st=\"on\"] .hero-st,#dl-root .hero-gt[data-st=\"req\"] .hero-st{color:var(--hc);text-shadow:0 0 16px var(--hc)}\n#dl-root .hero-who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0 0}\n#dl-root .hero-who b{font:900 19px/1 var(--serif);color:#fff}#dl-root .hero-who span{font:600 11.5px var(--mono);color:rgba(244,239,230,.72)}\n#dl-root .hero-rd{display:flex;align-items:center;gap:4px;margin:8px 0 0;font-size:11.5px;color:rgba(244,239,230,.6)}\n#dl-root .hero-rd i{width:16px;height:6px;background:rgba(255,255,255,.1);transform:skewX(-20deg)}\n#dl-root .hero-rd i.on{background:var(--hc);box-shadow:0 0 6px var(--hc)}\n#dl-root .hero-rd span{margin-left:8px}\n#dl-root .hero-q{margin:6px 0 0;font:13px/1.6 var(--serif);color:#f4efe6}\n#dl-root .hero-n{margin:6px 0 0;font-size:12.5px;color:rgba(244,239,230,.72)}\n#dl-root .hero-cd{display:flex;align-items:baseline;gap:8px;margin:8px 0 0}\n#dl-root .hero-cd b{font:800 38px/1 var(--mono);color:#bfe0ff;text-shadow:0 0 14px rgba(160,210,255,.6)}\n#dl-root .hero-cd span{color:rgba(244,239,230,.72);font-size:12.5px}\n#dl-root .hero-kv{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 20px;margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,211,107,.18)}\n#dl-root .hero-kv dt{font:600 10px/1.6 var(--mono);letter-spacing:.12em;color:rgba(244,239,230,.52)}\n#dl-root .hero-kv dd{margin:0;font:700 14.5px/1.2 var(--mono);color:#fff}#dl-root .hero-kv dd small{font-size:11px;color:rgba(244,239,230,.52)}\n#dl-root .hero-kv dd.gold{color:#FFD36B;text-shadow:0 0 10px rgba(255,211,107,.6)}#dl-root .hero-kv dd.used{color:rgba(244,239,230,.45);text-decoration:line-through}\n#dl-root .hero-wl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n#dl-root .hero-wl-hd .jp-st{margin:0;flex:1}\n#dl-root .hero-cus-btn{height:26px;padding:0 10px;font-size:11.5px}\n#dl-root .hero-filt{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}\n#dl-root .hero-filt button{height:24px;padding:0 10px;border:1px solid rgba(185,148,255,.28);border-radius:3px;background:rgba(16,10,32,.6);color:rgba(244,239,230,.75);font:600 11px/1 var(--mono);cursor:pointer}\n#dl-root .hero-filt button[aria-pressed=\"true\"]{border-color:#FFD36B;color:#0e0920;background:#FFD36B}\n#dl-root .hero-cus{margin-bottom:12px;padding:12px;border:1px solid rgba(185,148,255,.45);border-radius:3px;background:rgba(18,12,38,.85);display:grid;gap:8px}\n#dl-root .hero-cus[hidden]{display:none}\n#dl-root .hero-cus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#dl-root .hero-cus label{display:grid;gap:4px;font-size:11px;color:rgba(244,239,230,.72)}\n#dl-root .hero-cus-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}\n#dl-root .hero-cus-act .hero-sum-dp{margin-right:auto}\n#dl-root .hero-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}\n#dl-root .hero-c{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:142px;padding:10px 11px;text-align:left;border:1px solid color-mix(in srgb,var(--hc) 35%,transparent);border-radius:3px;background:linear-gradient(170deg,color-mix(in srgb,var(--hc) 20%,#0b0718),#07040f 70%);overflow:hidden;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}\n#dl-root .hero-c::before{content:\"\";position:absolute;left:0;right:0;top:0;height:2px;background:var(--hc);box-shadow:0 0 10px var(--hc)}\n#dl-root .hero-c:hover{transform:translateY(-2px);border-color:var(--hc);box-shadow:0 8px 20px -8px var(--hc)}\n#dl-root .hero-c[aria-pressed=\"true\"]{border-color:var(--hc);box-shadow:0 0 0 1px var(--hc),0 0 22px -4px var(--hc)}\n#dl-root .hero-c-g{position:absolute;right:4px;bottom:-18px;z-index:-1;font:900 92px/1 var(--serif);font-style:normal;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--hc) 55%,transparent);opacity:.5}\n#dl-root .hero-c-t{padding:1px 5px;font:800 10px/1.4 var(--mono);color:#0b0b10;background:var(--c1,#ccc);border-radius:2px}\n#dl-root .hero-c b{margin-top:4px;font:900 15px/1.2 var(--serif);letter-spacing:.03em;color:#fff;text-shadow:0 0 10px var(--hc)}\n#dl-root .hero-c-s{font:600 11px/1.4 var(--serif);color:var(--hc)}\n#dl-root .hero-c-l{font:500 10.5px/1.4 var(--mono);color:rgba(244,239,230,.58)}\n#dl-root .hero-c-p{margin-top:auto;padding-top:5px;font-size:11px;line-height:1.45;color:rgba(244,239,230,.72);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}\n#dl-root .hero-wl[data-frost] .hero-c{filter:saturate(.3) brightness(.72)}\n#dl-root .hero-sum{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--hc);border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),rgba(10,6,22,.85))}\n#dl-root .hero-sum[hidden]{display:none}\n#dl-root .hero-sum-h{margin:0;grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font:700 13px/1.3 var(--serif);color:rgba(244,239,230,.75)}\n#dl-root .hero-sum-h b{color:var(--hc);font-size:16px}\n#dl-root .hero-sum-h span{font:500 11px var(--mono);color:rgba(244,239,230,.58)}\n#dl-root .hero-sum-stg,#dl-root .hero-sum-in{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(244,239,230,.75)}\n#dl-root .hero-sum-stg select{flex:1;min-width:0}\n#dl-root .hero-sum-in{border-bottom:1px solid color-mix(in srgb,var(--hc) 50%,transparent)}\n#dl-root .hero-sum-in span{font:700 12px var(--serif);letter-spacing:.1em;color:var(--hc);flex:none}\n#dl-root .hero-sum-in input{flex:1;min-width:0;padding:6px 0;font:13.5px var(--serif);color:#fff;background:none;border:0;outline:0}\n#dl-root .hero-sum-dp{display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD36B;cursor:pointer}\n#dl-root .hero-sum-dp input{accent-color:#FFD36B}\n#dl-root .hero-sum .jp-btn.pri{grid-row:2/5;grid-column:2;--s1:var(--hc);--s2:#0b0718;--sg:var(--hc);min-height:48px;padding:0 22px}\n#dl-root .hero-rec{display:grid;gap:5px;margin:0;padding:0;list-style:none}\n#dl-root .hero-rec li{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:baseline;font-size:12px;color:rgba(244,239,230,.58)}\n#dl-root .hero-rec b{font:700 13px var(--serif);color:#FFE7A8}#dl-root .hero-rec p{margin:0;color:rgba(244,239,230,.78)}#dl-root .hero-rec time{font-family:var(--mono)}\n@container jp (max-width:560px){\n#dl-root .hero-gt{grid-template-columns:120px 1fr;gap:14px;align-items:start}\n#dl-root .hero-kv{grid-template-columns:repeat(2,auto);grid-column:1/-1}\n#dl-root .hero-cards{grid-template-columns:repeat(2,1fr)}\n#dl-root .hero-cus-grid{grid-template-columns:1fr}\n#dl-root .hero-sum{grid-template-columns:1fr}#dl-root .hero-sum .jp-btn.pri{grid-row:auto;grid-column:auto}\n#dl-root .hero-rec li{grid-template-columns:auto 1fr auto}#dl-root .hero-rec li span{display:none}\n}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-sky,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-door g,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .hero-beam{animation:none!important}\n\n[data-dlp-theme] .qt-hero{position:relative;overflow:hidden;margin:16px 0;padding:14px 18px 14px 26px;border:1px solid color-mix(in srgb,var(--hc,#B994FF) 42%,transparent);border-radius:3px;background:linear-gradient(100deg,color-mix(in srgb,var(--hc,#B994FF) 16%,#0b0812),#08060d 62%);isolation:isolate}\n[data-dlp-theme] .qt-hero-bar{position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(0deg,var(--hc,#B994FF),#fff 50%,var(--hc,#B994FF));background-size:100% 200%;box-shadow:0 0 16px var(--hc,#B994FF);animation:qtHeroBar 2.2s linear infinite}\n@keyframes qtHeroBar{to{background-position:0 -200%}}\n[data-dlp-theme] .qt-hero-g{position:absolute;right:4px;bottom:-24px;z-index:-1;font:900 140px/1 var(--dlp-serif,serif);font-style:normal;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--hc,#B994FF) 45%,transparent);opacity:.55;pointer-events:none}\n[data-dlp-theme] .qt-hero header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n[data-dlp-theme] .qt-hero .qt-k{padding:2px 7px;font:800 10.5px/1.4 ui-monospace,Consolas,monospace;color:#0b0812;background:var(--hc,#B994FF);letter-spacing:.12em;border-radius:2px}\n[data-dlp-theme] .qt-hero header b{font:900 18px/1 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff;text-shadow:0 0 10px var(--hc,#B994FF)}\n[data-dlp-theme] .qt-hero header span:not(.qt-k){font:600 11.5px/1 ui-monospace,Consolas,monospace;color:var(--hc,#B994FF)}\n[data-dlp-theme] .qt-hero header em{margin-left:auto;padding:2px 7px;font:700 10.5px/1.4 ui-monospace,Consolas,monospace;font-style:normal;color:#0b0812;background:var(--hc,#B994FF);border-radius:2px}\n[data-dlp-theme] .qt-hero .qt-body p{margin:6px 0;color:#e6e1ee;line-height:1.78}\n[data-dlp-theme] .qt-hero .qt-dlg{color:#fff}[data-dlp-theme] .qt-hero .qt-dlg b{color:var(--hc,#B994FF);margin-right:2px}\n:is([data-dlp-motion=\"reduced\"],[data-dlp-motion=\"off\"]) .qt-hero-bar{animation:none!important}\n@media (prefers-reduced-motion:reduce){[data-dlp-theme] .qt-hero-bar{animation:none!important}}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: {\n      'system': U.systemBlock,\n      'hệ_thống': U.systemBlock,\n      '\\u7cfb\\u7edf': U.systemBlock,\n      'proxy': takeoverBlock,\n      'đánh_thuê': takeoverBlock,\n      '\\u4ee3\\u6253': takeoverBlock,\n    },\n    bar: { tab: INFO['Thẻ tab'], iconPath, when: U.mine, page, dock },\n  };\n}\n\n\nreturn DLGF_PAGE_3(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
 
 /* Đấu La Bàn Tay Vàng · Cầu nối vòng đời kịch bản Tavern Helper
  * Mỗi kịch bản Bàn tay vàng chạy độc lập, nhưng chỉ kích hoạt thao tác & hiển thị

@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 1.5.24
+// DL-VN-REMOTE workshop.js 2.0.0
 (() => {
 'use strict';
 // shared/douluo.js
@@ -115,7 +115,9 @@ function isCoreScript(name) {
     BUILTIN_GFS_CN.some(g => n === `斗罗金手指·${g}`)
   );
 }
-const isEntryScript = name => ENTRY_SCRIPTS.includes(String(name ?? ''));
+const SPOOF_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]+/gu;
+const cleanProtectedName = name => String(name ?? '').replace(SPOOF_CHARS, '').replace(/[\s\u3000]+/g, ' ').trim();
+const isEntryScript = name => ENTRY_SCRIPTS.includes(cleanProtectedName(name));
 
 const avatarKey = (HọTên, BiếnThể) => `${String(HọTên ?? '').trim()}|${String(BiếnThể ?? '').trim()}`;
 
@@ -190,7 +192,10 @@ function luckSummary(data) {
   };
 }
 const BOOK_STAMP = 'Dấu phiên bản Sổ Thế Giới';
-const isBookStamp = name => String(name ?? '') === BOOK_STAMP || String(name ?? '') === '斗罗世界书版本';
+const isBookStamp = name => {
+  const cleaned = cleanProtectedName(name);
+  return cleaned === BOOK_STAMP || cleaned === '斗罗世界书版本';
+};
 return {
   BOOK_STAMP, isBookStamp,
   ENTRY_SCRIPT, ENTRY_SCRIPTS, CORE_SCRIPTS, BUILTIN_CORES, BUILTIN_CORES_CN, NO_CORE, RESERVED_CORE_NAMES,
@@ -2374,7 +2379,7 @@ async function readBackups(tv, ids) {
 
 async function deleteBackups(tv, ids) {
   if (!ids.size || !tv.bookNames().includes(BACKUP_BOOK)) return;
-  const { worldbook } = await tv.deleteEntries(BACKUP_BOOK, e => ids.has(backupId(e.name)));
+  const { worldbook } = (await tv.deleteEntries(BACKUP_BOOK, e => ids.has(backupId(e.name)))) ?? {};
   if (Array.isArray(worldbook) && !worldbook.length) await tv.deleteBook(BACKUP_BOOK);
 }
 return { STATE_KEY, BACKUP_BOOK, KEEP_PREFIX, readState, writeState, touchLastCheck, writeBackups, readBackups, deleteBackups };

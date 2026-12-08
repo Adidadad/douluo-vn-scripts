@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-diem-danh.js 1.5.24
+// DL-VN-REMOTE gf-diem-danh.js 2.0.0
 // Đấu La Bàn Tay Vàng · Điểm Danh Check-in
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -15,6 +15,1208 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const entriesOf = (o) => (isObj(o) ? Object.entries(o) : []);
+
+// ───────── Hệ số quy đổi cơ bản & trợ giúp cho Danh hiệu / Chiến lực ─────────
+const GOD_LEVEL = Object.freeze({ "Thần quan": 99, "Thần cấp ba": 100, "Thần cấp hai": 110, "Thần cấp một": 120, "Chuẩn Thần Vương": 135, "Thần Vương": 150 });
+const BEAST_POINTS = [[10, 10], [100, 24], [1e3, 44], [1e4, 70], [5e4, 86], [1e5, 95], [1e6, 109]];
+const FIERCE_POINTS = [[2e5, 98], [3e5, 100], [4e5, 101], [5e5, 103], [7e5, 105], [8e5, 108], [9e5, 108], [9.9e5, 109], [1e6, 109]];
+const NON_COMBAT_BEAST = /Thiên Mộng Băng Tằm|hồn thú phi chiến đấu|không giỏi chiến đấu|không có sức chiến đấu|không có lực công kích|天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力/iu;
+function isNonCombatBeast(p) {
+  if (!p) return false;
+  const text = [p['Họ tên'], p['Chủng tộc'], p['Thân phận'], p['Mô tả']].filter(Boolean).join(' ');
+  return NON_COMBAT_BEAST.test(text);
+}
+function logInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) return y0 + (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) * (y1 - y0);
+  }
+  return points[points.length - 1][1];
+}
+function beastLevel(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 1e6) return 109;
+  if (fierce || years >= 2e5) return Math.round(logInterp(FIERCE_POINTS, Math.max(years, 2e5)));
+  if (years < 10) return Math.max(1, Math.round(years));
+  return Math.round(logInterp(BEAST_POINTS, years));
+}
+function activeSoul(p) {
+  const list = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] !== 'Huyết mạch');
+  const on = list.find(([, w]) => w['Đang sử dụng']);
+  return on ? on[1] : list[0] ? list[0][1] : null;
+}
+const hasSeat = (p) => !!(p && p['Thần đồ'] && p['Thần đồ']['Thần vị']);
+const isTrueGod = (p) => hasSeat(p) || !!(p && p['Thần giai'] && GOD_LEVEL[p['Thần giai']] >= 100);
+
+/* Biến Đấu La · 2.0.0 / 3.1.0 Hệ thống Chiến lực tổng hợp toàn chiều & Xúc xắc đối kháng thực 2d10 (hàm thuần túy, không đụng DOM / z / máy chủ)
+ * Phụ thuộc (cùng phạm vi): Quy tắc dùng chung; khi Tông Môn Huyết Mạch đã nạp có thể đọc bloodTier / bloodLine / BLOOD_TIERS.
+ */
+
+// ───────── 1. Thước đo Chiến lực cơ chuẩn tu vi & quy đổi hai chiều ─────────
+const BASE_POWER_PTS = Object.freeze([
+  [0, 8], [1, 15], [10, 100], [20, 300], [30, 1000], [40, 3200],
+  [50, 10000], [60, 32000], [70, 120000], [80, 400000], [89, 1100000],
+  [90, 1500000], [91, 2200000], [92, 3300000], [93, 5000000], [94, 7500000],
+  [95, 16000000], [96, 24000000], [97, 36000000], [98, 55000000], [99, 90000000],
+  [100, 800000000], [110, 3000000000], [120, 12000000000], [135, 50000000000],
+  [150, 200000000000], [160, 500000000000],
+]);
+
+// Cơ chuẩn ba bậc Cực Hạn Đấu La cấp 99 (Chuẩn Bán Thần 9,000 vạn / Bán Thần 1.5 ức / Chuẩn Thần 2.6 ức; Thần Nguyên Cảnh tăng thêm 18%)
+const PEAK_BASE_POWER = Object.freeze({ "Chuẩn Bán Thần": 90000000, "Bán Thần": 150000000, "Chuẩn Thần": 260000000 });
+
+// Cơ chuẩn Thần giai Thần vị (Đấu 1–Đấu 3 & Thần Giới)
+const GOD_BASE_POWER = Object.freeze({
+  "Thần quan": 90000000,
+  "Thần cấp ba": 800000000,
+  "Thần cấp hai": 3000000000,
+  "Thần cấp một": 12000000000,
+  "Chuẩn Thần Vương": 50000000000,
+  "Thần Vương": 200000000000,
+});
+
+// Cơ chuẩn niên hạn tu vi Hồn thú & Hung thú (đã bao gồm thể phách & huyết mạch nền của giống loài; Đế Thiên 80 vạn năm ~ 3.8 ức)
+const BEAST_POWER_PTS = Object.freeze([
+  [1, 15], [10, 100], [100, 250], [1000, 4500], [10000, 120000],
+  [50000, 650000], [99999, 9500000], [100000, 18000000], [199999, 48000000],
+]);
+const FIERCE_POWER_PTS = Object.freeze([
+  [200000, 65000000], [300000, 100000000], [400000, 135000000],
+  [500000, 190000000], [700000, 280000000], [800000, 380000000],
+  [900000, 430000000], [990000, 480000000], [1000000, 520000000],
+]);
+
+function expInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  const [x0, y0] = points[points.length - 2], [x1, y1] = points[points.length - 1];
+  const slope = (Math.log(y1) - Math.log(y0)) / Math.max(1, x1 - x0);
+  return Math.exp(Math.log(y1) + Math.min(30, x - x1) * slope);
+}
+
+function logLogInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = (Math.log10(Math.max(1, x)) - Math.log10(Math.max(1, x0))) / Math.max(1e-9, Math.log10(x1) - Math.log10(x0));
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+/** Chiến lực cơ chuẩn tương ứng cấp bậc tu vi (0–160) */
+function basePowerAtLv(lv) {
+  if (!isNum(lv) || lv <= 0) return 8;
+  return Math.round(expInterp(BASE_POWER_PTS, clampN(lv, 0, 165)));
+}
+
+/** Suy ngược bậc quy đổi liên tục từ trị số Chiến lực (0–160, giữ 1 số lẻ) */
+function realmLvOfPower(power) {
+  const p = isNum(power) ? Math.max(8, power) : 8;
+  if (p <= BASE_POWER_PTS[0][1]) return 0;
+  for (let i = 1; i < BASE_POWER_PTS.length; i += 1) {
+    const [x0, y0] = BASE_POWER_PTS[i - 1], [x1, y1] = BASE_POWER_PTS[i];
+    if (p <= y1) {
+      if (x0 === 99 && x1 === 100) {
+        if (p < y1) {
+          const r = (Math.log(p) - Math.log(y0)) / (Math.log(y1) - Math.log(y0));
+          return Math.round((99 + r * 0.9) * 10) / 10;
+        }
+        return 100;
+      }
+      const t = (Math.log(p) - Math.log(y0)) / Math.max(1e-9, Math.log(y1) - Math.log(y0));
+      return Math.round((x0 + t * (x1 - x0)) * 10) / 10;
+    }
+  }
+  return 160;
+}
+
+/** Định dạng số lớn dễ đọc: 850 / 3,200 / 12.5 vạn / 1,850 vạn / 3.80 ức / 2,000 ức */
+function fmtPower(n) {
+  if (!isNum(n) || n <= 0) return '0';
+  const v = Math.round(n);
+  if (v < 10000) return v.toLocaleString('en-US');
+  if (v < 100000000) {
+    const w = v / 10000;
+    const s = w >= 100 ? Math.round(w).toLocaleString('en-US') : w >= 10 ? w.toFixed(1).replace(/\.0$/, '') : w.toFixed(2).replace(/\.?0+$/, '');
+    return s + ' vạn';
+  }
+  const y = v / 100000000;
+  if (y >= 10000) {
+    const wy = y / 10000;
+    return (wy >= 100 ? Math.round(wy).toLocaleString('en-US') : wy.toFixed(1).replace(/\.0$/, '')) + ' vạn ức';
+  }
+  const s = y >= 100 ? Math.round(y).toLocaleString('en-US') : y >= 10 ? y.toFixed(1).replace(/\.0$/, '') : y.toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+  return s + ' ức';
+}
+
+/** Trị số Chiến lực → nhận xét cảnh giới quy đổi trực quan (chỉ đọc hiển thị phụ trợ, không dùng để phán định) */
+function realmTextOfPower(power, part) {
+  if (!isNum(power) || power <= 0) return 'Phàm tục chưa nhập lưu';
+  const p1 = part === 'Đấu 1';
+  if (power >= 150000000000) return 'Chiến lực cảnh giới Thần Vương';
+  if (power >= 40000000000) return 'Chiến lực Chuẩn Thần Vương';
+  if (power >= 9500000000) return 'Tương đương Thần cấp một';
+  if (power >= 2400000000) return 'Tương đương Thần cấp hai';
+  if (power >= 720000000) return 'Tương đương Thần cấp ba';
+  if (power >= 450000000) return 'Cực cảnh Bán bộ Chân Thần';
+  if (power >= 230000000) return 'Tương đương Chuẩn Thần cấp 99';
+  if (power >= 135000000) return p1 ? 'Tương đương Tuyệt Thế Đấu La cao giai' : 'Tương đương Bán Thần cấp 99';
+  if (power >= 80000000) return p1 ? 'Tương đương Tuyệt Thế Đấu La cấp 99' : 'Tương đương Cực Hạn Đấu La cấp 99';
+  const lv = Math.max(1, Math.min(98, Math.round(realmLvOfPower(power))));
+  if (lv >= 95) return `Tương đương ${p1 ? 'Đỉnh Phong Đấu La' : 'Siêu Cấp Đấu La'} cấp ${lv}`;
+  if (lv >= 91) return `Tương đương Phong Hào Đấu La cấp ${lv}`;
+  if (lv === 90) return 'Tương đương Chuẩn Phong Hào cấp 90';
+  const idx = clampN(Math.ceil(lv / 10) - 1, 0, 8);
+  const titles = ['Hồn Sĩ', 'Hồn Sư', 'Đại Hồn Sư', 'Hồn Tôn', 'Hồn Tông', 'Hồn Vương', 'Hồn Đế', 'Hồn Thánh', 'Hồn Đấu La'];
+  return `Tương đương ${titles[idx]} cấp ${lv}`;
+}
+
+/** Niên hạn tu vi Hồn thú → Chiến lực cơ chuẩn */
+function beastBasePower(years, fierce) {
+  if (!isNum(years) || years <= 0) return 10;
+  if (years >= 1000000) return Math.round(520000000 * Math.pow(years / 1000000, 0.6));
+  if (fierce || years >= 200000) return Math.round(logLogInterp(FIERCE_POWER_PTS, Math.max(years, 200000)));
+  return Math.round(logLogInterp(BEAST_POWER_PTS, years));
+}
+
+// ───────── 2. Phân tách Ba Vùng Nhân Chiến lực toàn chiều & Đường cong hội tụ Phàm–Thần ─────────
+function softGain(x, knee = 0.8, tail = 0.45) {
+  if (!isNum(x) || x <= 0) return x || 0;
+  return x <= knee ? x : knee + (x - knee) * tail;
+}
+
+// Hội tụ mượt Phàm–Thần: phàm trần (<=75) phát huy tối đa ưu thế thần mạch/siêu hoàn; từ 95–100+ thu hẹp dần tránh vỡ tuyến Thần Vương
+function divineScale(lv) {
+  if (!isNum(lv) || lv <= 75) return 1.0;
+  if (lv <= 95) return 1.0 - 0.35 * ((lv - 75) / 20);
+  if (lv <= 100) return 0.65 - 0.41 * ((lv - 95) / 5);
+  if (lv <= 120) return 0.24 - 0.08 * ((lv - 100) / 20);
+  return 0.14;
+}
+
+const SOUL_QUALITY_GAIN = Object.freeze({
+  "Phế": -0.30, "Phổ thông": 0, "Ưu tú": 0.12, "Đỉnh cấp": 0.30, "Thần cấp": 0.80, "Siêu Thần cấp": 1.65,
+});
+const BLOOD_TIER_GAIN = Object.freeze({
+  "Phàm Huyết": 0.06, "Linh Huyết": 0.14, "Chân Linh": 0.35, "Đế Hoàng": 1.05, "Chí Tôn": 3.10, "Thái Sơ": 5.20,
+});
+function calcBloodRingGain(count) {
+  let g = 0;
+  const n = clampN(Math.round(count || 0), 0, 10);
+  for (let i = 1; i <= n; i += 1) g += i <= 4 ? 0.12 : i <= 7 ? 0.20 : 0.28;
+  return Math.min(2.0, g);
+}
+function beastExpectedBloodGain(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 700000) return 0.55;
+  if (fierce || years >= 200000) return 0.35;
+  if (years >= 100000) return 0.22;
+  if (years >= 10000) return 0.10;
+  return 0.05;
+}
+
+const LUCK_COMBAT_RE = /chiến lực|giao chiến|đối địch|sát phạt|phá phòng|công phạt|cường công|bạo kích|phong mang|bá thể|bất bại|vượt cấp|vượt bậc|tử chiến|huyết chiến|thần uy|kiếm ý|thương ý|quyền ý|chùy ý|vô địch|hộ thể|giảm thương|áp chế đối thủ|战力|交战|对敌|杀伐|破防|攻伐/iu;
+const LUCK_COMBAT_TIER = Object.freeze({ "Trắng": 0.03, "Vàng": 0.06, "Tím": 0.10, "Đỏ": 0.16, "Kim": 0.25, "Thải": 0.38, "Ách": -0.08, "Tuyệt": -0.12 });
+
+const STD_RING_YEARS = Object.freeze([400, 700, 1500, 4500, 10000, 20000, 40000, 65000, 90000]);
+const BONE_SLOT_WEIGHT = Object.freeze({ "Thân mình": 1.5, "Thân": 1.5, "Ngoại phụ": 1.35, "Đầu": 1.3, "Tay phải": 1.1, "Tay trái": 1.0, "Chân trái": 0.9, "Chân phải": 0.9 });
+const CORE_FORM_GAIN = Object.freeze({ "Hồn hạch": 0.12, "Đơn hồn hạch": 0.12, "Tinh thần Hồn hạch": 0.14, "Hồn hạch tinh thần": 0.14, "Đồng vị cộng chấn": 0.18, "Âm Dương bổ khuyết": 0.24, "Long hạch": 0.26, "Tam hồn hạch": 0.30 });
+const SELF_SKILL_GAIN = Object.freeze({ "Sơ thành": 0.04, "Tiểu thành": 0.08, "Đại thành": 0.14, "Viên mãn": 0.22 });
+
+const ARMOR_MUL_PTS = Object.freeze({
+  1: [[10, 2.20], [50, 1.85], [70, 1.45], [80, 1.28], [90, 1.15], [99, 1.05], [120, 1.02]],
+  2: [[10, 3.20], [60, 2.40], [70, 1.85], [80, 1.52], [90, 1.28], [95, 1.15], [99, 1.08], [120, 1.03]],
+  3: [[10, 4.50], [60, 3.40], [70, 2.50], [80, 1.90], [90, 1.52], [95, 1.32], [99, 1.18], [120, 1.06]],
+  4: [[10, 6.50], [70, 4.50], [80, 3.20], [90, 2.45], [95, 2.15], [99, 1.95], [100, 1.55], [110, 1.32], [120, 1.18], [150, 1.08]],
+  5: [[70, 5.50], [90, 3.10], [99, 2.40], [100, 1.95], [110, 1.62], [120, 1.38], [135, 1.22], [150, 1.12]],
+  6: [[70, 7.00], [90, 3.80], [99, 2.95], [100, 2.45], [110, 2.05], [120, 1.75], [135, 1.48], [150, 1.25]],
+});
+
+const MECH_POWER_FLOOR = Object.freeze({ "Trắng": 300, "Vàng": 3500, "Tím": 25000, "Đen": 250000, "Đỏ": 2500000 });
+const ARTIFACT_SUPER_RE = /Long Thần Thương|Long Thần Chiến Giáp|Thăng Long Trụ|Hải Thần Tam Xoa Kích|Tam Xoa Kích|Tu La Kiếm|Tu La Ma Kiếm|Tu La Huyết Kiếm|Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương|Thiên Thánh Liệt Uyên Kích|Long Thần Hạch Tâm|Long Thần Chi Tâm|Vĩnh Hằng Chi Nhãn|Tam Giới Thẩm Phán Chi Kiếm|Hỗn Độn Chi Kiếm|Hận Địa Vô Hoàn|Thẩm Phán Thiên Bình|Siêu Thần Khí/iu;
+const ARTIFACT_HALF_RE = /Bán Thần Khí|Ngụy Thần Khí|Sơ hình Thần Khí|Mảnh vỡ|Phỏng chế/iu;
+const ARTIFACT_GAIN = Object.freeze({ "Bán Thần Khí": 0.25, "Thần Khí": 0.75, "Siêu Thần Khí": 1.85 });
+
+const FUSION_SUPER_RE = /Long Thần Biến|Cửu Thải Thần Long|Song Thần Long Biến|Thần Vương Dung Hợp/iu;
+const FUSION_GOD_RE = /Song Thần Cộng Tồn|Phục Hoạt Chi Quang|Thôi Xán Trung Đích Điêu Linh|Hoàng Kim Chi Lộ|Cực Đống Trung Đích Sí Liệt|Thiên Đế Chi Chùy|Tử Kim Điệp Long Biến|Băng Sương Trung Đích Độc Vũ|Nữ Thần Điệp/iu;
+const FUSION_TOP_RE = /U Minh Bạch Hổ|Yêu Mị|Băng Tuyết Phiêu Linh|Hoàng Kim Thánh Long|Thiên La Địa Võng/iu;
+const FUSION_TIER_MUL = Object.freeze({ "Phổ thông": 1.8, "Đỉnh cấp": 2.8, "Thần cấp": 4.5, "Siêu Thần cấp": 8.0 });
+
+const SHELL_PEAK_POWER = Object.freeze({
+  1: 250, 2: 800, 3: 2800, 4: 9000, 5: 35000, 6: 150000,
+  7: 800000, 8: 6000000, 9: 180000000, 10: 700000000, 11: 2500000000, 12: 8500000000,
+});
+const HIDDEN_WEAPONS = Object.freeze([
+  { "Tên": 'Quan Âm Hữu Lệ', "Khớp": /Quan Âm Hữu Lệ/iu, "Đỉnh": 450000000, "Phá phòng pháp tắc": true, "Rút cạn hồn lực": true, "Cần tứ tuyệt": true, "Giải thích": 'Xuyên thấu bỏ qua phòng ngự một điểm, đánh trúng có thể vượt bậc trọng thương Chân Thần (chịu ước thúc bất tử thân thần linh nên không giết ngay Chân Thần đầy máu), dùng xong hồn lực về 0' },
+  { "Tên": 'Phật Nộ Đường Liên', "Khớp": /Phật Nộ Đường Liên/iu, "Đỉnh": 35000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Ám khí cơ quan đỉnh phong Đường Môn oanh tạc diện rộng, đủ trọng thương hoặc oanh sát Phong Hào Đấu La bình thường' },
+  { "Tên": 'Bồ Đề Huyết', "Khớp": /Bồ Đề Huyết/iu, "Đỉnh": 22000000, "Phá phòng pháp tắc": true, "Rút cạn hồn lực": false, "Cần tứ tuyệt": true, "Giải thích": 'Ngưng huyết hóa tinh tập kích phá phòng' },
+  { "Tên": 'Diêm Vương Thiếp', "Khớp": /Diêm Vương Thiếp/iu, "Đỉnh": 12000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Châm độc cực trí bám xương, không có thần quang hộ thể hoặc tịnh hóa cực trí trúng phải sẽ trọng thương' },
+  { "Tên": 'Bạo Vũ Lê Hoa Châm', "Khớp": /Bạo Vũ Lê Hoa Châm/iu, "Đỉnh": 9000000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Hai mươi bảy châm liên châu bắn phá cương khí hộ thể' },
+  { "Tên": 'Khổng Tước Linh', "Khớp": /Khổng Tước Linh/iu, "Đỉnh": 1800000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Ba trăm sáu mươi lăm ám khí hình quạt bao phủ cường giả trung hạ giai' },
+  { "Tên": 'Tử Mẫu Truy Hồn Đoạt Mệnh Đảm', "Khớp": /Truy Hồn Đoạt Mệnh Đảm/iu, "Đỉnh": 450000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Song cầu sương độc tập kích bất ngờ' },
+  { "Tên": 'Gia Cát Thần Nỏ', "Khớp": /Gia Cát Thần Nỏ/iu, "Đỉnh": 35000, "Phá phòng pháp tắc": false, "Rút cạn hồn lực": false, "Cần tứ tuyệt": false, "Giải thích": 'Nỏ thần phóng loạt uy hiếp Hồn Tông trở xuống' },
+]);
+
+function inferArtifactTier(name, rawTier, desc) {
+  if (rawTier === 'Bán Thần Khí' || rawTier === 'Thần Khí' || rawTier === 'Siêu Thần Khí') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (ARTIFACT_SUPER_RE.test(text)) return 'Siêu Thần Khí';
+  if (ARTIFACT_HALF_RE.test(text)) return 'Bán Thần Khí';
+  return 'Thần Khí';
+}
+
+function inferFusionTier(name, rawTier, desc) {
+  if (rawTier === 'Phổ thông' || rawTier === 'Đỉnh cấp' || rawTier === 'Thần cấp' || rawTier === 'Siêu Thần cấp') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (FUSION_SUPER_RE.test(text)) return 'Siêu Thần cấp';
+  if (FUSION_GOD_RE.test(text)) return 'Thần cấp';
+  if (FUSION_TOP_RE.test(text)) return 'Đỉnh cấp';
+  return 'Phổ thông';
+}
+
+/** Tầng bậc sinh mệnh: 0=Phàm tục, 1=Chân Thần giữ Thần vị, 2=Thần Vương */
+function lifeTierOf(p, part) {
+  const seat = p && p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  const rank = (seat && seat['Thần giai']) || (p && p['Thần giai']) || '';
+  if (rank === 'Thần Vương') return 2;
+  if (seat || (rank && GOD_BASE_POWER[rank] >= 800000000)) return 1;
+  return 0;
+}
+
+/** Tính Chiến lực cơ chuẩn tu vi (chưa nhân ba vùng trang bị) */
+function calcBasePower(p, part) {
+  if (!p) return 10;
+  let base = 10;
+  const isBeast = !isNum(p['Cấp bậc Hồn lực']) && isNum(p['Niên hạn tu vi']);
+  if (isNum(p['Cấp bậc Hồn lực'])) {
+    base = basePowerAtLv(p['Cấp bậc Hồn lực']);
+    if (p['Cấp bậc Hồn lực'] === 99 && !isTrueGod(p)) {
+      if (PEAK_BASE_POWER[p['Cực hạn giai vị']]) base = Math.max(base, PEAK_BASE_POWER[p['Cực hạn giai vị']]);
+      const sp = p['Tinh thần lực'] || {};
+      if (!sp['Thần thức'] && spiritRealm(sp['Điểm số'], part) === 'Thần Nguyên Cảnh') base = Math.round(base * 1.18);
+    }
+  } else if (isBeast) {
+    base = beastBasePower(p['Niên hạn tu vi'], p['Hung thú']);
+    if (isNonCombatBeast(p)) base = Math.min(base, 45000);
+  }
+  const seat = p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  if (seat && GOD_BASE_POWER[seat['Thần giai']]) base = Math.max(base, GOD_BASE_POWER[seat['Thần giai']]);
+  if (!seat && p['Thần giai'] && GOD_BASE_POWER[p['Thần giai']]) base = Math.max(base, GOD_BASE_POWER[p['Thần giai']]);
+  return Math.max(8, Math.round(base));
+}
+
+/** Vùng nhân 1: Thiên phú Bản nguyên (Võ Hồn × Huyết mạch & Khí vận; hỗ trợ 5 ô huyết mạch, đồng nguyên Long Thần, giải phóng dần khi cấp thấp & hội tụ Phàm–Thần) */
+function calcOriginMultiplier(p, baseLv, details) {
+  let soulSum = 0;
+  let bloodSum = 0;
+  const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
+  const souls = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] !== 'Huyết mạch');
+  const bloodRings = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] === 'Huyết mạch');
+  const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
+
+  if (souls.length || bloodRings.length) {
+    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
+    let bestQuality = cur ? cur['Phẩm chất'] : null;
+    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
+    for (const [, bw] of bloodRings) {
+      const bq = bw && bw['Phẩm chất'];
+      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
+      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    }
+    if (bestQg !== 0) {
+      const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
+      soulSum += effQg;
+      details.push(`Võ Hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
+    }
+    if (souls.length >= 2) {
+      const allSuper = souls.every(([, sw]) => sw && (sw['Phẩm chất'] === 'Siêu Thần cấp' || sw['Phẩm chất'] === 'Thần cấp'));
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      soulSum += extra;
+      details.push(`Nội tại ${souls.length >= 3 ? 'Tam sinh' : 'Song sinh'} Võ Hồn +${Math.round(extra * 100)}%`);
+    } else if (souls.length === 1 && bloodRings.length >= 1) {
+      const extra = 0.18 * lvScale;
+      soulSum += extra;
+      details.push(`Song tu Võ Hồn – Khí Huyết +${Math.round(extra * 100)}%`);
+    }
+  }
+  if (isNum(p && p['Hồn lực tiên thiên']) && p['Hồn lực tiên thiên'] >= 10) {
+    soulSum += p['Hồn lực tiên thiên'] >= 20 ? 0.12 : 0.05;
+  }
+
+  let sealRings = 0;
+  const bList = entriesOf(p && p['Huyết mạch']).map(([bn, b]) => {
+    const pur = clampN(isNum(b && b['Nồng độ']) ? b['Nồng độ'] : 60, 0, 100);
+    const tier = (b && b['Phẩm cấp']) || (typeof bloodTier === 'function' && b ? bloodTier(b['Nguồn vị'], pur) : 'Phàm Huyết');
+    const baseG = BLOOD_TIER_GAIN[tier] || 0.06;
+    const cap = Math.max(1, isNum(b && b['Giới hạn thức tỉnh']) && b['Giới hạn thức tỉnh'] > 0 ? b['Giới hạn thức tỉnh'] : 9);
+    const wake = clampN(isNum(b && b['Tầng thức tỉnh']) ? b['Tầng thức tỉnh'] : 0, 0, cap);
+    if (cap === 18 && wake >= 2) sealRings = Math.max(sealRings, Math.min(9, Math.floor(wake / 2)));
+    const pK = 0.42 + 0.58 * (pur / 100);
+    const wK = 0.28 + 0.72 * Math.pow(wake / cap, 1.15);
+    const g = baseG * pK * wK * lvScale;
+    return { bn, tier, g };
+  }).sort((a, b) => b.g - a.g);
+
+  if (bList.length) {
+    let bg = bList[0].g + bList.slice(1).reduce((acc, x) => acc + x.g * 0.48, 0);
+    if (isBeastOnly) bg = Math.max(0, bg - beastExpectedBloodGain(p['Niên hạn tu vi'], p['Hung thú']));
+    if (bg >= 0.02) {
+      bloodSum += bg;
+      const subCnt = bList.length - 1;
+      details.push(`${bList[0].bn} (${bList[0].tier}${subCnt > 0 ? ` + ${subCnt} mạch phụ` : ''}) +${Math.round(bg * 100)}%`);
+    }
+  }
+
+  let brCount = 0;
+  for (const [, bw] of bloodRings) brCount += ((bw && bw['Hồn hoàn']) || []).length;
+  const effBrCount = Math.max(brCount, sealRings);
+  if (effBrCount > 0) {
+    const brg = calcBloodRingGain(effBrCount) * lvScale;
+    bloodSum += brg;
+    details.push(`Khí Huyết Hồn Hoàn×${effBrCount} +${Math.round(brg * 100)}%`);
+  }
+
+  if (p && p['Khí vận'] && isObj(p['Khí vận']['Từ khóa'])) {
+    let lg = 0;
+    for (const [, e] of entriesOf(p['Khí vận']['Từ khóa'])) {
+      if (!e || e['Trạng thái'] !== 'Đang hiệu lực') continue;
+      if (e['Phẩm cấp'] === 'Ách' || e['Phẩm cấp'] === 'Tuyệt') {
+        if (/suy yếu|trọng thương|phản phệ|thể yếu|tổn hao/iu.test((e['Cái giá'] || '') + ' ' + (e['Hiệu quả'] || ''))) {
+          lg += LUCK_COMBAT_TIER[e['Phẩm cấp']] || -0.08;
+        }
+      } else if (e['Hạng mục'] === 'Thể chất' || e['Hạng mục'] === 'Huyết mạch' || LUCK_COMBAT_RE.test(e['Hiệu quả'] || '')) {
+        lg += LUCK_COMBAT_TIER[e['Phẩm cấp']] || 0.04;
+      }
+    }
+    lg = clampN(lg, -0.25, 0.55);
+    if (Math.abs(lg) >= 0.02) {
+      bloodSum += lg;
+      details.push(`Khí vận mệnh cách ${lg > 0 ? '+' : ''}${Math.round(lg * 100)}%`);
+    }
+  }
+
+  const dScale = divineScale(baseLv);
+  const sScaled = soulSum > 0 ? soulSum * dScale : soulSum;
+  const bScaled = bloodSum > 0 ? bloodSum * dScale : bloodSum;
+  const mSoul = Math.max(0.55, 1 + softGain(sScaled, 2.2, 0.60));
+  const mBlood = Math.max(0.70, 1 + softGain(bScaled, 4.2, 0.62));
+  return Math.max(0.55, Math.round((mSoul * mBlood) * 1000) / 1000);
+}
+
+function calcSingleSoulRingGain(rings) {
+  if (!Array.isArray(rings) || !rings.length) return 0;
+  let rg = 0;
+  rings.forEach((r, idx) => {
+    if (!r) return;
+    if (r['Thần cấp']) { rg += 0.24; return; }
+    const y = isNum(r['Niên hạn']) ? r['Niên hạn'] : null;
+    if (y != null && y >= 1000000) { rg += 0.44 + (idx < 6 ? 0.14 : 0); return; }
+    if (r['Hung thú'] || (y != null && y >= 200000)) {
+      const yy = Math.max(200000, y || 200000);
+      rg += 0.26 + 0.09 * Math.log10(yy / 100000) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y >= 100000) {
+      const gl = Math.max(1, Math.floor(y / 100000));
+      rg += 0.20 + 0.03 * (gl - 1) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y > 0 && idx < STD_RING_YEARS.length) {
+      const std = STD_RING_YEARS[idx];
+      const ratio = Math.max(10, y) / std;
+      if (ratio <= 2.0) rg += clampN(0.055 * Math.log10(ratio), -0.05, 0.03);
+      else rg += clampN(0.055 * Math.log10(2.0) + 0.24 * Math.log10(ratio / 2.0), 0, 0.34);
+    }
+  });
+  return rg;
+}
+
+/** Vùng nhân 2: Cấu trúc tu vi (Hồn hoàn chính & phụ, Hồn cốt 6 món + Ngoại phụ, Hồn hạch, Hồn linh, Tinh thần lực, Công pháp & Tự sáng tạo) */
+function calcBuildMultiplier(p, part, baseLv, details) {
+  let sum = 0;
+  const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
+  const souls = entriesOf(p && p['Võ Hồn']).filter(([, sw]) => sw && sw['Hình thái'] !== 'Huyết mạch');
+  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
+
+  if (w) {
+    let rg = calcSingleSoulRingGain(w['Hồn hoàn']);
+    let subRg = 0;
+    for (const [, sw] of souls) {
+      if (sw === w || !Array.isArray(sw['Hồn hoàn']) || !sw['Hồn hoàn'].length) continue;
+      subRg += Math.max(0, calcSingleSoulRingGain(sw['Hồn hoàn'])) * 0.50;
+    }
+    rg += subRg;
+    if (Math.abs(rg) >= 0.03) {
+      sum += rg;
+      details.push(`Cấu hình Hồn hoàn${subRg >= 0.05 ? ' (kèm hoàn phụ)' : ''} ${rg > 0 ? '+' : ''}${Math.round(rg * 100)}%`);
+    }
+  }
+
+  const bones = entriesOf(p && p['Hồn cốt']);
+  if (bones.length) {
+    let bg = 0, mainSlots = 0;
+    for (const [slot, b] of bones) {
+      if (!b) continue;
+      const wt = BONE_SLOT_WEIGHT[slot] || 1.0;
+      if (slot !== 'Ngoại phụ' && BONE_SLOT_WEIGHT[slot]) mainSlots += 1;
+      const y = isNum(b['Niên hạn']) ? b['Niên hạn'] : 10000;
+      let unit = 0.055;
+      if (y >= 1000000) unit = 0.26;
+      else if (y >= 200000) unit = 0.18 + 0.04 * Math.log10(y / 200000);
+      else if (y >= 100000) unit = 0.13;
+      else if (y >= 50000) unit = 0.085;
+      else if (y >= 10000) unit = 0.055;
+      else unit = 0.03;
+      bg += unit * wt;
+    }
+    if (mainSlots >= 6) bg += 0.30;
+    bg = softGain(bg, 0.80, 0.5);
+    if (bg >= 0.02) {
+      sum += bg;
+      details.push(`Hồn cốt×${bones.length}${mainSlots >= 6 ? ' (cộng hưởng 6 bộ phận)' : ''} +${Math.round(bg * 100)}%`);
+    }
+  }
+
+  const coresRaw = p && p['Hồn hạch'];
+  const cores = Array.isArray(coresRaw) ? coresRaw : isObj(coresRaw) ? Object.values(coresRaw) : [];
+  if (cores.length) {
+    let cg = 0;
+    for (const c of cores) {
+      if (!c) continue;
+      const st = String(c['Giai đoạn'] || '');
+      if (st === 'Ngưng thành' || st === 'Thoái biến') cg += CORE_FORM_GAIN[c['Hình thái']] || 0.12;
+      else if (st === 'Sơ hình') cg += 0.04;
+      else if (/Nứt|Vỡ/iu.test(st)) cg -= 0.16;
+      else if (/Tổn thương/iu.test(st)) cg -= 0.10;
+      else if (/Phong ấn/iu.test(st)) cg -= 0.06;
+    }
+    if (isBeastOnly && p['Niên hạn tu vi'] >= 100000 && cg > 0) cg = Math.max(0, cg - 0.16);
+    cg = clampN(cg, -0.35, 0.72);
+    if (Math.abs(cg) >= 0.03) {
+      sum += cg;
+      details.push(`Hồn hạch×${cores.length} ${cg > 0 ? '+' : ''}${Math.round(cg * 100)}%`);
+    }
+  }
+
+  let spg = 0;
+  for (const [, sw] of entriesOf(p && p['Võ Hồn'])) {
+    for (const [, sp] of entriesOf(sw && sw['Hồn linh'])) {
+      if (!sp || (sp['Trạng thái'] && sp['Trạng thái'] !== 'Bình thường') || sp['Có ý thức'] === false) continue;
+      const y = isNum(sp['Niên hạn']) ? sp['Niên hạn'] : 0;
+      if (y >= 1000000) spg += 0.14;
+      else if (sp['Hung thú'] || y >= 200000) spg += 0.10;
+      else if (y >= 100000) spg += 0.06;
+      else if (y >= 10000) spg += 0.025;
+    }
+  }
+  spg = Math.min(0.38, spg);
+  if (spg >= 0.03) {
+    sum += spg;
+    details.push(`Hồn linh hiệp chiến +${Math.round(spg * 100)}%`);
+  }
+
+  const sp = (p && p['Tinh thần lực']) || {};
+  const L = isNum(p && p['Cấp bậc Hồn lực']) ? p['Cấp bậc Hồn lực'] : isBeastOnly ? Math.min(99, realmLvOfPower(beastBasePower(p['Niên hạn tu vi'], p['Hung thú']))) : 0;
+  if (sp['Thần thức'] && !isTrueGod(p) && L < 100) {
+    sum += 0.45;
+    details.push('Phàm thân tu xuất Thần thức +45%');
+  } else if (isNum(sp['Điểm số']) && L > 0 && L < 100) {
+    const curRealm = SPIRIT_REALMS.indexOf(spiritRealm(sp['Điểm số'], part));
+    const expRealm = L < 20 ? 0 : L < 45 ? 1 : L < 70 ? 2 : L < 88 ? 3 : L < 98 ? 4 : 5;
+    const diff = curRealm - expRealm;
+    if (diff > 0) {
+      const sg = Math.min(0.32, diff * 0.11);
+      sum += sg;
+      details.push(`Tinh thần vượt bậc (${SPIRIT_REALMS[curRealm]}) +${Math.round(sg * 100)}%`);
+    }
+  }
+
+  let artG = 0;
+  for (const [, a] of entriesOf(p && p['Công pháp'])) {
+    if (!a || (a['Thẻ công pháp'] && a['Thẻ công pháp']['Đang vận chuyển'] === false)) continue;
+    const txt = `${a['Độ thuần thục'] || ''} ${a['Số tầng'] || ''}`;
+    if (/viên mãn|hạo hãn|đại thành|nhập vi|đệ cửu|đệ bát|đệ thất|tầng 9|tầng 8|tầng 7|cực cảnh|圆满|大成/iu.test(txt)) artG += 0.08;
+    else if (/tinh thông|tiểu thành|đệ lục|đệ ngũ|đệ tứ|tầng 6|tầng 5|tầng 4|giới tử|精通|小成/iu.test(txt)) artG += 0.05;
+    else artG += 0.025;
+  }
+  artG = Math.min(0.24, artG);
+
+  const moveScores = entriesOf(p && p['Tự sáng tạo Hồn kỹ']).map(([, m]) => {
+    const prof = String((m && m['Độ thuần thục']) || '');
+    for (const [k, v] of Object.entries(SELF_SKILL_GAIN)) if (prof.includes(k)) return v;
+    return 0.05;
+  }).sort((a, b) => b - a);
+  const moveG = Math.min(0.42, moveScores.slice(0, 3).reduce((a, b) => a + b, 0));
+  if (artG + moveG >= 0.03) {
+    sum += artG + moveG;
+    details.push(`Công pháp & Tuyệt học tự sáng tạo +${Math.round((artG + moveG) * 100)}%`);
+  }
+
+  const dScale = divineScale(baseLv);
+  const scaledSum = sum > 0 ? sum * dScale : sum;
+  return Math.max(0.60, Math.round((1 + softGain(scaledSum, 2.6, 0.62)) * 1000) / 1000);
+}
+
+/** Hệ số mặc Đấu khải (1–6 chữ) */
+function calcArmorMul(armor, refLv) {
+  if (!armor || armor['Trạng thái'] !== 'Đang trang bị') return 1;
+  const w = clampN(Math.round(Number(armor['Số chữ']) || 1), 1, 6);
+  const fullMul = linInterp(ARMOR_MUL_PTS[w], Math.max(10, refLv));
+  const gain = Math.max(0, fullMul - 1);
+  const coreK = /cốt lõi|hạch tâm|核心/iu.test(armor['Hình thái'] || '') ? 0.6 : 1;
+  const fitK = isNum(armor['Độ ăn ý']) ? clampN(0.5 + 0.5 * (clampN(armor['Độ ăn ý'], 0, 100) / 100), 0.5, 1) : 1;
+  return 1 + gain * coreK * fitK;
+}
+
+const MANUAL_BUFF_MAP = Object.freeze({
+  "Tăng nhẹ": 0.15, "Hỗ trợ tăng cường": 0.30, "Bí pháp bộc phát": 0.35, "Tạc hoàn tử chiến": 0.75,
+});
+const MANUAL_DEBUFF_MAP = Object.freeze({
+  "Bị hạn chế nhẹ": 0.15, "Trọng thương suy yếu": 0.35, "Pháp tắc phong cấm": 0.60,
+});
+
+function manualEffectRate(name, e) {
+  if (!e || e['Tự động']) return 0;
+  const label = `${name || ''} ${e['Mức độ'] || ''} ${e['Nguồn gốc'] || ''}`;
+  const kind = e['Loại hình'];
+  const tier = e['Mức độ'];
+  if (kind === 'Hạn chế') {
+    if (tier && MANUAL_DEBUFF_MAP[tier]) return -MANUAL_DEBUFF_MAP[tier];
+    if (/phong cấm|phong ấn|cấm cố/iu.test(label)) return -0.55;
+    if (/trọng thương|trọng sang|phản phệ/iu.test(label)) return -0.35;
+    const raw = Math.abs(Number(e['Trị số']) || 0);
+    return -clampN(raw > 1 ? raw / 100 : raw || 0.15, 0.05, 0.65);
+  }
+  if (kind === 'Gia thành') {
+    if (/tạc hoàn|炸环/iu.test(label)) return 0.75;
+    if (tier && MANUAL_BUFF_MAP[tier]) return Math.min(0.35, MANUAL_BUFF_MAP[tier]);
+    const raw = Number(e['Trị số']) || 0;
+    const rate = raw > 1 ? Math.min(0.35, raw * 0.025) : raw;
+    return clampN(rate, 0, 0.35);
+  }
+  return 0;
+}
+
+/** Tính toàn bộ bảng Chiến lực một nhân vật */
+function calcPersonPower(p, part) {
+  const details = [];
+  const base = calcBasePower(p, part);
+  const baseLv = Math.max(isNum(p && p['Cấp bậc Hồn lực']) ? p['Cấp bậc Hồn lực'] : 0, realmLvOfPower(base));
+  const mOrigin = calcOriginMultiplier(p, baseLv, details);
+  const mBuild = calcBuildMultiplier(p, part, baseLv, details);
+  const normal = Math.max(5, Math.round(base * mOrigin * mBuild));
+  const refLv = realmLvOfPower(normal);
+
+  let stateAdd = 0;
+  let armorMul = 1;
+  let mechFloor = 0;
+  const g = (p && p['Trang bị']) || {};
+
+  for (const [wn, w] of entriesOf(p && p['Võ Hồn'])) {
+    if (w && w['Võ Hồn Chân Thân'] === 'Đang triển khai') {
+      const avatarG = w['Phẩm chất'] === 'Siêu Thần cấp' ? 0.48 : w['Phẩm chất'] === 'Thần cấp' ? 0.40 : 0.32;
+      stateAdd += avatarG;
+      details.push(`Chân thân ${wn} triển khai +${Math.round(avatarG * 100)}%`);
+      break;
+    }
+  }
+
+  for (const [dn, d] of entriesOf(p && p['Lĩnh vực'])) {
+    if (!d || d['Trạng thái'] !== 'Đang triển khai') continue;
+    const pct = clampN(Number(d['Phần trăm gia thành']) || 0, 0, 200);
+    const dg = (d['Tầng bậc'] === 'Thần cấp' ? 0.60 : 0.22) + (pct / 100) * 0.35;
+    stateAdd += dg;
+    details.push(`${dn} triển khai +${Math.round(dg * 100)}%`);
+  }
+
+  if (g['Đấu khải'] && g['Đấu khải']['Trạng thái'] === 'Đang trang bị') {
+    armorMul = calcArmorMul(g['Đấu khải'], refLv);
+    if (armorMul > 1.01) details.push(`Mặc Đấu khải ${g['Đấu khải']['Số chữ'] || 1} chữ ×${armorMul.toFixed(2)}`);
+  }
+  if (g['Cơ giáp'] && /lái|xuất chiến|khởi động|kích hoạt|tác chiến|đang dùng|trang bị/iu.test(g['Cơ giáp']['Trạng thái'] || '')) {
+    mechFloor = MECH_POWER_FLOOR[g['Cơ giáp']['Màu sắc']] || 0;
+  }
+
+  const rawArts = entriesOf(p && p['Thần đồ'] && p['Thần đồ']['Thần khí']).filter(([, art]) => art && art['Đang trang bị'] !== false);
+  const hasDragonGodSpear = rawArts.some(([an]) => /Long Thần Thương/iu.test(an));
+  const eqArts = [];
+  let superBacklash = null;
+  const mortalArtK = baseLv < 60 ? 1.85 : baseLv < 95 ? (1.85 - 0.85 * ((baseLv - 60) / 35)) : 1.0;
+  for (const [an, art] of rawArts) {
+    if (hasDragonGodSpear && /Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương/iu.test(an) && !/Long Thần Thương/iu.test(an)) continue;
+    const tier = inferArtifactTier(an, art['Phẩm cấp'], art['Giải thích']);
+    const aff = clampN(isNum(art['Độ thân hòa']) ? art['Độ thân hòa'] : 50, 0, 100);
+    const affK = 0.35 + 0.65 * (aff / 100);
+    const baseAg = /Long Thần Thương|Tam Giới Thẩm Phán Chi Kiếm/iu.test(an) ? 2.25 : (ARTIFACT_GAIN[tier] || 0.5);
+    const ag = baseAg * affK * (tier === 'Siêu Thần Khí' ? mortalArtK : 1.0);
+    eqArts.push({ an, tier, aff, ag });
+  }
+  eqArts.sort((a, b) => b.ag - a.ag);
+  if (eqArts.length) {
+    const bestArt = eqArts[0];
+    const extraArts = eqArts.slice(1, 3);
+    const extraAg = extraArts.reduce((acc, x) => acc + x.ag * 0.32, 0);
+    const totalAg = bestArt.ag + extraAg;
+    stateAdd += totalAg;
+    const extraTxt = extraArts.length ? ` (cộng hưởng ${extraArts.map((x) => x.an).join(', ')})` : '';
+    details.push(`Cầm ${bestArt.tier} "${bestArt.an}"${extraTxt} +${Math.round(totalAg * 100)}%`);
+    if (bestArt.tier === 'Siêu Thần Khí' && lifeTierOf(p, part) === 0 && bestArt.aff < 80) {
+      const hpCost = Math.max(5, Math.round((80 - bestArt.aff) * 0.35));
+      superBacklash = {
+        "Thần khí": bestArt.an,
+        "Độ thân hòa": bestArt.aff,
+        "Trừ khí huyết mỗi hiệp": hpCost,
+        "Giải thích": `Phàm thân độ thân hòa thấp (${bestArt.aff}%) cưỡng ép thúc giục Siêu Thần Khí, mỗi hiệp phản phệ khoảng ${hpCost}% khí huyết`,
+      };
+    }
+  }
+
+  let manualBuff = 0, manualDebuff = 0;
+  for (const [en, ef] of entriesOf(p && p['Trạng thái hiệu lực'])) {
+    const r = manualEffectRate(en, ef);
+    if (r > 0) manualBuff = Math.max(manualBuff, r);
+    else if (r < 0) manualDebuff += -r;
+  }
+  stateAdd += manualBuff;
+
+  let combat = normal * armorMul * (1 + stateAdd);
+  if (mechFloor > 0) {
+    if (armorMul > 1.01) combat = Math.max(combat, mechFloor) * 1.18;
+    else combat = Math.max(combat, mechFloor);
+  }
+
+  let penaltyMul = Math.max(0.25, 1 - Math.min(0.75, manualDebuff));
+  const res = (p && p['Tài nguyên']) || {};
+  const hp = isNum(res['Khí huyết hình chiếu']) ? res['Khí huyết hình chiếu'] : isNum(res['Khí huyết']) ? res['Khí huyết'] : 100;
+  const wounds = Array.isArray(p && p['Thương thế']) ? p['Thương thế'].join(' ') : '';
+  if (hp <= 0 || /hấp hối|thoi thóp/iu.test(wounds)) penaltyMul *= 0.25;
+  else if (hp <= 20 || /trọng thương|đứt kinh mạch|tổn thương bản nguyên/iu.test(wounds)) penaltyMul *= 0.58;
+  else if (hp < 50) penaltyMul *= 0.85;
+
+  if (isNum(res['Hồn lực']) && res['Hồn lực'] <= 0) {
+    penaltyMul *= 0.24;
+    details.push('Cạn kiệt Hồn lực ×0.24');
+  }
+  combat = Math.max(1, Math.round(combat * penaltyMul));
+
+  return {
+    "Thường thái": normal,
+    "Thực chiến": combat,
+    "Văn bản thường thái": fmtPower(normal),
+    "Văn bản thực chiến": fmtPower(combat),
+    "Bậc quy đổi": realmLvOfPower(combat),
+    "Cảnh giới quy đổi": realmTextOfPower(combat, part),
+    "Vùng nhân": {
+      "Cơ chuẩn": base,
+      "Bản nguyên": mOrigin,
+      "Cấu trúc": mBuild,
+      "Trạng thái": Math.round((combat / Math.max(1, normal)) * 100) / 100,
+      "Chi tiết": details.slice(0, 8),
+    },
+    "Phụ tải Siêu Thần Khí": superBacklash,
+  };
+}
+
+/** Hợp toán Dung hợp kỹ đang thi triển */
+function applyActiveFusions(root, part) {
+  if (!root || !root['Nhân vật chính']) return;
+  const hero = root['Nhân vật chính'];
+  const allPeople = { [hero['Họ tên'] || 'Nhân vật chính']: hero, ...(root['Nhân vật'] || {}) };
+  const applyOne = (who) => {
+    if (!who || !who['Chiến lực']) return;
+    for (const [fn, fu] of entriesOf(who['Dung hợp kỹ'])) {
+      if (!fu || fu['Trạng thái'] !== 'Đang thi triển') continue;
+      const tier = inferFusionTier(fn, fu['Phẩm cấp'], fu['Hiệu quả']);
+      const fit = clampN(isNum(fu['Độ ăn ý']) ? fu['Độ ăn ý'] : 80, 0, 100);
+      const mul = (FUSION_TIER_MUL[tier] || 1.8) * (0.6 + 0.4 * (fit / 100));
+      let partnerSum = 0;
+      const partners = Array.isArray(fu['Cộng sự']) ? fu['Cộng sự'] : [];
+      for (const pn of partners) {
+        const partner = allPeople[pn];
+        if (partner && partner !== who && partner['Chiến lực']) partnerSum += partner['Chiến lực']['Thực chiến'];
+      }
+      const fused = partnerSum > 0
+        ? Math.round((who['Chiến lực']['Thực chiến'] + partnerSum) * mul)
+        : Math.round(who['Chiến lực']['Thực chiến'] * (1 + (mul - 1) * 0.72));
+      const shownMul = partnerSum > 0 ? mul : (1 + (mul - 1) * 0.72);
+      if (fused > who['Chiến lực']['Thực chiến']) {
+        who['Chiến lực']['Thực chiến'] = fused;
+        who['Chiến lực']['Văn bản thực chiến'] = fmtPower(fused);
+        who['Chiến lực']['Bậc quy đổi'] = realmLvOfPower(fused);
+        who['Chiến lực']['Cảnh giới quy đổi'] = realmTextOfPower(fused, part);
+        who['Chiến lực']['Vùng nhân']['Trạng thái'] = Math.round((fused / Math.max(1, who['Chiến lực']['Thường thái'])) * 100) / 100;
+        who['Chiến lực']['Vùng nhân']['Chi tiết'] = [
+          `${partnerSum > 0 ? 'Kỹ năng dung hợp' : 'Tự thể dung hợp'} "${fn}" (${tier} · ×${shownMul.toFixed(1)})`,
+          ...(who['Chiến lực']['Vùng nhân']['Chi tiết'] || []),
+        ].slice(0, 8);
+      }
+      break;
+    }
+  };
+  applyOne(hero);
+  for (const [, npc] of entriesOf(root['Nhân vật'])) applyOne(npc);
+}
+
+// ───────── 3. So sánh tỷ lệ Chiến lực & Động cơ Xúc xắc đối kháng 2d10 ─────────
+function comparePower(heroPower, foePower) {
+  const hp = Math.max(1, Number(heroPower) || 1);
+  const fp = Math.max(1, Number(foePower) || 1);
+  const ratio = hp / fp;
+  const logR = Math.log10(ratio);
+  const deltaP = clampN(Math.round(8 * logR), -24, 24);
+  const fmtRatio = ratio >= 100 ? Math.round(ratio) + 'x' : ratio >= 10 ? ratio.toFixed(1) + 'x' : ratio.toFixed(2) + 'x';
+  let situation;
+  if (ratio >= 30) situation = 'Nghiền ép tuyệt đối';
+  else if (ratio >= 10) situation = 'Nghiền ép';
+  else if (ratio >= 3.2) situation = 'Áp chế vững';
+  else if (ratio >= 1.5) situation = 'Chiếm ưu thế';
+  else if (ratio > 0.66) situation = 'Ngang tài ngang sức';
+  else if (ratio > 0.31) situation = 'Hơi lép vế';
+  else if (ratio > 0.10) situation = 'Bị áp chế';
+  else if (ratio > 0.033) situation = 'Bị nghiền ép';
+  else situation = 'Tuyệt cảnh cách biệt';
+
+  const stronger = ratio > 1.25 ? 'Nhân vật chính' : ratio < 0.8 ? 'Đối phương' : 'Tương đương';
+  const escapeMode = deltaP <= -12;
+  const invText = ratio >= 1
+    ? `Thực chiến của Nhân vật chính gấp khoảng ${fmtRatio} đối phương`
+    : `Thực chiến của đối phương gấp khoảng ${(1 / ratio >= 100 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1))} lần Nhân vật chính`;
+  return {
+    "Tỷ lệ": Math.round(ratio * 100) / 100,
+    "Văn bản tỷ lệ": fmtRatio,
+    "Cục diện": situation,
+    "Bên mạnh": stronger,
+    "Hiệu chỉnh xúc xắc": deltaP,
+    "Chế độ thoát thân": escapeMode,
+    "Giải thích": `${invText} (hiệu chỉnh chiến lực xúc xắc ${deltaP >= 0 ? '+' + deltaP : deltaP})`,
+  };
+}
+
+const COUNTER_PAIRS = Object.freeze([
+  [/Quang minh|Thần thánh|Thái dương|Thánh quang/iu, /Hắc ám|Tà ác|Tử linh|Oán linh|Thâm uyên|Quỷ/iu],
+  [/Băng|Hàn|Tuyết/iu, /Hỏa|Viêm|Sí/iu],
+  [/Chí dương|Thuần dương|Liệt dương/iu, /Chí âm|Cực âm|U minh/iu],
+  [/Sinh mệnh|Sáng sinh/iu, /Tử vong|Tịch diệt|Hủy diệt/iu],
+  [/Lôi|Lôi đình|Thiên lôi/iu, /Tà|Âm hồn|Tử linh/iu],
+]);
+
+function extractSoulAttrs(p) {
+  const normal = [], ultimate = [];
+  for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
+    for (const a of (w && w['Thuộc tính']) || []) {
+      if (!a || !a['Tên gọi']) continue;
+      normal.push(a['Tên gọi']);
+      if (a['Cực chí']) ultimate.push(a['Tên gọi']);
+    }
+  }
+  return { normal, ultimate };
+}
+
+function calcAttrMod(hero, foe) {
+  const ha = extractSoulAttrs(hero), fa = extractSoulAttrs(foe);
+  let mod = 0;
+  const notes = [];
+  for (const u of ha.ultimate) {
+    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực chí chi ${u} áp chế đồng thuộc tính +2`); break; }
+  }
+  for (const u of fa.ultimate) {
+    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực chí chi ${u} của địch áp chế -2`); break; }
+  }
+  for (const [rA, rB] of COUNTER_PAIRS) {
+    const hUltA = ha.ultimate.some((x) => rA.test(x)), fHasB = fa.normal.some((x) => rB.test(x)), fUltB = fa.ultimate.some((x) => rB.test(x));
+    const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
+    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực chí thuộc tính khắc chế +2'); break; }
+    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực chí thuộc tính của địch khắc chế -2'); break; }
+  }
+  return { mod: clampN(mod, -3, 3), notes };
+}
+
+function hasTangFourArts(hero) {
+  const arts = Object.keys((hero && hero['Công pháp']) || {}).join(' ');
+  let hit = 0;
+  for (const re of [/Huyền Thiên Công/iu, /Tử Cực Ma Đồng/iu, /Quỷ Ảnh Mê Tung/iu, /Huyền Ngọc Thủ|Khống Hạc Cầm Long/iu]) if (re.test(arts)) hit += 1;
+  return hit >= 3;
+}
+
+function resolveDisposableWeapon(stat, tacticWeaponName, userText) {
+  const h = (stat && stat['Nhân vật chính']) || {};
+  const shells = (h['Trang bị'] && h['Trang bị']['Đạn pháo định trang']) || {};
+  const bag = (stat && stat['Hành trang']) || {};
+  const query = `${tacticWeaponName || ''} ${userText || ''}`.trim();
+  if (!query) return null;
+
+  for (const [sn, sh] of entriesOf(shells)) {
+    if (!sh || !(sh['Số lượng'] > 0)) continue;
+    if ((tacticWeaponName && tacticWeaponName === sn) || (sn.length >= 2 && query.includes(sn))) {
+      const lv = clampN(Math.round(Number(sh['Cấp độ']) || 1), 1, 12);
+      return {
+        "Hạng mục": 'Đạn pháo định trang', "Tên gọi": sn, "Cấp độ": lv, "Đỉnh": SHELL_PEAK_POWER[lv] || 1000,
+        "Phá phòng pháp tắc": lv >= 12, "Rút cạn hồn lực": false, "Đường dẫn kho": 'Đạn pháo định trang',
+        "Giải thích": `Đạn pháo hồn đạo định trang cấp ${lv} uy lực đỉnh ${fmtPower(SHELL_PEAK_POWER[lv] || 1000)}`,
+      };
+    }
+  }
+  for (const hw of HIDDEN_WEAPONS) {
+    if (!hw['Khớp'].test(query)) continue;
+    const bagHit = entriesOf(bag).find(([bn, it]) => it && it['Số lượng'] > 0 && hw['Khớp'].test(bn));
+    if (!bagHit) continue;
+    let peak = hw['Đỉnh'];
+    let canPierce = hw['Phá phòng pháp tắc'];
+    if (hw['Cần tứ tuyệt'] && !hasTangFourArts(h)) {
+      peak = Math.round(peak * 0.15);
+      canPierce = false;
+    }
+    return {
+      "Hạng mục": 'Tuyệt thế ám khí', "Tên gọi": bagHit[0], "Đỉnh": peak, "Phá phòng pháp tắc": canPierce, "Rút cạn hồn lực": hw['Rút cạn hồn lực'],
+      "Đường dẫn kho": 'Hành trang', "Giải thích": hw['Giải thích'] + (hw['Cần tứ tuyệt'] && !canPierce ? ' (chưa tu thành Đường Môn Tứ Tuyệt, chưa kích hoạt cực cảnh bỏ qua phòng ngự)' : ''),
+    };
+  }
+  return null;
+}
+
+const TERRAIN_MOD = Object.freeze({ "Sân nhà đại ưu": 2, "Có chút địa lợi": 1, "Trung lập": 0, "Địa hình bất lợi": -1, "Tuyệt địa bị kìm": -2 });
+const INIT_MOD = Object.freeze({ "Đánh lén đắc thủ": 2, "Chiếm trước tiên cơ": 1, "Giao phong bình thường": 0, "Bị tập kích vội": -2, "Rơi vào phục kích": -3 });
+const FOE_STATE_MOD = Object.freeze({ "Bình thường": 0, "Khinh địch chủ quan": 2, "Phân tâm bị kìm": 2, "Tử chiến cuồng bạo": -1 });
+const TACTIC_META = Object.freeze({
+  "Giao phong thường quy": { mod: 0, atkScale: 1, defScale: 1, label: 'Giao phong thường quy' },
+  "Dốc toàn lực cường công": { mod: 1, atkScale: 1.25, defScale: 1.25, label: 'Dốc toàn lực cường công (thương tích hai bên tăng, tiêu hao hồn lực gấp đôi)' },
+  "Du đấu tích thế": { mod: 0, atkScale: 0.5, defScale: 0.55, poiseNext: 2, label: 'Du đấu tích thế (hiệp này giảm nửa tổn thất, hiệp sau Tích thế +2)' },
+  "Tử thủ chống đỡ": { mod: 1, atkScale: 0.2, defScale: 0.45, label: 'Tử thủ chống đỡ (bỏ cường công, ép giảm mạnh thương tích bản thân)' },
+  "Át chủ bài sát khí": { mod: 1, atkScale: 1.35, defScale: 1.1, label: 'Át chủ bài sát khí (dốc lực tung đòn quyết định)' },
+  "Cưỡng ép đột vây": { mod: 0, atkScale: 0, defScale: 0.7, escape: true, label: 'Cưỡng ép đột vây (kiểm định thoát khỏi chiến trường)' },
+});
+
+function roll2d10(rand = Math.random) {
+  const d1 = 1 + Math.floor(rand() * 10);
+  const d2 = 1 + Math.floor(rand() * 10);
+  const crit = d1 === 10 && d2 === 10 ? 2 : d1 === 1 && d2 === 1 ? -2 : 0;
+  return { d1, d2, sum: d1 + d2, crit, total: d1 + d2 + crit };
+}
+
+/** Tạo ngẫu nhiên thực《Kiểm định xúc xắc đối kháng hiệp này》 (chỉ chạy khi đang giao chiến hoặc người chơi chọn chiến thuật) */
+function rollBattleVerdict(stat, opts = {}) {
+  const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
+  const userText = String(opts.userText || '');
+  const part = (stat && stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || 'Đấu 1';
+  const H = (stat && stat['Nhân vật chính']) || {};
+  const B = (stat && stat['Chiến đấu']) || {};
+  const heroP = (H['Chiến lực'] && H['Chiến lực']['Thực chiến']) || calcPersonPower(H, part)['Thực chiến'];
+
+  let oppName = opts.targetName || null;
+  let oppObj = null;
+  let linkedNpc = null;
+  const oppEntries = entriesOf(B['Đối thủ']);
+  if (oppEntries.length) {
+    const picked = (B['Chiến thuật'] && B['Chiến thuật']['Mục tiêu'] && B['Đối thủ'][B['Chiến thuật']['Mục tiêu']])
+      ? [B['Chiến thuật']['Mục tiêu'], B['Đối thủ'][B['Chiến thuật']['Mục tiêu']]]
+      : oppEntries.slice().sort((a, b) => ((b[1]['Chiến lực'] && b[1]['Chiến lực']['Thực chiến']) || 0) - ((a[1]['Chiến lực'] && a[1]['Chiến lực']['Thực chiến']) || 0))[0];
+    [oppName, oppObj] = picked;
+    linkedNpc = oppObj && oppObj['Hồ sơ'] && stat['Nhân vật'] ? stat['Nhân vật'][oppObj['Hồ sơ']] : null;
+  } else if (B['Chiến thuật'] && B['Chiến thuật']['Mục tiêu'] && stat && stat['Nhân vật'] && stat['Nhân vật'][B['Chiến thuật']['Mục tiêu']]) {
+    oppName = B['Chiến thuật']['Mục tiêu'];
+    linkedNpc = stat['Nhân vật'][oppName];
+  } else if (opts.ambushNpc && stat && stat['Nhân vật'] && stat['Nhân vật'][opts.ambushNpc]) {
+    oppName = opts.ambushNpc;
+    linkedNpc = stat['Nhân vật'][oppName];
+  }
+
+  if (!oppObj && !linkedNpc) return null;
+
+  const foeProfile = linkedNpc || oppObj;
+  const foeP = (oppObj && oppObj['Chiến lực'] && oppObj['Chiến lực']['Thực chiến'])
+    || (linkedNpc && linkedNpc['Chiến lực'] && linkedNpc['Chiến lực']['Thực chiến'])
+    || calcPersonPower(foeProfile, part)['Thực chiến'];
+  const manualKiller = !!(B['Chiến thuật'] && B['Chiến thuật']['Chỉ lệnh'] === 'Át chủ bài sát khí');
+
+  if (heroP / Math.max(1, foeP) >= 50 && lifeTierOf(foeProfile, part) === 0) {
+    return {
+      "Chế độ": 'Nghiền ép dọn sân',
+      "Hiệp": (Number(B['Hiệp']) || 0) + 1,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": heroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": comparePower(heroP, foeP)['Văn bản tỷ lệ'],
+      "Chiến thuật": 'Ra tay nghiền ép',
+      "Xúc xắc phe ta": null,
+      "Xúc xắc đối phương": null,
+      "Chi tiết hiệu chỉnh": [`Chiến lực thực chiến áp đảo hơn 50 lần (${fmtPower(heroP)} vs ${fmtPower(foeP)}), miễn kiểm định một hiệp chế địch`],
+      "Điểm thắng ròng": 20,
+      "Mức độ": 'Càn quét áp đảo',
+      "Trừ máu địch": [50, 100],
+      "Trừ máu phe ta": [0, 0],
+      "Sát khí đã dùng": null,
+      "Chủ động sát khí": false,
+    };
+  }
+
+  const tacKey = (B['Chiến thuật'] && TACTIC_META[B['Chiến thuật']['Chỉ lệnh']]) ? B['Chiến thuật']['Chỉ lệnh'] : (opts.forceEscape ? 'Cưỡng ép đột vây' : 'Giao phong thường quy');
+  const tac = TACTIC_META[tacKey];
+  const weapon = resolveDisposableWeapon(stat, B['Chiến thuật'] && B['Chiến thuật']['Sát khí'], userText);
+  const effHeroP = weapon ? Math.max(heroP, weapon['Đỉnh']) : heroP;
+
+  const cmp = comparePower(effHeroP, foeP);
+  const mods = [];
+  let myMod = 0;
+
+  mods.push(`Tỷ lệ chiến lực ${cmp['Văn bản tỷ lệ']} (ΔP ${cmp['Hiệu chỉnh xúc xắc'] >= 0 ? '+' + cmp['Hiệu chỉnh xúc xắc'] : cmp['Hiệu chỉnh xúc xắc']})`);
+  if (weapon) mods.push(`Động dụng ${weapon['Hạng mục']} "${weapon['Tên gọi']}" (đỉnh ${fmtPower(weapon['Đỉnh'])})`);
+
+  const press = oppObj && oppObj['Áp chế huyết mạch'];
+  if (press && press['Phương hướng']) {
+    const pm = press['Uy áp'] ? 1 : Math.min(3, Math.max(1, press['Chênh lệch'] || 1));
+    if (press['Phương hướng'] === 'Ta áp chế đối phương') { myMod += pm; mods.push(`${press['Uy áp'] ? 'Uy áp huyết mạch' : 'Áp chế huyết mạch'} +${pm}`); }
+    else { myMod -= pm; mods.push(`Chịu ${press['Uy áp'] ? 'uy áp' : 'áp chế'} huyết mạch -${pm}`); }
+  }
+  const attr = calcAttrMod(H, foeProfile);
+  if (attr.mod !== 0) { myMod += attr.mod; mods.push(...attr.notes); }
+
+  const allyCnt = 1 + (Array.isArray(B['Phe ta']) ? B['Phe ta'].filter((n) => n && n !== H['Họ tên']).length : 0);
+  const foeCnt = Math.max(1, oppEntries.length);
+  if (allyCnt > foeCnt) { const m = Math.min(3, allyCnt - foeCnt); myMod += m; mods.push(`Phe ta ${allyCnt} đánh ${foeCnt} hợp kích +${m}`); }
+  else if (foeCnt > allyCnt) { const m = Math.min(3, foeCnt - allyCnt); myMod -= m; mods.push(`Lấy ${allyCnt} địch ${foeCnt} bị vây -${m}`); }
+
+  if (stat && stat['Cốt lõi tự sự'] && stat['Cốt lõi tự sự']['Cốt lõi'] === 'Tố Giảm Cầu Không' && isNum(stat['Cốt lõi tự sự']['Độ Không']) && stat['Cốt lõi tự sự']['Độ Không'] >= 25) {
+    const km = Math.min(3, Math.floor(stat['Cốt lõi tự sự']['Độ Không'] / 30));
+    if (km > 0) { myMod += km; mods.push(`Tố Giảm Cầu Không · Trừng minh sơ hở +${km}`); }
+  }
+  if (isNum(B['Tích thế']) && B['Tích thế'] > 0) {
+    const poise = clampN(B['Tích thế'], 0, 4);
+    myMod += poise;
+    mods.push(`Du đấu tích thế hiệp trước +${poise}`);
+  }
+  if (tac.mod !== 0) { myMod += tac.mod; mods.push(`${tacKey} +${tac.mod}`); }
+
+  const sit = B['Thế trận'] || {};
+  const roundNo = (Number(B['Hiệp']) || 0) + 1;
+  const terM = TERRAIN_MOD[sit['Địa lợi']] || 0;
+  if (terM !== 0) { myMod += terM; mods.push(`Địa lợi · ${sit['Địa lợi']} ${terM > 0 ? '+' + terM : terM}`); }
+  if (roundNo === 1) {
+    const iniM = INIT_MOD[sit['Tiên thủ']] || 0;
+    if (iniM !== 0) { myMod += iniM; mods.push(`Tiên thủ hiệp đầu · ${sit['Tiên thủ']} ${iniM > 0 ? '+' + iniM : iniM}`); }
+  }
+  const fsM = FOE_STATE_MOD[sit['Trạng thái địch']] || 0;
+  if (fsM !== 0) { myMod += fsM; mods.push(`Địch ${sit['Trạng thái địch']} ${fsM > 0 ? '+' + fsM : fsM}`); }
+
+  const myRoll = roll2d10(rand);
+  const foeRoll = roll2d10(rand);
+
+  if (weapon && weapon['Phá phòng pháp tắc'] && cmp['Hiệu chỉnh xúc xắc'] <= -6) {
+    const spiritLv = SPIRIT_REALMS.indexOf((H['Tinh thần lực'] && H['Tinh thần lực']['Cảnh giới']) || '');
+    const eyeMod = (H['Tinh thần lực'] && H['Tinh thần lực']['Thần thức'] ? 4 : Math.max(0, spiritLv - 2)) + (FOE_STATE_MOD[sit['Trạng thái địch']] || 0) + (roundNo === 1 ? 2 : 0);
+    const foeGuard = lifeTierOf(foeProfile, part) >= 2 ? 6 : lifeTierOf(foeProfile, part) >= 1 ? 3 : 1;
+    const pierceNet = (myRoll.total + eyeMod) - (foeRoll.total + foeGuard);
+    mods.push(`Kiểm định xuyên thấu phá phòng pháp tắc (đồng thuật tinh thần +${eyeMod} vs cảnh giác hộ thể địch +${foeGuard})`);
+    const foeIsGod = lifeTierOf(foeProfile, part) >= 1;
+    const hit = pierceNet >= 0;
+    return {
+      "Chế độ": 'Phá phòng pháp tắc',
+      "Hiệp": roundNo,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": heroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+      "Chiến thuật": `${tacKey} · ${weapon['Tên gọi']}`,
+      "Xúc xắc phe ta": myRoll,
+      "Xúc xắc đối phương": foeRoll,
+      "Chi tiết hiệu chỉnh": mods,
+      "Điểm thắng ròng": pierceNet,
+      "Mức độ": hit ? 'Phá phòng trọng thương' : 'Phá phòng chệch hướng',
+      "Trừ máu địch": hit ? [15, 32] : [0, 5],
+      "Khí huyết tối thiểu địch": foeIsGod ? 50 : 1,
+      "Trừ máu phe ta": hit ? [0, 20] : [15, 45],
+      "Sát khí đã dùng": weapon,
+      "Chủ động sát khí": manualKiller,
+      "Tích thế hiệp sau": 0,
+    };
+  }
+
+  const totalAdv = cmp['Hiệu chỉnh xúc xắc'] + myMod;
+  if (tac.escape || totalAdv <= -12) {
+    let escMod = clampN(Math.round(totalAdv * 0.25), -6, 4);
+    const activeW = activeSoul(H);
+    if (activeW && /Mẫn công|Không gian|Phi hành/iu.test(`${activeW['Hệ'] || ''} ${(activeW['Thuộc tính'] || []).map((a) => a['Tên gọi']).join(' ')}`)) {
+      escMod += 2;
+      mods.push('Mẫn công / Không gian cơ động đột vây +2');
+    }
+    if (/Quỷ Ảnh Mê Tung|Thuấn Di|Truyền tống không gian|Hãn Hải Càn Khôn Tráo|Ẩn thân/iu.test(Object.keys(H['Công pháp'] || {}).join(' ') + ' ' + userText)) {
+      escMod += 2;
+      mods.push('Thân pháp bí bảo yểm trợ +2');
+    }
+    const escNet = (myRoll.total + escMod) - foeRoll.total;
+    let tier, myLoss;
+    if (escNet >= 2) { tier = 'Thoát thân thành công'; myLoss = [0, 18]; }
+    else if (escNet >= -4) { tier = 'Khổ chiến cầm cự'; myLoss = [12, 35]; }
+    else { tier = 'Đột vây trúng thương'; myLoss = [30, 75]; }
+    if (!tac.escape) mods.push('Chênh lệch thực lực quá 30 lần: tự động chuyển sang kiểm định sinh cơ thoát thân');
+    return {
+      "Chế độ": 'Kiểm định thoát thân',
+      "Hiệp": roundNo,
+      "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+      "Tên đối phương": oppName,
+      "Chiến lực phe ta": effHeroP,
+      "Chiến lực đối phương": foeP,
+      "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+      "Chiến thuật": tac.escape ? 'Cưỡng ép đột vây' : 'Tuyệt cảnh chu toàn',
+      "Xúc xắc phe ta": myRoll,
+      "Xúc xắc đối phương": foeRoll,
+      "Chi tiết hiệu chỉnh": mods,
+      "Điểm thắng ròng": escNet,
+      "Mức độ": tier,
+      "Trừ máu địch": [0, 3],
+      "Trừ máu phe ta": myLoss,
+      "Sát khí đã dùng": weapon,
+      "Chủ động sát khí": manualKiller,
+      "Tích thế hiệp sau": 0,
+    };
+  }
+
+  let net = (myRoll.total + totalAdv) - foeRoll.total;
+  if (cmp['Hiệu chỉnh xúc xắc'] <= -6) net = Math.min(net, 3);
+  else if (cmp['Hiệu chỉnh xúc xắc'] <= -4) net = Math.min(net, 8);
+
+  let tier, foeLoss, myLoss;
+  if (net >= 9) {
+    tier = 'Càn quét áp đảo'; foeLoss = [35, 100]; myLoss = [0, 5];
+  } else if (net >= 4) {
+    tier = 'Chiếm ưu phá phòng'; foeLoss = [15, 35]; myLoss = [0, 10];
+  } else if (net >= -3) {
+    tier = 'Cân bằng ăn miếng trả miếng'; foeLoss = [5, 18]; myLoss = [5, 18];
+  } else if (net >= -8) {
+    tier = 'Bị đẩy lùi trúng thương'; foeLoss = [0, 10]; myLoss = [15, 35];
+  } else {
+    tier = 'Thất bại trọng thương'; foeLoss = [0, 5]; myLoss = [35, 85];
+  }
+
+  const scaleRange = ([lo, hi], k) => [Math.round(lo * k), Math.min(100, Math.round(hi * k))];
+  foeLoss = scaleRange(foeLoss, tac.atkScale);
+  myLoss = scaleRange(myLoss, tac.defScale);
+
+  return {
+    "Chế độ": 'Đối kháng trực diện',
+    "Hiệp": roundNo,
+    "Tên phe ta": H['Họ tên'] || 'Nhân vật chính',
+    "Tên đối phương": oppName,
+    "Chiến lực phe ta": effHeroP,
+    "Chiến lực đối phương": foeP,
+    "Văn bản tỷ lệ": cmp['Văn bản tỷ lệ'],
+    "Chiến thuật": tacKey,
+    "Xúc xắc phe ta": myRoll,
+    "Xúc xắc đối phương": foeRoll,
+    "Chi tiết hiệu chỉnh": mods,
+    "Điểm thắng ròng": net,
+    "Mức độ": tier,
+    "Trừ máu địch": foeLoss,
+    "Trừ máu phe ta": myLoss,
+    "Sát khí đã dùng": weapon,
+    "Chủ động sát khí": manualKiller,
+    "Tích thế hiệp sau": tac.poiseNext ? clampN((Number(B['Tích thế']) || 0) + tac.poiseNext, 0, 4) : 0,
+  };
+}
+
+function formatVerdictPrompt(v) {
+  if (!v) return '';
+  const dH = v['Xúc xắc phe ta'], dF = v['Xúc xắc đối phương'];
+  const diceLine = dH && dF
+    ? `Phe ta 2d10 [${dH.d1}+${dH.d2}${dH.crit ? (dH.crit > 0 ? ' Song thập đại vận+2' : ' Song nhất thất thủ-2') : ''}] vs Địch 2d10 [${dF.d1}+${dF.d2}${dF.crit ? (dF.crit > 0 ? ' +2' : ' -2') : ''}]｜Điểm thắng ròng ${v['Điểm thắng ròng'] >= 0 ? '+' + v['Điểm thắng ròng'] : v['Điểm thắng ròng']}`
+    : 'Chênh lệch áp đảo, miễn kiểm định';
+  const lines = [
+    '<Kiểm định xúc xắc đối kháng hiệp này>',
+    `【Xúc xắc đối kháng 2d10 · Hiệp ${v['Hiệp']} · ${v['Chế độ']}】`,
+    `- Đối trận: ${v['Tên phe ta']} (Thực chiến ${fmtPower(v['Chiến lực phe ta'])}) vs ${v['Tên đối phương']} (Thực chiến ${fmtPower(v['Chiến lực đối phương'])}, tỷ lệ ${v['Văn bản tỷ lệ']})｜Chiến thuật: ${v['Chiến thuật']}`,
+    `- Gieo xúc xắc: ${diceLine}`,
+    `- Hiệu chỉnh: ${(v['Chi tiết hiệu chỉnh'] || []).join('; ')}`,
+    `- Mức độ giao phong hiệp này: 【${v['Mức độ']}】 (tham khảo tổn thất: Khí huyết địch khoảng −${v['Trừ máu địch'][0]}%～${v['Trừ máu địch'][1]}%${v['Khí huyết tối thiểu địch'] ? ` [thân thần chân chính giữ tối thiểu ${v['Khí huyết tối thiểu địch']}%]` : ''}, Khí huyết phe ta khoảng −${v['Trừ máu phe ta'][0]}%～${v['Trừ máu phe ta'][1]}%).`,
+    '- Quy tắc tự sự & thu chiến: Nếu hiệp này đôi bên tiếp tục giao thủ, hãy tham khảo mức độ xúc xắc và tỷ lệ chiến lực trên để miêu tả diễn biến công thủ và biến động tài nguyên/thương thế; nếu kịch bản đã phân thắng bại, thoát vây, đình chiến, giảng hòa hoặc chuyển sang đi đường thường ngày, chỉ cần đổi /Chiến đấu/Đang giao chiến thành false và dọn sạch /Chiến đấu/Đối thủ là thu chiến không tổn thất.',
+  ];
+  if (v['Sát khí đã dùng']) {
+    lines.push(`- Nhắc tiêu hao át chủ bài: Nếu lượt này thực sự kích phát "${v['Sát khí đã dùng']['Tên gọi']}", hãy đồng bộ trừ số lượng trong kho${v['Sát khí đã dùng']['Rút cạn hồn lực'] ? ' và đưa Hồn lực nhân vật chính về 0' : ''}.`);
+  }
+  lines.push('</Kiểm định xúc xắc đối kháng hiệp này>');
+  return lines.join('\n');
+}
+
+// ───────── 4. settleBattleDice: ghi sổ xúc xắc đối kháng (tiến hiệp/tích thế, khấu trừ đạn dược; không khóa máu, không cấm thu chiến) ─────────
+function settleBattleDice(prev, next, verdict) {
+  if (!next || !isObj(next['Nhân vật chính']) || !isObj(next['Chiến đấu'])) return null;
+  const H = next['Nhân vật chính'];
+  const prevH = (prev && prev['Nhân vật chính']) || {};
+  const B = next['Chiến đấu'];
+  const prevB = (prev && prev['Chiến đấu']) || {};
+  if (!verdict) {
+    B['Phán quyết'] = null;
+    return null;
+  }
+
+  const hpField = (next['Thời không'] && next['Thời không']['Tầng thời gian'] === 'Thế giới ảo') ? 'Khí huyết hình chiếu' : 'Khí huyết';
+  const getHp = (p) => {
+    const r = (p && p['Tài nguyên']) || {};
+    return isNum(r[hpField]) ? r[hpField] : isNum(r['Khí huyết']) ? r['Khí huyết'] : 100;
+  };
+
+  let fought = !!B['Đang giao chiến'];
+  if (!fought) {
+    const oppName = verdict['Tên đối phương'];
+    const heroHurt = getHp(H) < getHp(prevH);
+    const prevOpp = (prevB['Đối thủ'] && prevB['Đối thủ'][oppName]) || (prev && prev['Nhân vật'] && prev['Nhân vật'][oppName]) || null;
+    const curOpp = (B['Đối thủ'] && B['Đối thủ'][oppName]) || (next['Nhân vật'] && next['Nhân vật'][oppName]) || null;
+    const foeHurt = prevOpp && curOpp && getHp(curOpp) < getHp(prevOpp);
+    const foeDefeated = !!(oppName && prev && prev['Nhân vật'] && (oppName in prev['Nhân vật']) && !(oppName in (next['Nhân vật'] || {})));
+    fought = !!(heroHurt || foeHurt || foeDefeated);
+  }
+
+  B['Chiến thuật'] = null;
+  if (!fought) {
+    B['Hiệp'] = 0;
+    B['Tích thế'] = 0;
+    B['Phán quyết'] = null;
+    return null;
+  }
+
+  const wp = verdict['Chủ động sát khí'] ? verdict['Sát khí đã dùng'] : null;
+  if (wp) {
+    if (wp['Đường dẫn kho'] === 'Đạn pháo định trang') {
+      const prevCnt = (prevH['Trang bị'] && prevH['Trang bị']['Đạn pháo định trang'] && prevH['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']] && prevH['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']]['Số lượng']) || 0;
+      const curSh = H['Trang bị'] && H['Trang bị']['Đạn pháo định trang'] && H['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']];
+      if (curSh && curSh['Số lượng'] >= prevCnt && prevCnt > 0) {
+        curSh['Số lượng'] = prevCnt - 1;
+        if (curSh['Số lượng'] <= 0) delete H['Trang bị']['Đạn pháo định trang'][wp['Tên gọi']];
+      }
+    } else if (wp['Đường dẫn kho'] === 'Hành trang') {
+      const prevCnt = (prev && prev['Hành trang'] && prev['Hành trang'][wp['Tên gọi']] && prev['Hành trang'][wp['Tên gọi']]['Số lượng']) || 0;
+      const curIt = next['Hành trang'] && next['Hành trang'][wp['Tên gọi']];
+      if (curIt && curIt['Số lượng'] >= prevCnt && prevCnt > 0) {
+        curIt['Số lượng'] = prevCnt - 1;
+        if (curIt['Số lượng'] <= 0) delete next['Hành trang'][wp['Tên gọi']];
+      }
+    }
+    if (wp['Rút cạn hồn lực'] && H['Tài nguyên'] && H['Tài nguyên']['Hồn lực'] > 0) {
+      H['Tài nguyên']['Hồn lực'] = 0;
+    }
+  }
+
+  if (B['Đang giao chiến']) {
+    B['Hiệp'] = verdict['Hiệp'];
+    B['Tích thế'] = verdict['Tích thế hiệp sau'] || 0;
+  } else {
+    B['Hiệp'] = 0;
+    B['Tích thế'] = 0;
+  }
+  B['Phán quyết'] = JSON.parse(JSON.stringify(verdict));
+  return null;
+}
+
 
 const CN_DIGIT = '0123456789';
 // Chữ số từ 0–9999 (đủ dùng để hiển thị niên hạn, điểm số)
@@ -1127,12 +2329,10 @@ function gfBlockSchema(z, gfType, extraShape, finish, tones, opts) {
 function gfHeroEq(stat) {
   const h = stat && stat['Nhân vật chính'];
   if (!h || typeof h !== 'object') return 1;
-  const eq = h['Cấp bậc tương đương'];
-  if (eq && typeof eq === 'object') {
-    if (Number.isFinite(eq['Trạng thái thường'])) return eq['Trạng thái thường'];
-    if (Number.isFinite(eq['Hiện tại'])) return eq['Hiện tại'];
+  if (h['Chiến lực'] && typeof h['Chiến lực'] === 'object' && Number.isFinite(h['Chiến lực']['Thường thái']) && typeof realmLvOfPower === 'function') {
+    return Math.max(1, Math.round(realmLvOfPower(h['Chiến lực']['Thường thái'])));
   }
-  return Number.isFinite(h['Cấp bậc Hồn lực']) ? h['Cấp bậc Hồn lực'] : 1;
+  return Number.isFinite(h['Cấp bậc Hồn lực']) ? Math.max(1, h['Cấp bậc Hồn lực']) : 1;
 }
 
 function gfHeroType(stat) {
@@ -1545,8 +2745,7 @@ function gfPromptContext(stat, env) {
   const h = (stat && stat['Nhân vật chính']) || {};
   const t = (stat && stat['Thời không']) || {};
   const G = (stat && stat['Bàn tay vàng']) || {};
-  const eqObj = h['Cấp bậc tương đương'];
-  const eq = eqObj && typeof eqObj === 'object' ? (eqObj['Hiện tại'] ?? eqObj['Trạng thái thường'] ?? h['Cấp bậc Hồn lực']) : h['Cấp bậc Hồn lực'];
+  const pw = h['Chiến lực'] && typeof h['Chiến lực'] === 'object' ? (h['Chiến lực']['Văn bản thực chiến'] || fmtPower(h['Chiến lực']['Thực chiến'] || h['Chiến lực']['Thường thái'])) : null;
   const souls = h['Võ Hồn'] && typeof h['Võ Hồn'] === 'object' ? Object.keys(h['Võ Hồn']).join(', ') : '';
   const present = stat && stat['Nhân vật'] && typeof stat['Nhân vật'] === 'object'
     ? Object.entries(stat['Nhân vật']).filter(([, p]) => p && p['Có mặt']).map(([k]) => k)
@@ -1557,7 +2756,7 @@ function gfPromptContext(stat, env) {
     t['Ngày giới ngoại'] ? `Ngày giới ngoại: ${t['Ngày giới ngoại']}` : '',
     t['Địa điểm'] ? `Địa điểm: ${t['Địa điểm']}` : '',
     h['Xuất thân'] ? `Xuất thân: ${h['Xuất thân']}` : '',
-    eq != null ? `Cấp bậc tương đương: ${eq}` : '',
+    pw ? `Chiến lực thực chiến: ${pw}` : '',
     h['Cấp bậc Hồn lực'] != null ? `Hồn lực: cấp ${h['Cấp bậc Hồn lực']}` : '',
     souls ? `Võ Hồn: ${souls}` : '',
     h['Thương thế'] && String(h['Thương thế']) !== 'Không' ? `Thương thế: ${h['Thương thế']}` : '',

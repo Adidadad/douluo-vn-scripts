@@ -1,0 +1,469 @@
+{
+  "version": "2.0.0",
+  "major": 2,
+  "repo": "Adidadad/douluo-vn-scripts",
+  "cdns": [
+    "https://cdn.jsdelivr.net/gh/",
+    "https://fastly.jsdelivr.net/gh/",
+    "https://raw.githubusercontent.com/",
+    "https://testingcf.jsdelivr.net/gh/"
+  ],
+  "channels": [
+    "https://raw.githubusercontent.com/Adidadad/douluo-vn-scripts/main/channels.json",
+    "https://cdn.jsdelivr.net/gh/Adidadad/douluo-vn-scripts@main/channels.json",
+    "https://fastly.jsdelivr.net/gh/Adidadad/douluo-vn-scripts@main/channels.json",
+    "https://testingcf.jsdelivr.net/gh/Adidadad/douluo-vn-scripts@main/channels.json"
+  ],
+  "wait": 4500,
+  "notes": [
+    "v2.0.0 (Port Raw v3.0–v3.1 + Mở khóa Major 2):",
+    "  • Đại tu Chiến lực & Xúc xắc 2d10: Gỡ bỏ hoàn toàn Cấp bậc tương đương, thay bằng Chiến lực thường thái / thực chiến, 3 vùng nhân (Bản nguyên / Cấu trúc / Trạng thái), cảnh giới quy đổi (0–160) và xúc xắc đối kháng 2d10 khi giao chiến thực.",
+    "  • Gỡ bỏ hoàn toàn cơ chế chống bốc phét (anti-BS): Sinh hoạt thường ngày/di chuyển không bao giờ bị trừ máu oan, hỗ trợ thoát giao chiến bất cứ lúc nào không tổn thất.",
+    "  • Nâng cấp Huyết Mạch 5 ô & Cấp Siêu Thần: Kim Long Vương, Ngân Long Vương, Lam Ngân Thảo vân vàng/vân bạc lên Siêu Thần; mở 5 ô huyết mạch khác hệ & dung hợp đồng nguyên Long Thần; rework Khí Huyết Hồn Hoàn, song sinh phó võ hồn, đa Siêu Thần Khí cộng hưởng & đường cong hội tụ Phàm–Thần tại cấp 100.",
+    "  • Xưởng sáng tạo & Quay thưởng: Bổ sung chống giả mạo ký tự ẩn ở Xưởng; nâng giới hạn nhớ Đã ra của Quay Thưởng từ 600 lên 4.000 (giữ nguyên kho 1.697 món & tỷ lệ 41/31/20/5/2.5/0.5%).",
+    "  • Cập nhật nóng 1 chạm & Thông báo cập nhật: Thêm trang Thông báo cập nhật tại Khai cuộc và nút Cập nhật nóng 1 chạm toàn card (script, regex, Worldbook, phiên bản thẻ)."
+  ],
+  "loaderTemplate": "// Bộ nạp script từ xa · Vũ Trụ Đấu La (Việt hóa). Sinh tự động bởi build_remote_release.js, không sửa tay.\nconst DL_REMOTE = \"__DL_REMOTE_CFG__\";\nconst DL_REMOTE_RESOLVER = \"__DL_RESOLVER__\";\nawait (async (cfg) => {\n  const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch (_) { return window; } })();\n  const R = W.__DL_VN_REMOTE_V1__ || (W.__DL_VN_REMOTE_V1__ = new W.Function(DL_REMOTE_RESOLVER)());\n  const ver = await R.version(cfg);\n  const head = '// DL-VN-REMOTE ' + cfg.file + ' ' + ver + '\\n';\n  const tail = '\\n// DL-VN-REMOTE-END\\n';\n\n  async function getText(url) {\n    const ac = new AbortController();\n    const t = setTimeout(() => ac.abort(), cfg.headWait || 15000);\n    let r;\n    try {\n      r = await fetch(url, { signal: ac.signal });\n    } finally {\n      clearTimeout(t);\n    }\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    const text = await r.text();\n    if (!text.startsWith(head) || !text.endsWith(tail)) {\n      throw new Error('Nội dung tải về không khớp chữ ký hoặc bị cắt giữa chừng');\n    }\n    return text;\n  }\n\n  const errors = [];\n  for (const cdn of cfg.cdns) {\n    const url = R.cdnUrl(cdn, cfg.repo, ver, 'dist/' + cfg.file);\n    let text;\n    try {\n      text = await getText(url);\n    } catch (e) {\n      errors.push(cdn + ': ' + (e && e.name === 'AbortError' ? 'Hết thời gian chờ' : (e && e.message) || e));\n      continue;\n    }\n    const blob = URL.createObjectURL(new Blob([text, '//# sourceURL=' + url + '\\n'], { type: 'text/javascript' }));\n    try {\n      await import(blob);\n    } finally {\n      URL.revokeObjectURL(blob);\n    }\n    R.note(cfg.name, { version: ver, url, at: Date.now() });\n    console.info('[Đấu La Remote] ' + cfg.name + ' v' + ver + ' <- ' + cdn);\n    return;\n  }\n  R.note(cfg.name, { version: ver, error: errors.join('; '), at: Date.now() });\n  const msg = 'Không tải được script \"' + cfg.name + '\" (v' + ver + '): ' + errors.join('; ');\n  console.error('[Đấu La Remote] ' + msg);\n  if (R.shouldToast() && typeof toastr !== 'undefined') {\n    toastr.error('Không tải được script Đấu La từ CDN. Vui lòng kiểm tra kết nối mạng rồi F5 lại trang.', 'Vũ Trụ Đấu La', { timeOut: 12000 });\n  }\n  throw new Error(msg);\n})(DL_REMOTE);\n",
+  "resolverCode": "// Bộ giải phiên bản script từ xa cho Vũ Trụ Đấu La (dùng chung tại window.parent).\nconst memo = new Map();\nconst loaded = Object.create(null);\nconst repos = Object.create(null);\nlet lastToast = 0;\n\nconst isSemver = (v) => typeof v === 'string' && /^\\d+\\.\\d+\\.\\d+$/.test(v);\nconst valid = (v, major, allowCross = false) => isSemver(v) && (allowCross || major === 'auto' || Number(v.split('.')[0]) === major);\nconst cmp = (a, b) => {\n  const x = a.split('.').map(Number);\n  const y = b.split('.').map(Number);\n  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];\n};\nconst atLeast = (min, v) => (v && cmp(v, min) > 0 ? v : min);\nconst store = (() => {\n  try { return window.localStorage; } catch (_) { return null; }\n})();\nconst read = (k) => {\n  try { return store ? store.getItem(k) : null; } catch (_) { return null; }\n};\nconst write = (k, v) => {\n  try { if (store) store.setItem(k, v); } catch (_) {}\n};\n\nfunction cdnUrl(cdn, repo, ver, relPath) {\n  const clean = String(relPath || '').replace(/^\\/+/, '');\n  if (cdn.includes('raw.githubusercontent.com')) {\n    return cdn + repo + '/' + ver + '/' + clean;\n  }\n  return cdn + repo + '@' + ver + '/' + clean;\n}\n\nasync function fetchJson(url, ms) {\n  const ac = new AbortController();\n  const t = setTimeout(() => ac.abort(), ms);\n  try {\n    const fetchUrl = url.includes('raw.githubusercontent.com')\n      ? url + (url.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000)\n      : url;\n    const r = await fetch(fetchUrl, { cache: 'no-store', signal: ac.signal });\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    return await r.json();\n  } finally {\n    clearTimeout(t);\n  }\n}\n\nfunction ask(cfg) {\n  const wait = cfg.wait || 4500;\n  return new Promise((resolve) => {\n    let best = null;\n    let left = cfg.channels.length;\n    let grace = null;\n    let over = false;\n    const done = () => {\n      if (over) return;\n      over = true;\n      clearTimeout(hard);\n      clearTimeout(grace);\n      resolve(best);\n    };\n    const hard = setTimeout(done, wait);\n    if (!left) done();\n    for (const url of cfg.channels) {\n      const isRaw = url.includes('raw.githubusercontent.com');\n      fetchJson(url, wait)\n        .then((j) => {\n          if (!j || typeof j !== 'object') return;\n          const autoMap = j.auto && typeof j.auto === 'object' ? j.auto : null;\n          let v = null;\n          let allowCross = false;\n          if (cfg.major === 'auto') {\n            v = j.latest;\n            allowCross = true;\n          } else if (autoMap && isSemver(autoMap[String(cfg.major)])) {\n            v = autoMap[String(cfg.major)];\n            allowCross = Number(v.split('.')[0]) >= Number(cfg.major);\n          } else {\n            v = j[String(cfg.major)];\n          }\n          if (!valid(v, cfg.major, allowCross)) return;\n          best = best && cmp(best, v) >= 0 ? best : v;\n          if (isRaw) {\n            clearTimeout(grace);\n            grace = setTimeout(done, 150);\n          } else if (!grace) {\n            grace = setTimeout(done, 1500);\n          }\n        })\n        .catch(() => {})\n        .finally(() => {\n          left -= 1;\n          if (!left) done();\n        });\n    }\n  });\n}\n\nfunction pick(cfg) {\n  const key = cfg.repo + '@' + cfg.major;\n  if (memo.has(key)) return memo.get(key);\n  const lsKey = 'dl-vn-remote:' + key;\n  const saved = read(lsKey);\n  const fresh = ask(cfg).then((v) => {\n    if (v && (!valid(saved, cfg.major) || cmp(v, saved) >= 0)) write(lsKey, v);\n    return v;\n  });\n  const okSaved = isSemver(saved) && (cfg.major === 'auto' || Number(saved.split('.')[0]) >= Number(cfg.major));\n  const p = okSaved\n    ? Promise.race([\n        fresh.then((v) => (v && cmp(v, saved) > 0 ? v : saved)),\n        new Promise((r) => setTimeout(() => r(saved), 1200)),\n      ])\n    : fresh;\n  memo.set(key, p);\n  return p;\n}\n\nreturn {\n  async version(cfg) {\n    const ver = atLeast(cfg.min, await pick(cfg));\n    repos[cfg.repo] = { repo: cfg.repo, major: cfg.major, version: ver, cdns: cfg.cdns.slice() };\n    return ver;\n  },\n  cdnUrl,\n  note(name, info) {\n    loaded[name] = info;\n  },\n  shouldToast() {\n    const now = Date.now();\n    if (now - lastToast < 15000) return false;\n    lastToast = now;\n    return true;\n  },\n  loaded,\n  repos,\n};",
+  "scripts": [
+    {
+      "name": "Bộ điều khiển Nữ Hóa & Thế Giới Thư",
+      "id": "fa80430e-7a82-48ad-ae59-0e37fc708f41",
+      "remote": true,
+      "file": "fem-ctrl.js",
+      "enabled": true,
+      "info": "Bật/tắt các entry Nữ Hóa & Tự chọn, tự động tắt entry nam gốc và tự động đổi tên Nữ Hóa ở mọi entry khác khi gửi cho AI.",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "🌸 Điều khiển Nữ Hóa & Thế Giới Thư",
+            "visible": true
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "name": "Ảnh đại diện Đấu La",
+      "id": "01d5b3d5-9c80-43b9-bcbf-b5c0349e8034",
+      "remote": true,
+      "file": "avatars.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Song Giáp Hồn Khu",
+      "id": "37c924c8-0334-4807-a82d-fe1c6e7de0eb",
+      "remote": true,
+      "file": "song-giap.js",
+      "enabled": false,
+      "info": "Đấu La Đại Lục III · Long Vương Truyền Thuyết. Script Đấu Khải & Cơ Giáp (Việt hóa & đồng bộ biến MVU Mira).",
+      "button": {
+        "enabled": false,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Chư Thiên Đánh Thuê",
+      "id": "a7a8853c-529d-498f-8a86-7e7a9185d8bd",
+      "remote": true,
+      "file": "gf-danh-thue.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Chư Thiên Đánh Thuê»: triệu hồi cường giả qua Tinh Môn Chư Thiên, giới hạn chịu tải, số lượt nhập thân & hồi chiêu, lá bài tẩy duy nhất cả ván.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Mô Phỏng Tương Lai",
+      "id": "6ebd22ff-0148-4723-a9cb-4039be4a07e7",
+      "remote": true,
+      "file": "gf-mo-phong.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Mô Phỏng Tương Lai»: suy diễn 3 ngày tới (Hành động / Cách chết) và tất toán nhiệm vụ.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Thâm Lam Cộng Điểm",
+      "id": "b7321fd9-9821-4eef-a432-bce9d9ac4a6b",
+      "remote": true,
+      "file": "gf-tham-lam.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Thâm Lam Cộng Điểm»: quy đổi khổ tu thành điểm số, đột phá 7 tầng bậc, khóa bình cảnh Hồn hoàn và độ kiếp Hồn thú thân thú chín vạn năm.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Điểm Danh Check-in",
+      "id": "68ad061f-043f-4393-86ad-5fd450ec0573",
+      "remote": true,
+      "file": "gf-diem-danh.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Điểm Danh Check-in»: thưởng lần đầu tại danh địa, bản đồ đại lục, chuỗi lửa liên tiếp và nhảy thời gian bế quan không đứt chuỗi.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Quay Thưởng",
+      "id": "c61b6012-ab46-4ad2-8cce-0bc650b126c0",
+      "remote": true,
+      "file": "gf-quay-thuong.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Quay Thưởng»: quay sáu sắc Trắng/Vàng/Tím/Đỏ/Kim/Thải, bảo hiểm 10/50 lượt, tăng dần tỷ lệ Thải từ lượt 60 và 10% chuyển thành từ khóa Khí vận.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Nhóm Chat Xuyên Thời Đại",
+      "id": "15c25d1a-1505-4d7a-9306-dab8a09c819a",
+      "remote": true,
+      "file": "gf-nhom-chat.js",
+      "enabled": true,
+      "info": "Bàn tay vàng «Nhóm Chat Xuyên Thời Đại»: nhóm chat xuyên thời đại 4 phần Đấu La, 5 mức uy vọng, tiết lộ thiên cơ, lì xì và liên kết Tiểu Điện Thoại Đấu La.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Chư Thiên Liệp Trường",
+      "id": "5fd7ee41-8b57-4460-bafa-6a34ed605349",
+      "remote": true,
+      "file": "core-liep-truong.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Chư Thần Vây Xem",
+      "id": "842c0daa-ea6c-4528-904d-72341aaccce3",
+      "remote": true,
+      "file": "core-chu-than.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Toàn Viên Gia Hào",
+      "id": "4bf8155a-05e5-4090-9994-b076b554656d",
+      "remote": true,
+      "file": "core-gia-hao.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Tố Giảm Cầu Không",
+      "id": "666e9cc2-11e1-484b-bb78-f74f11e75f66",
+      "remote": true,
+      "file": "core-to-giam.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Thần Giới Ô Nhiễm",
+      "id": "9901d43e-f47a-4eeb-971b-ab72a9e96880",
+      "remote": true,
+      "file": "core-o-nhiem.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Vạn Niên Hắc Mạc",
+      "id": "df5e50e5-52ef-4301-aa34-4806a0e55323",
+      "remote": true,
+      "file": "core-hac-mac.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Y Quan Tu La",
+      "id": "cd460450-a358-48b3-bea6-f9f49d21686d",
+      "remote": true,
+      "file": "core-tu-la.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Xưởng sáng tạo Đấu La",
+      "id": "a7b318cd-bc36-4973-8adb-50accb893baf",
+      "remote": true,
+      "file": "workshop.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Công xưởng sáng tạo",
+            "visible": true
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "name": "Cửa sổ cốt truyện Đấu La",
+      "id": "6671e56c-2683-4aac-a488-7ce95c8f8563",
+      "remote": true,
+      "file": "story-window.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Cửa sổ cốt truyện",
+            "visible": true
+          }
+        ]
+      },
+      "data": {
+        "Tự động cửa sổ cốt truyện": true,
+        "Số màn sau cửa sổ cốt truyện": 4,
+        "Nhắc khi cửa sổ di chuyển": true
+      }
+    },
+    {
+      "name": "Khai cuộc Đấu La",
+      "id": "f9fbb51e-a49a-436e-b685-a2a465a7bd52",
+      "remote": true,
+      "file": "opening.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Mở đầu lại",
+            "visible": true
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "name": "Tiểu Điện Thoại Đấu La",
+      "id": "3bdccc34-eeae-4dd9-a836-436786e2fefb",
+      "remote": true,
+      "file": "phone.js",
+      "enabled": true,
+      "info": "Hồn Đạo Thông Tín Khí (Tiểu Điện Thoại Đấu La — Port Mira v1.6, hỗ trợ Đấu 1–3): mở bằng nút tròn nổi góc dưới phải (kéo được) hoặc nút script \"Tiểu Điện Thoại\".\nHồn Tín: Nhắn tin riêng & nhóm chat với các nhân vật đã trao đổi liên lạc trong chính văn. Nhân vật trả lời đúng tính cách, hoàn cảnh & hảo cảm; đang giao chiến / hôn mê / tử vong sẽ không trả lời; hảo cảm dưới Địch ý có thể chặn bạn.\nDanh Bạ: Đọc trực tiếp từ thanh trạng thái (Nhân vật.X.Phương thức liên lạc = true sẽ mở khóa; nếu AI quên ghi có thể bấm ghi tay trong Hồ Sơ). Avatar & màu hồn hoàn đồng bộ tự động.\nSong Song (Kính Hồ): Diễn đàn & bình luận từ dòng thời gian nguyên tác (không có nhân vật chính), tự cập nhật mỗi vài lượt chính văn; có thể gửi thư & bình luận xuyên tuyến.\nTin nhắn chủ động & Đồng bộ chính văn: Nhân vật có thể tự chủ động nhắn tin sau vài lượt; tin nhắn gần nhất được đồng bộ vào bối cảnh chính văn để nhân vật nhớ.\n6 giao diện (Lam Ngân Hoàng, Băng Hỏa Lưỡng Nghi, Sử Lai Khắc, Võ Hồn Điện, Liên Bang Tinh Tế, Truyền Linh Tháp), dùng trực tiếp API của SillyTavern hoặc cấu hình API riêng.",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Tiểu Điện Thoại",
+            "visible": true
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La ZOD",
+      "id": "63e5a07d-9741-40bc-907f-e58d6cb92032",
+      "remote": true,
+      "file": "zod.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Thanh trạng thái Đấu La",
+      "id": "2a9df8fa-0561-45b0-a16a-a0b515452d95",
+      "remote": true,
+      "file": "status-bar.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Tầng Đấu La",
+      "id": "cdba0a6b-0032-4fec-ac57-6fb7bec7b64e",
+      "remote": true,
+      "file": "floor.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Loại trừ kết xuất",
+            "visible": true
+          }
+        ]
+      },
+      "data": {
+        "Số tầng giữ khối cập nhật": 3,
+        "Thẻ bắt đầu loại trừ kết xuất": "",
+        "Thẻ kết thúc loại trừ kết xuất": ""
+      }
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Nhóm Chat Chư Thiên",
+      "id": "7f2e9a4c-8b1d-4e5a-9c3f-1d6b8e0a4c2f",
+      "remote": true,
+      "file": "gf-chu-thien.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": false,
+        "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Tông Môn Huyết Mạch",
+      "id": "2eb7cf30-cf49-4eb1-949d-c2d60223a15b",
+      "remote": true,
+      "file": "sect-bloodline.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": false,
+        "buttons": []
+      },
+      "data": {}
+    }
+  ],
+  "regexes": [
+    {
+      "id": "9d1f4c2a-6b3e-4e8f-a1c7-2f5d8b0e4a61",
+      "scriptName": "Khu vực chính văn Đấu La (giữ chỗ)",
+      "findRegex": "/^[ \\t]*<content>(?:(?!^[ \\t]*<content>)[\\s\\S])*?(?:<\\/content>|(?![\\s\\S]))/gim",
+      "replaceString": "<div data-dl-content=\"1\"></div>",
+      "trimStrings": [],
+      "placement": [
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": null,
+      "maxDepth": null
+    },
+    {
+      "id": "4b7e2d91-0c5a-4f3b-9e86-7a1d3c5f2b08",
+      "scriptName": "Khu vực chính văn Đấu La (giữ chỗ khối cập nhật)",
+      "findRegex": "/^[ \\t]*<UpdateVariable>(?:(?!^[ \\t]*<UpdateVariable>)[\\s\\S])*?(?:<\\/UpdateVariable>|(?![\\s\\S]))/gim",
+      "replaceString": "<div data-dl-upd=\"1\"></div>",
+      "trimStrings": [],
+      "placement": [
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": false,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": null,
+      "maxDepth": null
+    },
+    {
+      "id": "72cb1f89-ae25-4911-b110-9ff0cbe3a4bc",
+      "scriptName": "Song Giáp Hồn Khu · Ẩn nhật ký trang bị",
+      "disabled": false,
+      "runOnEdit": true,
+      "findRegex": "/<SoulArmory>[\\s\\S]*?<\\/SoulArmory>/gi",
+      "trimStrings": [],
+      "replaceString": "",
+      "placement": [
+        2
+      ],
+      "substituteRegex": 0,
+      "minDepth": null,
+      "maxDepth": null,
+      "markdownOnly": true,
+      "promptOnly": false
+    },
+    {
+      "id": "3e542a57-746e-49bb-9743-7940b4b4be2d",
+      "scriptName": "Đấu La · Ẩn thẩm tra cốt lõi",
+      "findRegex": "/<(?:core_review|thẩm_tra_cốt_lõi|battle_review|thẩm_tra_chiến_đấu|核心审查|战斗审查)>[\\s\\S]*?(?:<\\/(?:core_review|thẩm_tra_cốt_lõi|battle_review|thẩm_tra_chiến_đấu|核心审查|战斗审查)>|(?=^[ \\t]*<content>)|(?![\\s\\S]))/gim",
+      "replaceString": "",
+      "trimStrings": [],
+      "placement": [
+        2
+      ],
+      "disabled": false,
+      "markdownOnly": true,
+      "promptOnly": true,
+      "runOnEdit": true,
+      "substituteRegex": 0,
+      "minDepth": null,
+      "maxDepth": null
+    }
+  ],
+  "book": {
+    "name": "【Mira】Vũ Trụ Đấu La - V1.6",
+    "bookHash": "1cc19b6ccc7a",
+    "version": "2.0.0",
+    "count": 980
+  }
+}
