@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,11 +16,16 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.0.1 (Khôi phục tỉ lệ Quay Thưởng gốc & vá lỗi rà soát v2.0.0):",
+    "  • Quay Thưởng về tỉ lệ & bảo hiểm bản raw: Trắng 38% · Vàng 28% · Tím 20% · Đỏ 9.5% · Kim 4% · Thải 0.5%; 10 lượt bảo hiểm Đỏ, 50 lượt bảo hiểm Kim, chưa ra Thải từ lượt 60 mỗi lượt +0.5% (giữ nguyên kho 1.697 kỳ trân Việt hóa).",
+    "  • Vá bộ lọc thành tựu Tông Môn theo Chiến lực mới («Mãn Điện Miện Hạ» và các thành tựu lọc Môn nhân theo bậc quy đổi).",
+    "  • Thêm mã kiểm tra nội dung cốt lõi (coreHash) cho Worldbook để phát hiện chính xác Worldbook cũ 980 mục kể cả khi xóa localStorage.",
+    "  • Sửa 3 ký tự chữ Hán sót lại trong các mục NPC nữ hóa của Worldbook chính.",
     "v2.0.0 (Port Raw v3.0–v3.1 + Mở khóa Major 2):",
     "  • Đại tu Chiến lực & Xúc xắc 2d10: Gỡ bỏ hoàn toàn Cấp bậc tương đương, thay bằng Chiến lực thường thái / thực chiến, 3 vùng nhân (Bản nguyên / Cấu trúc / Trạng thái), cảnh giới quy đổi (0–160) và xúc xắc đối kháng 2d10 khi giao chiến thực.",
     "  • Gỡ bỏ hoàn toàn cơ chế chống bốc phét (anti-BS): Sinh hoạt thường ngày/di chuyển không bao giờ bị trừ máu oan, hỗ trợ thoát giao chiến bất cứ lúc nào không tổn thất.",
     "  • Nâng cấp Huyết Mạch 5 ô & Cấp Siêu Thần: Kim Long Vương, Ngân Long Vương, Lam Ngân Thảo vân vàng/vân bạc lên Siêu Thần; mở 5 ô huyết mạch khác hệ & dung hợp đồng nguyên Long Thần; rework Khí Huyết Hồn Hoàn, song sinh phó võ hồn, đa Siêu Thần Khí cộng hưởng & đường cong hội tụ Phàm–Thần tại cấp 100.",
-    "  • Xưởng sáng tạo & Quay thưởng: Bổ sung chống giả mạo ký tự ẩn ở Xưởng; nâng giới hạn nhớ Đã ra của Quay Thưởng từ 600 lên 4.000 (giữ nguyên kho 1.697 món & tỷ lệ 41/31/20/5/2.5/0.5%).",
+    "  • Xưởng sáng tạo & Quay thưởng: Bổ sung chống giả mạo ký tự ẩn ở Xưởng; nâng giới hạn nhớ Đã ra của Quay Thưởng từ 600 lên 4.000.",
     "  • Cập nhật nóng 1 chạm & Thông báo cập nhật: Thêm trang Thông báo cập nhật tại Khai cuộc và nút Cập nhật nóng 1 chạm toàn card (script, regex, Worldbook, phiên bản thẻ)."
   ],
   "loaderTemplate": "// Bộ nạp script từ xa · Vũ Trụ Đấu La (Việt hóa). Sinh tự động bởi build_remote_release.js, không sửa tay.\nconst DL_REMOTE = \"__DL_REMOTE_CFG__\";\nconst DL_REMOTE_RESOLVER = \"__DL_RESOLVER__\";\nawait (async (cfg) => {\n  const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch (_) { return window; } })();\n  const R = W.__DL_VN_REMOTE_V1__ || (W.__DL_VN_REMOTE_V1__ = new W.Function(DL_REMOTE_RESOLVER)());\n  const ver = await R.version(cfg);\n  const head = '// DL-VN-REMOTE ' + cfg.file + ' ' + ver + '\\n';\n  const tail = '\\n// DL-VN-REMOTE-END\\n';\n\n  async function getText(url) {\n    const ac = new AbortController();\n    const t = setTimeout(() => ac.abort(), cfg.headWait || 15000);\n    let r;\n    try {\n      r = await fetch(url, { signal: ac.signal });\n    } finally {\n      clearTimeout(t);\n    }\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    const text = await r.text();\n    if (!text.startsWith(head) || !text.endsWith(tail)) {\n      throw new Error('Nội dung tải về không khớp chữ ký hoặc bị cắt giữa chừng');\n    }\n    return text;\n  }\n\n  const errors = [];\n  for (const cdn of cfg.cdns) {\n    const url = R.cdnUrl(cdn, cfg.repo, ver, 'dist/' + cfg.file);\n    let text;\n    try {\n      text = await getText(url);\n    } catch (e) {\n      errors.push(cdn + ': ' + (e && e.name === 'AbortError' ? 'Hết thời gian chờ' : (e && e.message) || e));\n      continue;\n    }\n    const blob = URL.createObjectURL(new Blob([text, '//# sourceURL=' + url + '\\n'], { type: 'text/javascript' }));\n    try {\n      await import(blob);\n    } finally {\n      URL.revokeObjectURL(blob);\n    }\n    R.note(cfg.name, { version: ver, url, at: Date.now() });\n    console.info('[Đấu La Remote] ' + cfg.name + ' v' + ver + ' <- ' + cdn);\n    return;\n  }\n  R.note(cfg.name, { version: ver, error: errors.join('; '), at: Date.now() });\n  const msg = 'Không tải được script \"' + cfg.name + '\" (v' + ver + '): ' + errors.join('; ');\n  console.error('[Đấu La Remote] ' + msg);\n  if (R.shouldToast() && typeof toastr !== 'undefined') {\n    toastr.error('Không tải được script Đấu La từ CDN. Vui lòng kiểm tra kết nối mạng rồi F5 lại trang.', 'Vũ Trụ Đấu La', { timeOut: 12000 });\n  }\n  throw new Error(msg);\n})(DL_REMOTE);\n",
@@ -462,8 +467,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "1cc19b6ccc7a",
-    "version": "2.0.0",
+    "bookHash": "111532de662b",
+    "version": "2.0.1",
     "count": 980
   }
 }

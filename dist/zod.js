@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 2.0.0
+// DL-VN-REMOTE zod.js 2.0.1
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -4738,7 +4738,7 @@ const GF_INFO = Object.freeze({
   'Quay Thưởng': Object.freeze({
     key: 'gacha', "Biển": 'Quay thưởng', "Thẻ tab": 'Quay thưởng', "Tên mặc định": 'Bàn Xoay Vận Mệnh', "Xưng hô mặc định": 'Ký chủ',
     "Lời đề": 'Quay đơn hay quay mười, bảo hiểm chờ phía sau',
-    "Giải thích": 'Mỗi ngày giới ngoại trôi qua bổ sung một vé miễn phí (tính đủ cả nhảy thời gian), làm nhiệm vụ nhận thêm. Sáu phẩm cấp ra đồ, 20 lượt bảo hiểm bậc Đỏ, 120 lượt bảo hiểm bậc Kim; bậc Thải không bảo hiểm, sau 180 lượt chưa ra Thải thì mỗi lượt tăng 0.25% tỷ lệ Thải.',
+    "Giải thích": 'Mỗi ngày giới ngoại trôi qua bổ sung một vé miễn phí (tính đủ cả nhảy thời gian), làm nhiệm vụ nhận thêm. Sáu phẩm cấp ra đồ, 10 lượt bảo hiểm bậc Đỏ, 50 lượt bảo hiểm bậc Kim; bậc Thải không bảo hiểm, sau 60 lượt chưa ra Thải thì mỗi lượt tăng 0.5% tỷ lệ Thải.',
   }),
   'Nhóm Chat Xuyên Thời Đại': Object.freeze({
     key: 'chat', "Biển": 'Nhóm chat', "Thẻ tab": 'Nhóm chat', "Tên mặc định": 'Quan Quản Vụ Vạn Giới', "Xưng hô mặc định": 'Chư vị bạn nhóm',

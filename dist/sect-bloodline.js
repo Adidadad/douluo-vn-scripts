@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 2.0.0
+// DL-VN-REMOTE sect-bloodline.js 2.0.1
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -2872,7 +2872,7 @@ function achEval(j, cur, prev) {
       case 'Đếm': {
         const f = (j['Lọc'] && typeof j['Lọc'] === 'object') ? j['Lọc'] : (j['筛选'] && typeof j['筛选'] === 'object') ? j['筛选'] : null;
         const fk = f && (f['Trường'] || f['字段']);
-        const n = achPick(cur, pathStr).filter((o) => !f || (fk ? achTest(o && typeof o === 'object' ? o[fk] : undefined, f) : achTest(o, f))).length;
+        const n = achPick(cur, pathStr).filter((o) => !f || (fk ? achTest(o && typeof o === 'object' ? (Object.prototype.hasOwnProperty.call(o, fk) ? o[fk] : (fk === 'Cấp bậc tương đương' || fk === '等效等级' ? achVirtualEq(o) : undefined)) : undefined, f) : achTest(o, f))).length;
         const min = j['Ít nhất'] != null ? j['Ít nhất'] : j['至少'];
         const max = j['Tối đa'] != null ? j['Tối đa'] : j['至多'];
         const eq = j['Bằng'] != null ? j['Bằng'] : j['等于'];
