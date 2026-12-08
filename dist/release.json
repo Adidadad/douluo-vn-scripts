@@ -1,5 +1,5 @@
 {
-  "version": "2.0.3",
+  "version": "2.0.4",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.0.4 (Vá bố cục khối Chiến lực trên Thanh trạng thái):",
+    "  • Chuyển khối hiển thị Chiến lực sang xếp dọc toàn chiều ngang card để thước đo và các ô Bản nguyên / Cấu trúc / Trạng thái không bị bó hẹp, đè chữ hay tràn khung.",
     "v2.0.3 (Vá 2 lỗi hiển thị UI Thanh trạng thái):",
     "  • Việt hóa nhãn «Cực trí» trên thuộc tính cực trí (xóa chữ Hán còn sót) và căn gọn nhãn thước đo Chiến lực (100 · 1v · P.Hào · Thần · Vương) để không bị đè chữ.",
     "v2.0.2 (Điều chỉnh bảo hiểm Quay Thưởng 20 / 60 / 120):",
@@ -472,7 +474,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "01c8b7429ecd",
-    "version": "2.0.3",
+    "version": "2.0.4",
     "count": 980
   }
 }
