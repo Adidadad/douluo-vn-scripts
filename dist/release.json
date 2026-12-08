@@ -1,5 +1,5 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.0.2 (Điều chỉnh bảo hiểm Quay Thưởng 20 / 60 / 120):",
+    "  • Bảo hiểm Quay Thưởng: 20 lượt bảo đảm Đỏ trở lên, 60 lượt bảo đảm Kim trở lên, từ lượt thứ 120 chưa ra Thải trở đi mỗi lượt tăng +0.5% tỷ lệ Thải (giữ nguyên xác suất gốc Trắng 38% · Vàng 28% · Tím 20% · Đỏ 9.5% · Kim 4% · Thải 0.5% và kho 1.697 món).",
     "v2.0.1 (Khôi phục tỉ lệ Quay Thưởng gốc & vá lỗi rà soát v2.0.0):",
     "  • Quay Thưởng về tỉ lệ & bảo hiểm bản raw: Trắng 38% · Vàng 28% · Tím 20% · Đỏ 9.5% · Kim 4% · Thải 0.5%; 10 lượt bảo hiểm Đỏ, 50 lượt bảo hiểm Kim, chưa ra Thải từ lượt 60 mỗi lượt +0.5% (giữ nguyên kho 1.697 kỳ trân Việt hóa).",
     "  • Vá bộ lọc thành tựu Tông Môn theo Chiến lực mới («Mãn Điện Miện Hạ» và các thành tựu lọc Môn nhân theo bậc quy đổi).",
@@ -467,8 +469,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "111532de662b",
-    "version": "2.0.1",
+    "bookHash": "01c8b7429ecd",
+    "version": "2.0.2",
     "count": 980
   }
 }

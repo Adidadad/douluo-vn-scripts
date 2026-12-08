@@ -1,4 +1,4 @@
-// DL-VN-REMOTE status-bar.js 2.0.1
+// DL-VN-REMOTE status-bar.js 2.0.2
 // Thanh trạng thái Đấu La 1.9 (Port sang bản Mira · 17 chủ đề · 5 bố cục · Khí vận & Mở rộng · phạm vi 4 phần)
 /* Vũ Trụ Đấu La · Công cụ Cập nhật nóng 1 chạm toàn thẻ (v2.0.0)
  * Hỗ trợ: kiểm tra channels.json đa CDN + raw GitHub, tải @<latest>/dist/release.json,

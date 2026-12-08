@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.0.1
+// DL-VN-REMOTE story-window.js 2.0.2
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -2078,7 +2078,7 @@ const GF_INFO = Object.freeze({
   'Quay Thưởng': Object.freeze({
     key: 'gacha', "Biển": 'Quay thưởng', "Thẻ tab": 'Quay thưởng', "Tên mặc định": 'Bàn Xoay Vận Mệnh', "Xưng hô mặc định": 'Ký chủ',
     "Lời đề": 'Quay đơn hay quay mười, bảo hiểm chờ phía sau',
-    "Giải thích": 'Mỗi ngày giới ngoại trôi qua bổ sung một vé miễn phí (tính đủ cả nhảy thời gian), làm nhiệm vụ nhận thêm. Sáu phẩm cấp ra đồ, 10 lượt bảo hiểm bậc Đỏ, 50 lượt bảo hiểm bậc Kim; bậc Thải không bảo hiểm, sau 60 lượt chưa ra Thải thì mỗi lượt tăng 0.5% tỷ lệ Thải.',
+    "Giải thích": 'Mỗi ngày giới ngoại trôi qua bổ sung một vé miễn phí (tính đủ cả nhảy thời gian), làm nhiệm vụ nhận thêm. Sáu phẩm cấp ra đồ, 20 lượt bảo hiểm bậc Đỏ, 60 lượt bảo hiểm bậc Kim; bậc Thải không bảo hiểm, sau 120 lượt chưa ra Thải thì mỗi lượt tăng 0.5% tỷ lệ Thải.',
   }),
   'Nhóm Chat Xuyên Thời Đại': Object.freeze({
     key: 'chat', "Biển": 'Nhóm chat', "Thẻ tab": 'Nhóm chat', "Tên mặc định": 'Quan Quản Vụ Vạn Giới', "Xưng hô mặc định": 'Chư vị bạn nhóm',
