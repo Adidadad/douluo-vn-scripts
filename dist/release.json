@@ -1,5 +1,5 @@
 {
-  "version": "2.0.5",
+  "version": "2.0.6",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.0.6 (Cổng mở rộng cục bộ cho Quay Thưởng):",
+    "  • Tối ưu cấu trúc bảng xác suất Quay Thưởng và bổ sung móc nối ngầm hỗ trợ tiện ích mở rộng cục bộ (không ảnh hưởng tỉ lệ hay giao diện mặc định).",
     "v2.0.5 (Gỡ khóa trần cơ duyên Huyết mạch & sửa hiển thị So sánh Chiến lực):",
     "  • Tháo khóa trần guardBloods ở các lượt Cơ duyên / Phản tổ / Biến dị / Dung hợp / Thần tứ: dùng vật phẩm Thải/Kim không còn bị chém về +5 Nồng độ hay ép tụt về 55 khi Phản tổ, được phép tăng thẳng Nguồn vị (+tối đa 2 bậc) ngay trong cùng lượt.",
     "  • Sửa bảng vạch cục diện CMP_PIPS và độ chính xác tỷ lệ Chiến lực (hiển thị đúng 4 vạch & đúng số lần chênh lệch trên Thanh trạng thái).",
@@ -477,7 +479,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "165c707d7849",
-    "version": "2.0.5",
+    "version": "2.0.6",
     "count": 980
   }
 }

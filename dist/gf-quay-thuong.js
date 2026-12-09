@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-quay-thuong.js 2.0.5
+// DL-VN-REMOTE gf-quay-thuong.js 2.0.6
 // Đấu La Bàn Tay Vàng · Quay Thưởng
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -2834,10 +2834,56 @@ const GACHA_BASE_ODDS = Object.freeze([
   ['Trắng', 38], ['Vàng', 28], ['Tím', 20], ['Đỏ', 9.5], ['Kim', 4], ['Thải', 0.5],
 ]);
 
+function _wishHost() {
+  try {
+    if (typeof window !== 'undefined') {
+      return (window.parent && window.parent !== window && window.parent.document) ? window.parent : window;
+    }
+  } catch (_) {}
+  return typeof globalThis !== 'undefined' ? globalThis : null;
+}
+
+try {
+  const _wh = _wishHost();
+  if (_wh && typeof GF_POOL !== 'undefined' && Array.isArray(GF_POOL)) {
+    _wh.__DL_GACHA_WISH_POOL__ = GF_POOL
+      .filter((x) => x && (x['Phẩm cấp'] === 'Thải' || x['Phẩm cấp'] === 'Kim'))
+      .map((x) => ({
+        "Tên gọi": x['Tên gọi'],
+        "Phẩm cấp": x['Phẩm cấp'],
+        "Xuất xứ": x['Xuất xứ'] || 'Đấu La',
+        "Điểm rơi": x['Điểm rơi'] || 'Hành trang',
+        "Giải thích": x['Giải thích'] || '',
+        "Giới hạn": x['Giới hạn'] || '',
+      }));
+  }
+} catch (_) {}
+
+function readGachaWish() {
+  const w = _wishHost();
+  const cfg = w && w.__DL_GACHA_WISH__;
+  return (cfg && typeof cfg === 'object') ? cfg : null;
+}
+
+function consumeGachaWish(tier, itemName) {
+  const w = _wishHost();
+  const cfg = w && w.__DL_GACHA_WISH__;
+  const slot = cfg && cfg[tier];
+  if (!slot || typeof slot !== 'object' || !slot.enabled) return;
+  if (slot.autoReset !== false) {
+    slot.enabled = false;
+    slot.rate = null;
+    slot.target = null;
+  }
+  try {
+    if (typeof w.__DL_GACHA_WISH_ON_HIT__ === 'function') w.__DL_GACHA_WISH_ON_HIT__({ tier, name: itemName });
+  } catch (_) {}
+}
+
 function gachaOddsTable(noRainbowCount) {
   const bonus = noRainbowCount >= 120 ? (noRainbowCount - 119) * 0.5 : 0;
-  const rb = Math.min(100, Number((0.5 + bonus).toFixed(4)));
-  let cut = Number((rb - 0.5).toFixed(4));
+  const stockRb = Math.min(100, Number((0.5 + bonus).toFixed(4)));
+  let cut = Number((stockRb - 0.5).toFixed(4));
   // Phần tăng của Thải trừ lần lượt từ Trắng → Vàng → Tím → Đỏ → Kim để tổng luôn bằng 100
   const base = [['Trắng', 38], ['Vàng', 28], ['Tím', 20], ['Đỏ', 9.5], ['Kim', 4]];
   for (let i = 0; i < base.length && cut > 0; i += 1) {
@@ -2845,7 +2891,28 @@ function gachaOddsTable(noRainbowCount) {
     base[i][1] = Number((base[i][1] - take).toFixed(4));
     cut = Number((cut - take).toFixed(4));
   }
-  return [['Thải', rb], ...base.reverse()];
+  const wish = readGachaWish();
+  const wRb = wish && wish['Thải'] && wish['Thải'].enabled && typeof wish['Thải'].rate === 'number' && Number.isFinite(wish['Thải'].rate) ? wish['Thải'].rate : null;
+  const wGd = wish && wish['Kim'] && wish['Kim'].enabled && typeof wish['Kim'].rate === 'number' && Number.isFinite(wish['Kim'].rate) ? wish['Kim'].rate : null;
+  if (wRb === null && wGd === null) return [['Thải', stockRb], ...base.reverse()];
+
+  const clampPct = (v, hi) => Math.min(hi, Math.max(0, Number(Number(v).toFixed(4))));
+  const rb = clampPct(wRb !== null ? wRb : stockRb, 100);
+  const gd = clampPct(wGd !== null ? wGd : base[4][1], Math.max(0, 100 - rb));
+  const rem = Math.max(0, Number((100 - rb - gd).toFixed(4)));
+  const low = base.slice(0, 4).map(([k, v]) => [k, v]); // Trắng, Vàng, Tím, Đỏ
+  const lowSum = Number(low.reduce((a, x) => a + x[1], 0).toFixed(4));
+  let diff = Number((lowSum - rem).toFixed(4));
+  if (diff > 0) {
+    for (let i = 0; i < low.length && diff > 0; i += 1) {
+      const take = Math.min(low[i][1], diff);
+      low[i][1] = Number((low[i][1] - take).toFixed(4));
+      diff = Number((diff - take).toFixed(4));
+    }
+  } else if (diff < 0) {
+    low[0][1] = Number((low[0][1] - diff).toFixed(4));
+  }
+  return [['Thải', rb], ['Kim', gd], ...low.reverse()];
 }
 
 const GACHA_EGG_NAME = 'Ánh Nhìn Của Tác Giả';
@@ -2919,7 +2986,35 @@ function gachaDraw(stat, n, rand = Math.random) {
     C['Chưa ra Thải'] = tier === 'Thải' ? 0 : C['Chưa ra Thải'] + 1;
     C['Tích lũy'] += 1;
 
-    const reward = gfRollPoolReward({ pool, luckLib, stat, gfType: 'Quay Thưởng', tier, source: 'Quay thưởng', rand, seen, batch });
+    const wishCfg = readGachaWish();
+    const wSlot = wishCfg && (tier === 'Thải' || tier === 'Kim') && wishCfg[tier] && wishCfg[tier].enabled ? wishCfg[tier] : null;
+    let reward = null;
+    if (wSlot && wSlot.target) {
+      const picked = pool.find((x) => x && x['Phẩm cấp'] === tier && x['Tên gọi'] === wSlot.target);
+      if (picked) {
+        if (batch) {
+          const bSrc = picked['Xuất xứ'] || 'Đấu La';
+          const bCat = gfPrizeCategory(picked);
+          if (batch.names) batch.names.add(picked['Tên gọi']);
+          if (batch.sources) batch.sources.set(bSrc, (batch.sources.get(bSrc) || 0) + 1);
+          if (batch.cats) batch.cats.set(bCat, (batch.cats.get(bCat) || 0) + 1);
+        }
+        reward = {
+          "Tên gọi": picked['Tên gọi'],
+          "Phẩm cấp": picked['Phẩm cấp'],
+          "Nguồn gốc": 'Quay thưởng',
+          "Xuất xứ": picked['Xuất xứ'] || 'Đấu La',
+          "Giải thích": picked['Giải thích'] || '',
+          "Điểm rơi": gfFixDropTarget(picked['Điểm rơi'] || 'Hành trang', part),
+          "Ngày tháng": today,
+          "Trạng thái": 'Chờ nhập sổ',
+        };
+      }
+    }
+    if (!reward) {
+      reward = gfRollPoolReward({ pool, luckLib, stat, gfType: 'Quay Thưởng', tier, source: 'Quay thưởng', rand, luckChance: wSlot ? 0 : 0.1, seen, batch });
+    }
+    if (wSlot) consumeGachaWish(tier, reward && reward['Tên gọi']);
     gfPushPending(G, reward, part);
     if (reward && reward['Tên gọi'] && !seen.has(reward['Tên gọi'])) {
       seen.add(reward['Tên gọi']);
