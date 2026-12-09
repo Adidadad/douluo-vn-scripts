@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.0.4
+// DL-VN-REMOTE story-window.js 2.0.5
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -986,7 +986,7 @@ function comparePower(heroPower, foePower) {
     ? `Thực chiến của Nhân vật chính gấp khoảng ${fmtRatio} đối phương`
     : `Thực chiến của đối phương gấp khoảng ${(1 / ratio >= 100 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1))} lần Nhân vật chính`;
   return {
-    "Tỷ lệ": Math.round(ratio * 100) / 100,
+    "Tỷ lệ": ratio >= 0.1 ? Math.round(ratio * 100) / 100 : Math.round(ratio * 100000) / 100000,
     "Văn bản tỷ lệ": fmtRatio,
     "Cục diện": situation,
     "Bên mạnh": stronger,
