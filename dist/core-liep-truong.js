@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-liep-truong.js 2.0.6
+// DL-VN-REMOTE core-liep-truong.js 2.1.0
 // Đấu La Cốt Lõi · Chư Thiên Liệp Trường
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -463,7 +463,13 @@ const coreSchema = CORE_DEF.schema(z);
 let liveVars = null;
 const rootSchema = coreRootSchema(z, CORE, coreSchema, () => (liveVars && liveVars.stat_data) || null);
 function registerSchema() {
-  try { window.registerVariableSchema = undefined; } catch (_) { /* bỏ qua nếu không thể tắt */ }
+  try {
+    const reg = W.__DL_EXT_SCHEMAS__ || (W.__DL_EXT_SCHEMAS__ = { core: {}, gf: {} });
+    if (reg && reg.core) reg.core[CORE] = coreSchema;
+  } catch (_) { /* ignore */ }
+  try { window.registerVariableSchema = undefined; } catch (_) {
+    try { Object.defineProperty(window, 'registerVariableSchema', { value: undefined, configurable: true, writable: true }); } catch (__) { /* bỏ qua nếu không thể tắt */ }
+  }
   eventOn('mag_variable_initialized', (vars) => { liveVars = vars; });
   eventOn('mag_command_parsed_for_zod', (vars) => { liveVars = vars; });
   registerMvuSchema(rootSchema);
@@ -581,7 +587,10 @@ function destroy() {
   for (const s of stops.splice(0)) { try { s(); } catch (_) { /* đã hủy */ } }
   try { lock.detach(); } catch (_) { /* trang chính đã đóng */ }
   unmount();
-  try { if (W[GLOBAL] && W[GLOBAL].destroy === destroy) delete W[GLOBAL]; } catch (_) { /* trang chính đã đóng */ }
+  try {
+    if (W.__DL_EXT_SCHEMAS__ && W.__DL_EXT_SCHEMAS__.core && W.__DL_EXT_SCHEMAS__.core[CORE] === coreSchema) delete W.__DL_EXT_SCHEMAS__.core[CORE];
+    if (W[GLOBAL] && W[GLOBAL].destroy === destroy) delete W[GLOBAL];
+  } catch (_) { /* trang chính đã đóng */ }
 }
 function start() {
   try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* bản thể cũ đã hết hiệu lực */ }

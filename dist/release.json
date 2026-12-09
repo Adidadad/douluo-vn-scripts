@@ -1,5 +1,5 @@
 {
-  "version": "2.0.6",
+  "version": "2.1.0",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,11 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.1.0 (Port Raw v3.1.1 → v3.2.1 · Thức Tỉnh Võ Hồn, Công Pháp & Sửa Cập nhật nóng):",
+    "  • Thêm Điện Thức Tỉnh Võ Hồn & Đồ Giám 3.064 Võ Hồn Việt hóa lúc mở đầu, biến «Giới thiệu» Võ Hồn và mục «Thiết lập nhân vật chi tiết (tùy chọn)» ở màn chọn thân phận.",
+    "  • Nâng cấp Chiến lực & Xúc xắc: Song sinh / Tam sinh lấy phẩm chất Võ Hồn cao nhất; thuộc tính Cực Trí cộng thưởng bản nguyên và cộng/trừ ±2 (triệt tiêu ±1) khi đối kháng; chống tràn công pháp khi Quay Thưởng kèm nút «Bỏ qua chờ nhập sổ» & «Quên công pháp» trên Thanh trạng thái.",
+    "  • Tối ưu hiệu năng chat dài (tạm dừng CSS Tầng Đấu La ngoài màn hình, phân trang Khí vận), sửa lỗi nhảy màn ghi đè sự kiện / Tiên Tri báo sai biến, và tương thích Giao diện Hiện Đại Hóa v0.2.2 trên màn hình hẹp.",
+    "  • Sửa triệt để Cập nhật nóng báo sai bản mới (quét cả script trong thư mục, bỏ qua script tùy chọn đã xóa, chuẩn hóa regex LF) và thêm tùy chọn tự sửa script mở rộng cùng tầng.",
     "v2.0.6 (Cổng mở rộng cục bộ cho Quay Thưởng):",
     "  • Tối ưu cấu trúc bảng xác suất Quay Thưởng và bổ sung móc nối ngầm hỗ trợ tiện ích mở rộng cục bộ (không ảnh hưởng tỉ lệ hay giao diện mặc định).",
     "v2.0.5 (Gỡ khóa trần cơ duyên Huyết mạch & sửa hiển thị So sánh Chiến lực):",
@@ -478,8 +483,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "165c707d7849",
-    "version": "2.0.6",
+    "bookHash": "1bb97fa94c42",
+    "version": "2.1.0",
     "count": 980
   }
 }

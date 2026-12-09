@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 2.0.6
+// DL-VN-REMOTE sect-bloodline.js 2.1.0
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';
@@ -186,7 +186,7 @@ function prehistoryLoc(book, key) {
  * @param key    Khóa ngày giới ngoại
  * @param prev   { "Màn": Tên chỉ dẫn lần trước, "Sự kiện": {id: {"Trạng thái"}} }, dùng để thúc đẩy lần lượt các màn bắt đầu cùng một ngày
  */
-function locateAct(index, key, prev) {
+function locateAct(index, key, prev, opts) {
   if (!index || !isNum(key)) return { ...EMPTY_LOC };
   const part = partOf(key), books = index['Phần'] || [];
   const book = books.find((b) => b['Tên'] === part);
@@ -205,16 +205,19 @@ function locateAct(index, key, prev) {
   let g0 = last;
   while (g0 > 0 && acts[g0 - 1][1] === acts[last][1]) g0 -= 1;
   const pi = prev && prev['Màn'] ? acts.findIndex((a) => a[0] === prev['Màn']) : -1;
-  let cur = pi >= 0 && pi <= last ? pi : g0;
-  while (cur < last) {
-    const [, , end, evs] = acts[cur];
-    if (key > end) { cur += 1; continue; }
-    const st = cur === pi ? (prev && prev['Sự kiện']) || {} : {};
-    const due = evs.filter((e) => e[1] <= key);
-    if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no]['Trạng thái'] && st['Sự kiện ' + no]['Trạng thái'] !== 'Chưa xảy ra')) cur += 1;
-    else break;
+  const lockAct = !!(opts && opts.lockAct && pi >= 0);
+  let cur = lockAct ? pi : (pi >= 0 && pi <= last ? pi : g0);
+  if (!lockAct) {
+    while (cur < last) {
+      const [, , end, evs] = acts[cur];
+      if (key > end) { cur += 1; continue; }
+      const st = cur === pi ? (prev && prev['Sự kiện']) || {} : {};
+      const due = evs.filter((e) => e[1] <= key);
+      if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no]['Trạng thái'] && st['Sự kiện ' + no]['Trạng thái'] !== 'Chưa xảy ra')) cur += 1;
+      else break;
+    }
   }
-  if (cur === last) {
+  if (!lockAct && cur === last) {
     const lastEnd = Math.max(...acts.map((a) => a[2]));
     if (last === acts.length - 1 && key > lastEnd) {
       // Giữa hai phần: dùng Thiên Tiền Sử của phần tiếp theo
@@ -454,6 +457,46 @@ function divineScale(lv) {
 const SOUL_QUALITY_GAIN = Object.freeze({
   "Phế": -0.30, "Phổ thông": 0, "Ưu tú": 0.12, "Đỉnh cấp": 0.30, "Thần cấp": 0.80, "Siêu Thần cấp": 1.65,
 });
+const SUB_SOUL_QUALITY_BONUS = Object.freeze({
+  "Phế": 0, "Phổ thông": 0, "Ưu tú": 0.04, "Đỉnh cấp": 0.08, "Thần cấp": 0.15, "Siêu Thần cấp": 0.22,
+});
+const NON_COMBAT_ULT_ATTR_RE = /^(?:Thực|Thực phẩm|Đan dược|Đan hương|Luyện đan|Luyện khí|Tri thức|Trù nghệ|Nấu nướng|Rèn đúc|Y dược|Y thuật|Nông canh|Trồng trọt|Thư họa|Kinh thương|Tài chính|Giám định|Chế phù|Sinh hoạt|Tạp nghệ|Công nghệ|Dệt may|Câu cá|No bụng|Ấm áp|Chua cay|Hương thơm|Mùi hương|Mùi hôi|Tỉnh táo|Béo ngậy|Lười biếng|食|食物|炼丹|炼器|知识|厨艺|烹饪|锻造|医药|医术|农耕|种植|书画|经商|理财|鉴定|制符|生活|杂艺|工艺|织造|垂钓)$/iu;
+const ULT_QUALITY_FACTOR = Object.freeze({
+  "Phế": 1.0, "Phổ thông": 1.0, "Ưu tú": 1.0, "Đỉnh cấp": 1.0, "Thần cấp": 0.60, "Siêu Thần cấp": 0.40,
+});
+const ULT_ATTR_BASE_GAIN = 0.20;
+const ULT_ATTR_CAP_MULT = 1.65;
+
+function normalizeAttrName(raw) {
+  return String(raw || '').trim().replace(/^(?:Cực\s*[Tt]r[íi]\s*(?:[Cc]hi\s*)?|Cực\s*[Cc]h[íi]\s*(?:[Cc]hi\s*)?|极致(?:之)?)/u, '').trim();
+}
+
+function collectUltimateAttrs(p) {
+  const seen = new Map();
+  for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
+    for (const a of (w && w['Thuộc tính']) || []) {
+      if (!a || !a['Cực chí'] || !a['Tên gọi']) continue;
+      const name = normalizeAttrName(a['Tên gọi']);
+      if (!name || seen.has(name)) continue;
+      const weight = NON_COMBAT_ULT_ATTR_RE.test(name) ? 0.5 : 1.0;
+      seen.set(name, { name, weight });
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.weight - a.weight);
+}
+
+function calcUltimateAttrGain(p, bestQuality, lvScale) {
+  const list = collectUltimateAttrs(p);
+  if (!list.length) return { gain: 0, names: [] };
+  let weighted = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const decay = i === 0 ? 1.0 : i === 1 ? 0.45 : 0.15;
+    weighted += list[i].weight * decay;
+  }
+  const qFactor = ULT_QUALITY_FACTOR[bestQuality] ?? 1.0;
+  const gain = Math.min(ULT_ATTR_CAP_MULT, weighted) * ULT_ATTR_BASE_GAIN * qFactor * lvScale;
+  return { gain, names: list.map((x) => x.name) };
+}
 const BLOOD_TIER_GAIN = Object.freeze({
   "Phàm Huyết": 0.06, "Linh Huyết": 0.14, "Chân Linh": 0.35, "Đế Hoàng": 1.05, "Chí Tôn": 3.10, "Thái Sơ": 5.20,
 });
@@ -571,29 +614,38 @@ function calcOriginMultiplier(p, baseLv, details) {
   const bloodRings = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] === 'Huyết mạch');
   const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
 
+  let bestQuality = null;
   if (souls.length || bloodRings.length) {
-    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
-    let bestQuality = cur ? cur['Phẩm chất'] : null;
-    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
-    for (const [, bw] of bloodRings) {
-      const bq = bw && bw['Phẩm chất'];
-      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
-      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    let bestQg = -Infinity;
+    for (const [, sw] of [...souls, ...bloodRings]) {
+      const q = sw && sw['Phẩm chất'];
+      if (q == null || !(q in SOUL_QUALITY_GAIN)) continue;
+      const qg = SOUL_QUALITY_GAIN[q];
+      if (qg > bestQg) { bestQg = qg; bestQuality = q; }
     }
+    if (!Number.isFinite(bestQg)) bestQg = 0;
     if (bestQg !== 0) {
       const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
       soulSum += effQg;
       details.push(`Võ Hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
     }
     if (souls.length >= 2) {
-      const allSuper = souls.every(([, sw]) => sw && (sw['Phẩm chất'] === 'Siêu Thần cấp' || sw['Phẩm chất'] === 'Thần cấp'));
-      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      const ranked = [...souls].sort((a, b) => (SOUL_QUALITY_GAIN[b[1] && b[1]['Phẩm chất']] ?? 0) - (SOUL_QUALITY_GAIN[a[1] && a[1]['Phẩm chất']] ?? 0));
+      const subQuality = ranked[1] && ranked[1][1] ? ranked[1][1]['Phẩm chất'] : null;
+      const subBonus = SUB_SOUL_QUALITY_BONUS[subQuality] ?? 0;
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + subBonus) * lvScale;
       soulSum += extra;
       details.push(`Nội tại ${souls.length >= 3 ? 'Tam sinh' : 'Song sinh'} Võ Hồn +${Math.round(extra * 100)}%`);
     } else if (souls.length === 1 && bloodRings.length >= 1) {
       const extra = 0.18 * lvScale;
       soulSum += extra;
       details.push(`Song tu Võ Hồn – Khí Huyết +${Math.round(extra * 100)}%`);
+    }
+    const ult = calcUltimateAttrGain(p, bestQuality, lvScale);
+    if (ult.gain >= 0.01) {
+      soulSum += ult.gain;
+      const label = ult.names.slice(0, 3).join(', ') + (ult.names.length > 3 ? ` v.v. (${ult.names.length} mục)` : '');
+      details.push(`Thuộc tính Cực trí (${label}) +${Math.round(ult.gain * 100)}%`);
     }
   }
   if (isNum(p && p['Hồn lực tiên thiên']) && p['Hồn lực tiên thiên'] >= 10) {
@@ -693,14 +745,16 @@ function calcBuildMultiplier(p, part, baseLv, details) {
   let sum = 0;
   const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
   const souls = entriesOf(p && p['Võ Hồn']).filter(([, sw]) => sw && sw['Hình thái'] !== 'Huyết mạch');
-  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
 
-  if (w) {
-    let rg = calcSingleSoulRingGain(w['Hồn hoàn']);
+  const ringedSouls = souls
+    .filter(([, sw]) => Array.isArray(sw['Hồn hoàn']) && sw['Hồn hoàn'].length > 0)
+    .map(([, sw]) => ({ sw, g: calcSingleSoulRingGain(sw['Hồn hoàn']), q: SOUL_QUALITY_GAIN[sw['Phẩm chất']] ?? 0 }))
+    .sort((a, b) => (b.g - a.g) || (b.sw['Hồn hoàn'].length - a.sw['Hồn hoàn'].length) || (b.q - a.q));
+  if (ringedSouls.length) {
+    let rg = ringedSouls[0].g;
     let subRg = 0;
-    for (const [, sw] of souls) {
-      if (sw === w || !Array.isArray(sw['Hồn hoàn']) || !sw['Hồn hoàn'].length) continue;
-      subRg += Math.max(0, calcSingleSoulRingGain(sw['Hồn hoàn'])) * 0.50;
+    for (let i = 1; i < ringedSouls.length; i += 1) {
+      subRg += Math.max(0, ringedSouls[i].g) * 0.50;
     }
     rg += subRg;
     if (Math.abs(rg) >= 0.03) {
@@ -1062,8 +1116,10 @@ function extractSoulAttrs(p) {
   for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
     for (const a of (w && w['Thuộc tính']) || []) {
       if (!a || !a['Tên gọi']) continue;
-      normal.push(a['Tên gọi']);
-      if (a['Cực chí']) ultimate.push(a['Tên gọi']);
+      const name = normalizeAttrName(a['Tên gọi']);
+      if (!name) continue;
+      if (!normal.includes(name)) normal.push(name);
+      if (a['Cực chí'] && !ultimate.includes(name)) ultimate.push(name);
     }
   }
   return { normal, ultimate };
@@ -1074,16 +1130,27 @@ function calcAttrMod(hero, foe) {
   let mod = 0;
   const notes = [];
   for (const u of ha.ultimate) {
-    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực chí chi ${u} áp chế đồng thuộc tính +2`); break; }
+    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực trí chi ${u} áp chế đồng thuộc tính +2`); break; }
   }
   for (const u of fa.ultimate) {
-    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực chí chi ${u} của địch áp chế -2`); break; }
+    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực trí chi ${u} của địch áp chế -2`); break; }
   }
   for (const [rA, rB] of COUNTER_PAIRS) {
     const hUltA = ha.ultimate.some((x) => rA.test(x)), fHasB = fa.normal.some((x) => rB.test(x)), fUltB = fa.ultimate.some((x) => rB.test(x));
     const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
-    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực chí thuộc tính khắc chế +2'); break; }
-    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực chí thuộc tính của địch khắc chế -2'); break; }
+    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực trí thuộc tính khắc chế +2'); break; }
+    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực trí thuộc tính của địch khắc chế -2'); break; }
+  }
+  if (mod === 0) {
+    const haCombat = ha.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    const faCombat = fa.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    if (haCombat.length && !fa.ultimate.length) {
+      mod += 1;
+      notes.push(`Cực trí chi ${haCombat[0]} áp chế đối thủ thường +1`);
+    } else if (faCombat.length && !ha.ultimate.length) {
+      mod -= 1;
+      notes.push(`Bị Cực trí chi ${faCombat[0]} của địch áp chế -1`);
+    }
   }
   return { mod: clampN(mod, -3, 3), notes };
 }
@@ -2599,6 +2666,8 @@ function guardBloods(prevMap, nextMap, who, skip, log) {
 function guardSect(prev, next, rand = Math.random, opts = {}) {
   if (!isObj(next)) return null;
   const heir = !!(opts && opts.heir);
+  const externalRepair = !!(opts && opts.externalRepair);
+  const relax = heir || externalRepair;
   const log = [], tips = [];
   const today = sbcFull(next['Thời không'] && next['Thời không']['Ngày giới ngoại']);
   const before = sbcFull(prev && prev['Thời không'] && prev['Thời không']['Ngày giới ngoại']);
@@ -2609,7 +2678,7 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
   const S = isObj(next['Tông môn']) && next['Tông môn']['Tên gọi'] ? next['Tông môn'] : null;
   if (S) {
     const cp = sectCoinPart(S, today);
-    if (P && !heir) {
+    if (P && !relax) {
       for (const k of ['Hình thức tổ chức', 'Nguồn gốc', 'Tông môn nguyên tác', 'Ngày lập tông']) {
         if (P[k] != null && S[k] !== P[k]) { S[k] = P[k]; log.push(`Tông môn.${k} khóa sau khi lập, đã hoàn nguyên`); }
       }
@@ -2700,10 +2769,12 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
       if (!named) tips.push(`${S['Tên gọi']} đã đạt vị giai “${row['Tên gọi']}” (Chi phối cục diện): lượt này hãy đăng ký một Hiệu ứng hồ điệp mới.`);
     }
   }
-  if (next['Nhân vật chính'] && !heir) guardBloods(prev && prev['Nhân vật chính'] && prev['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên'] || 'Nhân vật chính', skip, log);
-  for (const [n, p] of entriesOf(next['Nhân vật'])) {
-    const o = prev && prev['Nhân vật'] && prev['Nhân vật'][n];
-    if (o) guardBloods(o['Huyết mạch'], p['Huyết mạch'], n, skip, log);
+  if (next['Nhân vật chính'] && !relax) guardBloods(prev && prev['Nhân vật chính'] && prev['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên'] || 'Nhân vật chính', skip, log);
+  if (!externalRepair) {
+    for (const [n, p] of entriesOf(next['Nhân vật'])) {
+      const o = prev && prev['Nhân vật'] && prev['Nhân vật'][n];
+      if (o) guardBloods(o['Huyết mạch'], p['Huyết mạch'], n, skip, log);
+    }
   }
   if (next['Nhân vật chính']) next['Nhân vật chính']['Huyết mạch'] = finishBloods(next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên']);
   for (const [n, p] of entriesOf(next['Nhân vật'])) p['Huyết mạch'] = finishBloods(p['Huyết mạch'], n);
@@ -2864,7 +2935,7 @@ function achEndings(cur, prev) {
   return out;
 }
 
-function achEval(j, cur, prev) {
+function achEval(j, cur, prev, settledGuide) {
   if (!j || typeof j !== 'object' || !cur) return false;
   try {
     const type = j['Loại'] || j['类型'];
@@ -2905,11 +2976,13 @@ function achEval(j, cur, prev) {
         return true;
       }
       case 'Sự kiện nguyên tác': {
-        const g = cur['Chỉ dẫn nguyên tác'];
-        if (!g || g['Màn'] !== j['Màn'] || !g['Sự kiện']) return false;
-        const e = g['Sự kiện']['Sự kiện ' + j['Sự kiện']] || g['Sự kiện']['Sự kiện' + j['Sự kiện']] || g['Sự kiện'][String(j['Sự kiện'])];
         const want = Array.isArray(j['Trạng thái']) ? j['Trạng thái'] : [j['Trạng thái']];
-        return !!(e && want.includes(e['Trạng thái']));
+        const hit = (g) => {
+          if (!g || g['Màn'] !== j['Màn'] || !g['Sự kiện']) return false;
+          const e = g['Sự kiện']['Sự kiện ' + j['Sự kiện']] || g['Sự kiện']['Sự kiện' + j['Sự kiện']] || g['Sự kiện'][String(j['Sự kiện'])];
+          return !!(e && want.includes(e['Trạng thái']));
+        };
+        return hit(cur['Chỉ dẫn nguyên tác']) || hit(settledGuide);
       }
       case 'Xuyên phần': {
         const a = prev && prev['Thời không'] && prev['Thời không']['Phần hiện tại'];
@@ -2929,15 +3002,15 @@ function achEval(j, cur, prev) {
       }
       case 'Tất cả': {
         const conds = j['Điều kiện'] || j['条件'];
-        return Array.isArray(conds) && conds.length > 0 && conds.every((c) => achEval(c, cur, prev));
+        return Array.isArray(conds) && conds.length > 0 && conds.every((c) => achEval(c, cur, prev, settledGuide));
       }
       case 'Bất kỳ': {
         const conds = j['Điều kiện'] || j['条件'];
-        return Array.isArray(conds) && conds.some((c) => achEval(c, cur, prev));
+        return Array.isArray(conds) && conds.some((c) => achEval(c, cur, prev, settledGuide));
       }
       case 'Không':
       case 'Phi':
-        return !achEval(j['Điều kiện'] || j['条件'], cur, prev);
+        return !achEval(j['Điều kiện'] || j['条件'], cur, prev, settledGuide);
       default:
         return false;
     }
@@ -2946,9 +3019,9 @@ function achEval(j, cur, prev) {
   }
 }
 
-function achScan(list, cur, prev, unlocked, baseline) {
+function achScan(list, cur, prev, unlocked, baseline, settledGuide) {
   const got = unlocked || {}, base = new Set(baseline || []);
-  return (list || []).filter((a) => a && a['Tên gọi'] && !got[a['Tên gọi']] && !base.has(a['Tên gọi']) && achEval(a['Xác định'], cur, prev)).map((a) => a['Tên gọi']);
+  return (list || []).filter((a) => a && a['Tên gọi'] && !got[a['Tên gọi']] && !base.has(a['Tên gọi']) && achEval(a['Xác định'], cur, prev, settledGuide)).map((a) => a['Tên gọi']);
 }
 function achBaseline(list, cur) {
   return (list || []).filter((a) => a && a['Tên gọi'] && achEval(a['Xác định'], cur, null)).map((a) => a['Tên gọi']);
@@ -3504,7 +3577,14 @@ async function judge(vars, before) {
   const recRun = rec && (rec['Ván'] || rec.局);
   if (!rec || !recUnlock || (stamp && recRun && recRun !== stamp)) { loadAch(); await achRebase(cur, true); return; }
   if (rec !== null) ACH['Ván này'] = { 'Mở khóa': recUnlock, 'Mốc nền': Array.isArray(rec['Mốc nền'] || rec.基线) ? (rec['Mốc nền'] || rec.基线) : [], 'Ván': recRun || stamp };
-  const got = achScan(SBC_ACH['Thành tựu'], cur, prev, ACH['Ván này']['Mở khóa'], ACH['Ván này']['Mốc nền']);
+  const sg = (() => {
+    try {
+      const st = W.__DL_SETTLED_GUIDE__;
+      if (st && st.guide && typeof st.at === 'number' && Date.now() - st.at < 20000) return st.guide;
+    } catch (_) { /* ignore */ }
+    return null;
+  })();
+  const got = achScan(SBC_ACH['Thành tựu'], cur, prev, ACH['Ván này']['Mở khóa'], ACH['Ván này']['Mốc nền'], sg);
   if (!got.length) return;
   const floor = Math.max(0, chat().length - 1);
   const date = (cur['Thời không'] && cur['Thời không']['Ngày giới ngoại']) || '';

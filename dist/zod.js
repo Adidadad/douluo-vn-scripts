@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 2.0.6
+// DL-VN-REMOTE zod.js 2.1.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -184,7 +184,7 @@ function prehistoryLoc(book, key) {
  * @param key    Khóa ngày giới ngoại
  * @param prev   { "Màn": Tên chỉ dẫn lần trước, "Sự kiện": {id: {"Trạng thái"}} }, dùng để thúc đẩy lần lượt các màn bắt đầu cùng một ngày
  */
-function locateAct(index, key, prev) {
+function locateAct(index, key, prev, opts) {
   if (!index || !isNum(key)) return { ...EMPTY_LOC };
   const part = partOf(key), books = index['Phần'] || [];
   const book = books.find((b) => b['Tên'] === part);
@@ -203,16 +203,19 @@ function locateAct(index, key, prev) {
   let g0 = last;
   while (g0 > 0 && acts[g0 - 1][1] === acts[last][1]) g0 -= 1;
   const pi = prev && prev['Màn'] ? acts.findIndex((a) => a[0] === prev['Màn']) : -1;
-  let cur = pi >= 0 && pi <= last ? pi : g0;
-  while (cur < last) {
-    const [, , end, evs] = acts[cur];
-    if (key > end) { cur += 1; continue; }
-    const st = cur === pi ? (prev && prev['Sự kiện']) || {} : {};
-    const due = evs.filter((e) => e[1] <= key);
-    if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no]['Trạng thái'] && st['Sự kiện ' + no]['Trạng thái'] !== 'Chưa xảy ra')) cur += 1;
-    else break;
+  const lockAct = !!(opts && opts.lockAct && pi >= 0);
+  let cur = lockAct ? pi : (pi >= 0 && pi <= last ? pi : g0);
+  if (!lockAct) {
+    while (cur < last) {
+      const [, , end, evs] = acts[cur];
+      if (key > end) { cur += 1; continue; }
+      const st = cur === pi ? (prev && prev['Sự kiện']) || {} : {};
+      const due = evs.filter((e) => e[1] <= key);
+      if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no]['Trạng thái'] && st['Sự kiện ' + no]['Trạng thái'] !== 'Chưa xảy ra')) cur += 1;
+      else break;
+    }
   }
-  if (cur === last) {
+  if (!lockAct && cur === last) {
     const lastEnd = Math.max(...acts.map((a) => a[2]));
     if (last === acts.length - 1 && key > lastEnd) {
       // Giữa hai phần: dùng Thiên Tiền Sử của phần tiếp theo
@@ -452,6 +455,46 @@ function divineScale(lv) {
 const SOUL_QUALITY_GAIN = Object.freeze({
   "Phế": -0.30, "Phổ thông": 0, "Ưu tú": 0.12, "Đỉnh cấp": 0.30, "Thần cấp": 0.80, "Siêu Thần cấp": 1.65,
 });
+const SUB_SOUL_QUALITY_BONUS = Object.freeze({
+  "Phế": 0, "Phổ thông": 0, "Ưu tú": 0.04, "Đỉnh cấp": 0.08, "Thần cấp": 0.15, "Siêu Thần cấp": 0.22,
+});
+const NON_COMBAT_ULT_ATTR_RE = /^(?:Thực|Thực phẩm|Đan dược|Đan hương|Luyện đan|Luyện khí|Tri thức|Trù nghệ|Nấu nướng|Rèn đúc|Y dược|Y thuật|Nông canh|Trồng trọt|Thư họa|Kinh thương|Tài chính|Giám định|Chế phù|Sinh hoạt|Tạp nghệ|Công nghệ|Dệt may|Câu cá|No bụng|Ấm áp|Chua cay|Hương thơm|Mùi hương|Mùi hôi|Tỉnh táo|Béo ngậy|Lười biếng|食|食物|炼丹|炼器|知识|厨艺|烹饪|锻造|医药|医术|农耕|种植|书画|经商|理财|鉴定|制符|生活|杂艺|工艺|织造|垂钓)$/iu;
+const ULT_QUALITY_FACTOR = Object.freeze({
+  "Phế": 1.0, "Phổ thông": 1.0, "Ưu tú": 1.0, "Đỉnh cấp": 1.0, "Thần cấp": 0.60, "Siêu Thần cấp": 0.40,
+});
+const ULT_ATTR_BASE_GAIN = 0.20;
+const ULT_ATTR_CAP_MULT = 1.65;
+
+function normalizeAttrName(raw) {
+  return String(raw || '').trim().replace(/^(?:Cực\s*[Tt]r[íi]\s*(?:[Cc]hi\s*)?|Cực\s*[Cc]h[íi]\s*(?:[Cc]hi\s*)?|极致(?:之)?)/u, '').trim();
+}
+
+function collectUltimateAttrs(p) {
+  const seen = new Map();
+  for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
+    for (const a of (w && w['Thuộc tính']) || []) {
+      if (!a || !a['Cực chí'] || !a['Tên gọi']) continue;
+      const name = normalizeAttrName(a['Tên gọi']);
+      if (!name || seen.has(name)) continue;
+      const weight = NON_COMBAT_ULT_ATTR_RE.test(name) ? 0.5 : 1.0;
+      seen.set(name, { name, weight });
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.weight - a.weight);
+}
+
+function calcUltimateAttrGain(p, bestQuality, lvScale) {
+  const list = collectUltimateAttrs(p);
+  if (!list.length) return { gain: 0, names: [] };
+  let weighted = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const decay = i === 0 ? 1.0 : i === 1 ? 0.45 : 0.15;
+    weighted += list[i].weight * decay;
+  }
+  const qFactor = ULT_QUALITY_FACTOR[bestQuality] ?? 1.0;
+  const gain = Math.min(ULT_ATTR_CAP_MULT, weighted) * ULT_ATTR_BASE_GAIN * qFactor * lvScale;
+  return { gain, names: list.map((x) => x.name) };
+}
 const BLOOD_TIER_GAIN = Object.freeze({
   "Phàm Huyết": 0.06, "Linh Huyết": 0.14, "Chân Linh": 0.35, "Đế Hoàng": 1.05, "Chí Tôn": 3.10, "Thái Sơ": 5.20,
 });
@@ -569,29 +612,38 @@ function calcOriginMultiplier(p, baseLv, details) {
   const bloodRings = entriesOf(p && p['Võ Hồn']).filter(([, w]) => w && w['Hình thái'] === 'Huyết mạch');
   const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
 
+  let bestQuality = null;
   if (souls.length || bloodRings.length) {
-    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
-    let bestQuality = cur ? cur['Phẩm chất'] : null;
-    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
-    for (const [, bw] of bloodRings) {
-      const bq = bw && bw['Phẩm chất'];
-      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
-      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    let bestQg = -Infinity;
+    for (const [, sw] of [...souls, ...bloodRings]) {
+      const q = sw && sw['Phẩm chất'];
+      if (q == null || !(q in SOUL_QUALITY_GAIN)) continue;
+      const qg = SOUL_QUALITY_GAIN[q];
+      if (qg > bestQg) { bestQg = qg; bestQuality = q; }
     }
+    if (!Number.isFinite(bestQg)) bestQg = 0;
     if (bestQg !== 0) {
       const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
       soulSum += effQg;
       details.push(`Võ Hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
     }
     if (souls.length >= 2) {
-      const allSuper = souls.every(([, sw]) => sw && (sw['Phẩm chất'] === 'Siêu Thần cấp' || sw['Phẩm chất'] === 'Thần cấp'));
-      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      const ranked = [...souls].sort((a, b) => (SOUL_QUALITY_GAIN[b[1] && b[1]['Phẩm chất']] ?? 0) - (SOUL_QUALITY_GAIN[a[1] && a[1]['Phẩm chất']] ?? 0));
+      const subQuality = ranked[1] && ranked[1][1] ? ranked[1][1]['Phẩm chất'] : null;
+      const subBonus = SUB_SOUL_QUALITY_BONUS[subQuality] ?? 0;
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + subBonus) * lvScale;
       soulSum += extra;
       details.push(`Nội tại ${souls.length >= 3 ? 'Tam sinh' : 'Song sinh'} Võ Hồn +${Math.round(extra * 100)}%`);
     } else if (souls.length === 1 && bloodRings.length >= 1) {
       const extra = 0.18 * lvScale;
       soulSum += extra;
       details.push(`Song tu Võ Hồn – Khí Huyết +${Math.round(extra * 100)}%`);
+    }
+    const ult = calcUltimateAttrGain(p, bestQuality, lvScale);
+    if (ult.gain >= 0.01) {
+      soulSum += ult.gain;
+      const label = ult.names.slice(0, 3).join(', ') + (ult.names.length > 3 ? ` v.v. (${ult.names.length} mục)` : '');
+      details.push(`Thuộc tính Cực trí (${label}) +${Math.round(ult.gain * 100)}%`);
     }
   }
   if (isNum(p && p['Hồn lực tiên thiên']) && p['Hồn lực tiên thiên'] >= 10) {
@@ -691,14 +743,16 @@ function calcBuildMultiplier(p, part, baseLv, details) {
   let sum = 0;
   const isBeastOnly = !isNum(p && p['Cấp bậc Hồn lực']) && isNum(p && p['Niên hạn tu vi']);
   const souls = entriesOf(p && p['Võ Hồn']).filter(([, sw]) => sw && sw['Hình thái'] !== 'Huyết mạch');
-  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
 
-  if (w) {
-    let rg = calcSingleSoulRingGain(w['Hồn hoàn']);
+  const ringedSouls = souls
+    .filter(([, sw]) => Array.isArray(sw['Hồn hoàn']) && sw['Hồn hoàn'].length > 0)
+    .map(([, sw]) => ({ sw, g: calcSingleSoulRingGain(sw['Hồn hoàn']), q: SOUL_QUALITY_GAIN[sw['Phẩm chất']] ?? 0 }))
+    .sort((a, b) => (b.g - a.g) || (b.sw['Hồn hoàn'].length - a.sw['Hồn hoàn'].length) || (b.q - a.q));
+  if (ringedSouls.length) {
+    let rg = ringedSouls[0].g;
     let subRg = 0;
-    for (const [, sw] of souls) {
-      if (sw === w || !Array.isArray(sw['Hồn hoàn']) || !sw['Hồn hoàn'].length) continue;
-      subRg += Math.max(0, calcSingleSoulRingGain(sw['Hồn hoàn'])) * 0.50;
+    for (let i = 1; i < ringedSouls.length; i += 1) {
+      subRg += Math.max(0, ringedSouls[i].g) * 0.50;
     }
     rg += subRg;
     if (Math.abs(rg) >= 0.03) {
@@ -1060,8 +1114,10 @@ function extractSoulAttrs(p) {
   for (const [, w] of entriesOf(p && p['Võ Hồn'])) {
     for (const a of (w && w['Thuộc tính']) || []) {
       if (!a || !a['Tên gọi']) continue;
-      normal.push(a['Tên gọi']);
-      if (a['Cực chí']) ultimate.push(a['Tên gọi']);
+      const name = normalizeAttrName(a['Tên gọi']);
+      if (!name) continue;
+      if (!normal.includes(name)) normal.push(name);
+      if (a['Cực chí'] && !ultimate.includes(name)) ultimate.push(name);
     }
   }
   return { normal, ultimate };
@@ -1072,16 +1128,27 @@ function calcAttrMod(hero, foe) {
   let mod = 0;
   const notes = [];
   for (const u of ha.ultimate) {
-    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực chí chi ${u} áp chế đồng thuộc tính +2`); break; }
+    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực trí chi ${u} áp chế đồng thuộc tính +2`); break; }
   }
   for (const u of fa.ultimate) {
-    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực chí chi ${u} của địch áp chế -2`); break; }
+    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực trí chi ${u} của địch áp chế -2`); break; }
   }
   for (const [rA, rB] of COUNTER_PAIRS) {
     const hUltA = ha.ultimate.some((x) => rA.test(x)), fHasB = fa.normal.some((x) => rB.test(x)), fUltB = fa.ultimate.some((x) => rB.test(x));
     const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
-    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực chí thuộc tính khắc chế +2'); break; }
-    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực chí thuộc tính của địch khắc chế -2'); break; }
+    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Cực trí thuộc tính khắc chế +2'); break; }
+    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Cực trí thuộc tính của địch khắc chế -2'); break; }
+  }
+  if (mod === 0) {
+    const haCombat = ha.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    const faCombat = fa.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    if (haCombat.length && !fa.ultimate.length) {
+      mod += 1;
+      notes.push(`Cực trí chi ${haCombat[0]} áp chế đối thủ thường +1`);
+    } else if (faCombat.length && !ha.ultimate.length) {
+      mod -= 1;
+      notes.push(`Bị Cực trí chi ${faCombat[0]} của địch áp chế -1`);
+    }
   }
   return { mod: clampN(mod, -3, 3), notes };
 }
@@ -1805,7 +1872,7 @@ function renameKeys(v, map) {
   return out;
 }
 const PERSON_KEYS = { "Hồn lực": 'Cấp bậc Hồn lực', "Cấp độ": 'Cấp bậc Hồn lực', "Tu vi": 'Niên hạn tu vi', "Niên hạn": 'Niên hạn tu vi', "Hảo cảm": 'Độ hảo cảm', "Quan hệ": 'Nhãn quan hệ', "Hiệu quả trạng thái": 'Trạng thái hiệu lực', "Tăng ích": 'Trạng thái hiệu lực', "Điểm tinh thần lực": 'Tinh thần lực', "Liên lạc": 'Phương thức liên lạc', "联系方式": 'Phương thức liên lạc', "Tự sáng tạo Hồn kỹ": 'Tự sáng tạo Hồn kỹ', "自创魂技": 'Tự sáng tạo Hồn kỹ', "Tu Hành Bạ": 'Tu Hành Bạ', "Tu hành bạ": 'Tu Hành Bạ', "修行簿": 'Tu Hành Bạ', "Môi trường tu luyện": 'Môi trường tu luyện', "修炼环境": 'Môi trường tu luyện', "Lý do tăng cấp": 'Lý do tăng cấp', "等级事由": 'Lý do tăng cấp' };
-const HERO_KEYS = { ...PERSON_KEYS, 'Tiến độ': 'Tiến độ tu vi', 'Tiến độ Hồn lực': 'Tiến độ tu vi', 'Kinh nghiệm tu vi': 'Tiến độ tu vi', 'Kinh nghiệm': 'Tiến độ tu vi', '气运': 'Khí vận', 'Sáng chiêu': 'Sáng chiêu', '创招': 'Sáng chiêu', 'Chiêu nguyên tác đã bổ sung': 'Chiêu nguyên tác đã bổ sung', '原作招已补': 'Chiêu nguyên tác đã bổ sung' };
+const HERO_KEYS = { ...PERSON_KEYS, 'Tính cách nhân vật': 'Tính cách', '性格': 'Tính cách', '家世': 'Gia thế', '初始人际': 'Quan hệ ban đầu', 'Tiến độ': 'Tiến độ tu vi', 'Tiến độ Hồn lực': 'Tiến độ tu vi', 'Kinh nghiệm tu vi': 'Tiến độ tu vi', 'Kinh nghiệm': 'Tiến độ tu vi', '气运': 'Khí vận', 'Sáng chiêu': 'Sáng chiêu', '创招': 'Sáng chiêu', 'Chiêu nguyên tác đã bổ sung': 'Chiêu nguyên tác đã bổ sung', '原作招已补': 'Chiêu nguyên tác đã bổ sung' };
 const LUCK_ROOT_KEYS = { '词条': 'Từ khóa', '结局': 'Kết cục' };
 const LUCK_ENTRY_KEYS = { '品阶': 'Phẩm cấp', '类别': 'Hạng mục', '效果': 'Hiệu quả', '代价': 'Cái giá', '状态': 'Trạng thái', '晋阶': 'Tấn giai', '化解': 'Hóa giải', '死劫': 'Tử kiếp', '倒计时': 'Đếm ngược', '来源': 'Nguồn gốc', '获得日期': 'Ngày nhận' };
 const LUCK_PROMO_KEYS = { '条件': 'Điều kiện', '进度': 'Tiến độ', '晋阶后名称': 'Tên sau tấn giai', '晋阶后效果': 'Hiệu quả sau tấn giai' };
@@ -2715,6 +2782,8 @@ function guardBloods(prevMap, nextMap, who, skip, log) {
 function guardSect(prev, next, rand = Math.random, opts = {}) {
   if (!isObj(next)) return null;
   const heir = !!(opts && opts.heir);
+  const externalRepair = !!(opts && opts.externalRepair);
+  const relax = heir || externalRepair;
   const log = [], tips = [];
   const today = sbcFull(next['Thời không'] && next['Thời không']['Ngày giới ngoại']);
   const before = sbcFull(prev && prev['Thời không'] && prev['Thời không']['Ngày giới ngoại']);
@@ -2725,7 +2794,7 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
   const S = isObj(next['Tông môn']) && next['Tông môn']['Tên gọi'] ? next['Tông môn'] : null;
   if (S) {
     const cp = sectCoinPart(S, today);
-    if (P && !heir) {
+    if (P && !relax) {
       for (const k of ['Hình thức tổ chức', 'Nguồn gốc', 'Tông môn nguyên tác', 'Ngày lập tông']) {
         if (P[k] != null && S[k] !== P[k]) { S[k] = P[k]; log.push(`Tông môn.${k} khóa sau khi lập, đã hoàn nguyên`); }
       }
@@ -2816,10 +2885,12 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
       if (!named) tips.push(`${S['Tên gọi']} đã đạt vị giai “${row['Tên gọi']}” (Chi phối cục diện): lượt này hãy đăng ký một Hiệu ứng hồ điệp mới.`);
     }
   }
-  if (next['Nhân vật chính'] && !heir) guardBloods(prev && prev['Nhân vật chính'] && prev['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên'] || 'Nhân vật chính', skip, log);
-  for (const [n, p] of entriesOf(next['Nhân vật'])) {
-    const o = prev && prev['Nhân vật'] && prev['Nhân vật'][n];
-    if (o) guardBloods(o['Huyết mạch'], p['Huyết mạch'], n, skip, log);
+  if (next['Nhân vật chính'] && !relax) guardBloods(prev && prev['Nhân vật chính'] && prev['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên'] || 'Nhân vật chính', skip, log);
+  if (!externalRepair) {
+    for (const [n, p] of entriesOf(next['Nhân vật'])) {
+      const o = prev && prev['Nhân vật'] && prev['Nhân vật'][n];
+      if (o) guardBloods(o['Huyết mạch'], p['Huyết mạch'], n, skip, log);
+    }
   }
   if (next['Nhân vật chính']) next['Nhân vật chính']['Huyết mạch'] = finishBloods(next['Nhân vật chính']['Huyết mạch'], next['Nhân vật chính']['Họ tên']);
   for (const [n, p] of entriesOf(next['Nhân vật'])) p['Huyết mạch'] = finishBloods(p['Huyết mạch'], n);
@@ -3286,7 +3357,8 @@ function xlWho(next, who) {
   const hit = Object.entries(next['Nhân vật'] || {}).find(([, p]) => p && (p['Họ tên'] === w || p['Xưng hô'] === w));
   return hit ? hit[0] : null;
 }
-function settleTraining(prev, next) {
+function settleTraining(prev, next, opts = {}) {
+  const extRepair = !!(opts && opts.externalRepair);
   const log = [], notes = [];
   let refresh = false;
   if (!isObj(next) || !isObj(next['Nhân vật chính'])) return { log, refresh };
@@ -3325,7 +3397,7 @@ function settleTraining(prev, next) {
     if (!isObj(p)) continue;
     let o = hero ? prev['Nhân vật chính'] : prev['Nhân vật'] && prev['Nhân vật'][key];
     if (hero && swapped) o = (prev['Nhân vật'] && prev['Nhân vật'][heroName]) || null;
-    const guard = hero && !swapped && !!oldHeroName;
+    const guard = hero && !swapped && !!oldHeroName && !extRepair;
     const reason = typeof p['Lý do tăng cấp'] === 'string' ? p['Lý do tăng cấp'].trim() : '';
     delete p['Lý do tăng cấp'];
 
@@ -3478,6 +3550,15 @@ function buildSchema(z) {
     if (typeof v === 'string' && NULL_WORD.test(v.trim())) return null;
     return v;
   }, z.string().nullable()).catch(null);
+  const Cut = (n) => S().transform((x) => { const a = [...x]; return a.length > n ? a.slice(0, n).join('') : x; });
+  const CutN = (n) => SN().transform((x) => { if (x == null) return null; const a = [...x]; return a.length > n ? a.slice(0, n).join('') : x; });
+  const CutOpt = (n) => pre((v) => {
+    if (v == null) return undefined;
+    const raw = typeof v === 'string' ? v.trim() : (typeof v === 'number' || typeof v === 'boolean') ? String(v).trim() : '';
+    if (!raw || NULL_WORD.test(raw)) return undefined;
+    const a = [...raw];
+    return a.length > n ? a.slice(0, n).join('') : raw;
+  }, z.string().optional()).catch(undefined);
   const N = (def, lo = -Infinity, hi = Infinity, round = false) => pre((v) => (v == null || v === '' ? def : parseAmount(v)), z.number())
     .transform((n) => clampN(round ? Math.round(n) : n, lo, hi)).catch(def);
   const NN = (lo = -Infinity, hi = Infinity, round = false) => pre((v) => {
@@ -3556,6 +3637,7 @@ function buildSchema(z) {
     "Phẩm chất": E(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'], 'Phổ thông', ALIAS['Phẩm chất']),
     "Nhận được": O({ "Phương thức": S('Tiên thiên thức tỉnh'), "Ngày tháng": SN() }, { "Cách thức": 'Phương thức', "Ngày nhận": 'Ngày tháng', "方式": 'Phương thức', "日期": 'Ngày tháng' }),
     "Hệ": S(),
+    "Giới thiệu": CutOpt(650),
     "Võ Hồn Chân Thân": E(['Chưa sở hữu', 'Có thể dùng', 'Đang triển khai'], 'Chưa sở hữu', ALIAS['Chân thân']),
     "Đang sử dụng": B(),
     "Tiến hóa": ON({ "Từ": S() }, (v) => ({ "Từ": String(v) })),
@@ -3718,8 +3800,6 @@ function buildSchema(z) {
   const Path = O({ "Thần vị": Seat, "Dã thần": B(), "Thần khảo": Trial, "Thần khí": R(Artifact) });
 
   // ── Khí vận (chỉ Nhân vật chính có; bảo toàn giới hạn ký tự rộng cho tiếng Việt) ──
-  const Cut = (n) => S().transform((x) => { const a = [...x]; return a.length > n ? a.slice(0, n).join('') : x; });
-  const CutN = (n) => SN().transform((x) => { if (x == null) return null; const a = [...x]; return a.length > n ? a.slice(0, n).join('') : x; });
   const LuckEntry = O({
     "Phẩm cấp": E(['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng', 'Ách', 'Tuyệt'], 'Trắng', ALIAS['Phẩm cấp khí vận']),
     "Hạng mục": E(['Mệnh cách', 'Thể chất', 'Huyết mạch', 'Cơ duyên', 'Tâm tính'], 'Mệnh cách', ALIAS['Hạng mục từ khóa']),
@@ -3911,7 +3991,7 @@ function buildSchema(z) {
     "Trạng thái tự động": DV(),
     "Thương thế": SA(),
     "Tinh thần lực": pre((v) => (isNum(v) || typeof v === 'string' ? { "Điểm số": v } : v), O({ "Điểm số": NN(0, 1e9, true), "Cảnh giới": DV(), "Thần thức": SN() })),
-    "Võ Hồn": R(Soul),
+    "Võ Hồn": R(pre((v) => (isObj(v) && !('Giới thiệu' in v) && v['简介'] !== undefined ? { ...v, "Giới thiệu": v['简介'] } : v), Soul)),
     "Năng lực thiên phú": R(Ability),
     "Hồn cốt": R(Bone, { keys: ['Bộ phận', 'Tên gọi'] }),
     "Hồn hạch": Cores,
@@ -3936,11 +4016,12 @@ function buildSchema(z) {
     "Căn cứ thiết lập": E(['Nguyên văn', 'Suy định', 'Quy tắc thẻ này'], 'Suy định', ALIAS['Căn cứ thiết lập']),
   };
   // Nhân vật chính có thêm Lai lịch (đặt sau Thân phận nguyên tác) và Tiến độ tu vi % (đặt sau Cấp bậc Hồn lực); NPC không có hai trường này
-  const heroShape = Object.fromEntries(Object.entries(base).flatMap(([k, v]) => (
-    k === 'Thân phận nguyên tác' ? [[k, v], ['Lai lịch', E(['Thổ dân', 'Người xuyên không'], 'Thổ dân', ALIAS['Lai lịch'])]] :
-    k === 'Cấp bậc Hồn lực' ? [[k, v], ['Tiến độ tu vi', NN(0, 10000, true)]] :
-    [[k, v]]
-  )));
+  const heroShape = Object.fromEntries(Object.entries(base).flatMap(([k, v]) => {
+    if (k === 'Thân phận nguyên tác') return [[k, v], ['Lai lịch', E(['Thổ dân', 'Người xuyên không'], 'Thổ dân', ALIAS['Lai lịch'])]];
+    if (k === 'Ngoại hình') return [[k, v], ['Tính cách', CutOpt(200)], ['Gia thế', CutOpt(260)], ['Quan hệ ban đầu', CutOpt(360)]];
+    if (k === 'Cấp bậc Hồn lực') return [[k, v], ['Tiến độ tu vi', NN(0, 10000, true)]];
+    return [[k, v]];
+  }));
   const Hero = O({ ...heroShape, "Tu Hành Bạ": Book, "Khí vận": Luck, "Sáng chiêu": Craft }, HERO_KEYS);
   const Npc = O({ ...npcExtra, ...base }, PERSON_KEYS);
 
@@ -4042,11 +4123,12 @@ function fullDateKey(s) {
 const eventDate = (a, b) => fmtRange(a, b);
 
 // ───────── Chỉ dẫn nguyên tác ─────────
-function rebuildGuide(g, loc) {
+function rebuildGuide(g, loc, opts) {
   const old = g['Sự kiện'] || {};
   const sameName = g['Màn'] === loc['Tên chỉ dẫn'] && loc['Tên chỉ dẫn'] != null;
   const hasTitleMismatch = loc['Sự kiện'].some(([id, , , title]) => old[id] && old[id]['Tiêu đề'] && old[id]['Tiêu đề'] !== title);
   const sameAct = sameName && !hasTitleMismatch;
+  const keepUnstarted = !!(opts && opts.keepUnstarted);
   const events = {};
   for (const [id, a, b, title] of loc['Sự kiện']) {
     const prev = old[id];
@@ -4056,11 +4138,13 @@ function rebuildGuide(g, loc) {
         : (sameName || loc['Nguồn gốc'] === 'Thiên Tiền Sử') && prev['Tiêu đề'] === title
     );
     const o = keep ? prev : null;
+    const status = o ? o['Trạng thái'] : 'Chưa xảy ra';
+    const clearOrphan = !keepUnstarted && status === 'Chưa xảy ra';
     events[id] = {
       "Ngày tháng": eventDate(a, b), "Tiêu đề": title,
-      "Trạng thái": o ? o['Trạng thái'] : 'Chưa xảy ra',
-      "Nguyên nhân": o ? o['Nguyên nhân'] : '',
-      "Hiệu ứng hồ điệp liên quan": o ? o['Hiệu ứng hồ điệp liên quan'] : [],
+      "Trạng thái": status,
+      "Nguyên nhân": o && !clearOrphan ? o['Nguyên nhân'] : '',
+      "Hiệu ứng hồ điệp liên quan": o && !clearOrphan ? o['Hiệu ứng hồ điệp liên quan'] : [],
     };
   }
   g['Màn'] = loc['Tên chỉ dẫn'];
@@ -4247,13 +4331,21 @@ function finishSelfSkills(p, isHero) {
   p['Tự sáng tạo Hồn kỹ'] = out;
 }
 
-function finishPerson(p, part, isHero) {
-  guardGodSoul(p, p['Họ tên'] || (isHero ? 'Nhân vật chính' : 'Nhân vật'));
+function finishPerson(p, part, isHero, nameKey, today) {
+  if (!DL_PARSE_CTX.skipGodGuard) guardGodSoul(p, p['Họ tên'] || (isHero ? 'Nhân vật chính' : 'Nhân vật'));
+  for (const [, w] of entriesOf(p['Võ Hồn'])) {
+    if (!w) continue;
+    if (!w['Giới thiệu'] || !String(w['Giới thiệu']).trim()) delete w['Giới thiệu'];
+  }
+  if (isHero) {
+    for (const k of ['Tính cách', 'Gia thế', 'Quan hệ ban đầu']) if (!p[k] || !String(p[k]).trim()) delete p[k];
+  }
   if ('Xưng hô' in p) p['Xưng hô'] = cleanCallName(p['Xưng hô'], p['Họ tên']);
   enforceRings(p);
   enforceLevel(p, part, isHero);
   finishSpirits(p);
   finishSelfSkills(p, isHero);
+  fillCanonMoves(p, nameKey || p['Họ tên'], part, today, isHero, isHero ? SELF_CAP['Nhân vật chính'] : SELF_CAP['NPC'], selfTaken(p));
   if (p['Cấp bậc Hồn lực'] !== 99 || isTrueGod(p)) p['Cực hạn giai vị'] = null;
   const a = p['Trang bị']['Đấu khải'];
   if (a) a['Số chữ'] = Math.min(a['Số chữ'], part === 'Thần Giới' ? 6 : 4);
@@ -4340,21 +4432,19 @@ function finishRoot(r) {
   const t = r['Thời không'], g = r['Chỉ dẫn nguyên tác'];
   const key = fullDateKey(t['Ngày giới ngoại']);
   const part = key != null ? contentPart(ACT_INDEX, key) : t['Phần hiện tại'];
-  const loc = locateAct(ACT_INDEX, key, { "Màn": g['Màn'], "Sự kiện": g['Sự kiện'] });
+  const loc = locateAct(ACT_INDEX, key, { "Màn": g['Màn'], "Sự kiện": g['Sự kiện'] }, { lockAct: DL_PARSE_CTX.lockAct });
   t['Phần hiện tại'] = part || null;
   t['Thiên hiện tại'] = loc['Thiên'];
   t['Màn hiện tại'] = loc['Màn'];
   t['Màn tiếp theo'] = loc['Màn tiếp theo'];
-  rebuildGuide(g, loc);
+  rebuildGuide(g, loc, { keepUnstarted: DL_PARSE_CTX.lockAct });
   if (key == null) g['Nguồn gốc'] = 'Không';
 
   const P = part || 'Đấu 1';
   const hero = r['Nhân vật chính'];
   hero['Huyết mạch'] = finishBloods(hero['Huyết mạch'], hero['Họ tên'] || 'Nhân vật chính');
   finishLuck(hero['Khí vận'], key);
-  finishPerson(hero, P, true);
-  fillCanonMoves(hero, hero['Họ tên'], P, key, true, SELF_CAP['Nhân vật chính'], selfTaken(hero));
-  hero['Chiến lực'] = calcPersonPower(hero, P);
+  finishPerson(hero, P, true, hero['Họ tên'], key);
   xlFinish(hero, true, false);
   if (hero['Họ tên'] && r['Nhân vật'][hero['Họ tên']]) delete r['Nhân vật'][hero['Họ tên']];
 
@@ -4363,9 +4453,7 @@ function finishRoot(r) {
     if (!Object.keys(p['Huyết mạch']).length) p['Huyết mạch'] = canonBloods(n, P, key) || (p['Xuất thân'] === 'Hồn thú' ? speciesBloods(p['Chủng tộc']) : null) || {};
     p['Huyết mạch'] = finishBloods(p['Huyết mạch'], n);
     fillCanonCoreSpirit(p, n, P, key);
-    finishPerson(p, P, false);
-    fillCanonMoves(p, n, P, key, false, SELF_CAP['NPC'], selfTaken(p));
-    p['Chiến lực'] = calcPersonPower(p, P);
+    finishPerson(p, P, false, n, key);
     xlFinish(p, false);
     p['Giai đoạn hảo cảm'] = affectionStage(p['Độ hảo cảm']);
   }
@@ -4584,6 +4672,67 @@ function advanceAges(prev, next, opts = {}) {
   }
 
   return { delta, aged, refresh };
+}
+
+const DL_PARSE_CTX = { lockAct: false, skipGodGuard: false };
+
+function buildExternalSchema(z, mainSchema, opts) {
+  const getExt = opts && typeof opts.getExtSchemas === 'function' ? opts.getExtSchemas : () => null;
+  const isExtRepair = opts && typeof opts.isExternalRepair === 'function' ? opts.isExternalRepair : () => false;
+  const forwardIssues = (ctx, err, prefix) => {
+    const list = err && Array.isArray(err.issues) ? err.issues : [];
+    for (const iss of list) {
+      ctx.addIssue({
+        code: 'custom',
+        message: iss.message || 'Trường không hợp lệ',
+        path: prefix.concat(Array.isArray(iss.path) ? iss.path : []),
+      });
+    }
+  };
+  return z.any().transform((input, ctx) => {
+    const raw = isObj(input) ? input : {};
+    const prevSkip = DL_PARSE_CTX.skipGodGuard;
+    const prevLock = DL_PARSE_CTX.lockAct;
+    let mainRes = null;
+    try {
+      DL_PARSE_CTX.skipGodGuard = !!isExtRepair();
+      DL_PARSE_CTX.lockAct = false;
+      mainRes = mainSchema.safeParse(raw);
+    } finally {
+      DL_PARSE_CTX.skipGodGuard = prevSkip;
+      DL_PARSE_CTX.lockAct = prevLock;
+    }
+    if (!mainRes || !mainRes.success) {
+      forwardIssues(ctx, mainRes && mainRes.error, []);
+      return z.NEVER;
+    }
+    const out = { ...raw, ...(isObj(mainRes.data) ? mainRes.data : {}) };
+    const reg = (() => { try { return getExt(); } catch (_) { return null; } })();
+    let extFailed = false;
+    if (isObj(raw['Cốt lõi tự sự'])) {
+      const cName = raw['Cốt lõi tự sự']['Cốt lõi'];
+      const cSc = reg && isObj(reg.core) && cName ? reg.core[cName] : null;
+      if (cSc && typeof cSc.safeParse === 'function') {
+        const cr = cSc.safeParse(raw['Cốt lõi tự sự']);
+        if (cr.success) out['Cốt lõi tự sự'] = cr.data;
+        else { forwardIssues(ctx, cr.error, ['Cốt lõi tự sự']); extFailed = true; }
+      } else {
+        out['Cốt lõi tự sự'] = raw['Cốt lõi tự sự'];
+      }
+    }
+    if (isObj(raw['Bàn tay vàng'])) {
+      const gName = raw['Bàn tay vàng']['Loại hình'];
+      const gSc = reg && isObj(reg.gf) && gName ? reg.gf[gName] : null;
+      if (gSc && typeof gSc.safeParse === 'function') {
+        const gr = gSc.safeParse(raw['Bàn tay vàng']);
+        if (gr.success) out['Bàn tay vàng'] = gr.data;
+        else { forwardIssues(ctx, gr.error, ['Bàn tay vàng']); extFailed = true; }
+      } else {
+        out['Bàn tay vàng'] = raw['Bàn tay vàng'];
+      }
+    }
+    return extFailed ? z.NEVER : out;
+  });
 }
 
 const installDLExt = (() => {
@@ -6113,15 +6262,31 @@ function gfPickLuckReward(lib, stat, tier, source, today, rand = Math.random) {
 
 function gfPrizeCategory(x) {
   if (!x) return 'Khác';
-  if (x['Hạng mục']) return x['Hạng mục'];
+  if (x['Điểm rơi'] === 'Công pháp') return 'Công pháp';
+  if (x['Loại hình'] || x['Hạng mục']) return x['Loại hình'] || x['Hạng mục'];
   const n = String(x['Tên gọi'] || '') + ' ' + String(x['Giải thích'] || '');
-  if (/ký ức|tâm đắc|thủ trát|thể ngộ|chiến ức|cảm ngộ/iu.test(n)) return 'Ký ức tu hành';
-  if (/đan|canh|hoàn|tán|dịch|lộ|rượu|tửu|mì|quả|thảo|chi|liên|sâm|hoa/iu.test(n)) return 'Đan dược ẩm thực';
-  if (/công|quyết|kinh|pháp|thuật|kiếm ý|hô hấp|bộ|đồng tử/iu.test(n) || x['Điểm rơi'] === 'Công pháp') return 'Công pháp';
+  if (/ký ức|tâm đắc|thủ trác|thể ngộ|chiến ức|cảm ngộ/iu.test(n)) return 'Ký ức tu hành';
+  if (/đan|thang|hoàn|tán|dịch|lộ|tửu|mì|quả|thảo|chi|liên|sâm|hoa/iu.test(n)) return 'Đan dược linh thực';
+  if (/công|quyết|kinh|pháp|thuật|kiếm ý|hô hấp|bộ|đồng/iu.test(n)) return 'Công pháp';
   if (/tinh huyết|huyết mạch|cốt|tủy|hồn hoàn|thú hồn/iu.test(n) || x['Điểm rơi'] === 'Hồn cốt' || x['Điểm rơi'] === 'Hồn hoàn') return 'Huyết mạch cốt hoàn';
-  if (/đồ|phương|quyển|phổ|trận/iu.test(n)) return 'Bí quyển bản vẽ';
+  if (/đồ|phương|quyển|phổ|trận/iu.test(n)) return 'Bí quyển đồ phổ';
   if (/kiếm|đao|thương|chùy|thuẫn|giáp|châm|pháo|kính|tháp|đỉnh|chung|ấn|xích|nhận/iu.test(n)) return 'Pháp bảo khí vật';
   return x['Điểm rơi'] || 'Kỳ vật';
+}
+
+const GF_ART_BASE_WEIGHT = 0.40;
+
+function gfOwnedArtNames(stat) {
+  const out = new Set();
+  const arts = stat && stat['Nhân vật chính'] && stat['Nhân vật chính']['Công pháp'];
+  if (arts && typeof arts === 'object' && !Array.isArray(arts)) {
+    for (const k of Object.keys(arts)) if (k && k.trim()) out.add(k.trim());
+  }
+  const pend = (stat && stat['Bàn tay vàng'] && Array.isArray(stat['Bàn tay vàng']['Chờ nhập sổ'])) ? stat['Bàn tay vàng']['Chờ nhập sổ'] : [];
+  for (const r of pend) {
+    if (r && r['Trạng thái'] === 'Chờ nhập sổ' && r['Điểm rơi'] === 'Công pháp' && r['Tên gọi']) out.add(String(r['Tên gọi']).trim());
+  }
+  return out;
 }
 
 function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1, seen = null, batch = null }) {
@@ -6130,7 +6295,7 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
   const band = gfStrengthBand(gfHeroEq(stat));
   const rawList = Array.isArray(pool) ? pool : (pool && (pool['Phần thưởng'] || pool['奖品'])) || [];
   const items = rawList.filter((x) => x && x['Phẩm cấp'] === tier && !(gfType !== 'Thâm Lam Cộng Điểm' && x['Điểm rơi'] === 'Bảng'));
-  let cand = items.filter((x) => !Array.isArray(x['Khoảng cường độ']) || !x['Khoảng cường độ'].length || x['Khoảng cường độ'].includes(band));
+  let cand = items.filter((x) => Array.isArray(x['Khoảng cường độ']) && x['Khoảng cường độ'].includes(band));
   if (!cand.length && items.length) {
     let bestDist = Infinity;
     for (const x of items) {
@@ -6141,18 +6306,34 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
     }
   }
 
+  const ownedArts = gfOwnedArtNames(stat);
+  if (ownedArts.size && cand.length > 1) {
+    const filtered = cand.filter((x) => !(x['Điểm rơi'] === 'Công pháp' && ownedArts.has(String(x['Tên gọi'] || '').trim())));
+    if (filtered.length) cand = filtered;
+  }
+
   let picked = null;
   if (cand.length === 1) {
     picked = cand[0];
   } else if (cand.length > 1) {
+    if (batch && !batch.drops) batch.drops = new Map();
     const seenSet = seen && typeof seen.has === 'function' ? seen : null;
-    const hasCustomWeight = !!(seenSet && seenSet.size) || !!batch;
+    const hasArt = cand.some((x) => x['Điểm rơi'] === 'Công pháp');
+    const hasCustomWeight = hasArt || !!(seenSet && seenSet.size) || !!batch;
     if (!hasCustomWeight) {
       picked = cand[Math.floor(rand() * cand.length)];
     } else {
       let totalW = 0;
       const weights = cand.map((x) => {
         let w = 1;
+        if (x['Điểm rơi'] === 'Công pháp') {
+          w *= GF_ART_BASE_WEIGHT;
+          if (batch && batch.drops) {
+            const artCnt = batch.drops.get('Công pháp') || 0;
+            if (artCnt >= 2) w *= 0.06;
+            else if (artCnt >= 1) w *= 0.22;
+          }
+        }
         if (batch && batch.names && batch.names.has(x['Tên gọi'])) w *= 0.001;
         else if (seenSet && seenSet.has(x['Tên gọi'])) w *= 0.05;
         if (batch && batch.sources) {
@@ -6179,6 +6360,10 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
         }
       }
     }
+    if (picked && picked['Điểm rơi'] === 'Công pháp' && ownedArts.has(String(picked['Tên gọi'] || '').trim())) {
+      const nonArts = cand.filter((x) => x['Điểm rơi'] !== 'Công pháp');
+      if (nonArts.length) picked = nonArts[Math.floor(rand() * nonArts.length)];
+    }
   }
 
   const highTier = GF_TIER_UP.indexOf(tier) >= GF_TIER_UP.indexOf('Tím');
@@ -6188,6 +6373,7 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
       if (batch) {
         if (batch.names) batch.names.add(lr['Tên gọi']);
         if (batch.cats) batch.cats.set('Khí vận', (batch.cats.get('Khí vận') || 0) + 1);
+        if (batch.drops) batch.drops.set('Khí vận', (batch.drops.get('Khí vận') || 0) + 1);
       }
       return lr;
     }
@@ -6207,9 +6393,11 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
   if (batch) {
     const src = picked['Xuất xứ'] || 'Đấu La';
     const cat = gfPrizeCategory(picked);
+    const drop = picked['Điểm rơi'] || 'Hành trang';
     if (batch.names) batch.names.add(picked['Tên gọi']);
     if (batch.sources) batch.sources.set(src, (batch.sources.get(src) || 0) + 1);
     if (batch.cats) batch.cats.set(cat, (batch.cats.get(cat) || 0) + 1);
+    if (batch.drops) batch.drops.set(drop, (batch.drops.get(drop) || 0) + 1);
   }
   const out = {
     "Tên gọi": picked['Tên gọi'],
@@ -6217,11 +6405,12 @@ function gfRollPoolReward({ pool, luckLib: lib, stat, gfType, tier, source, rand
     "Nguồn gốc": source,
     "Xuất xứ": picked['Xuất xứ'] || 'Đấu La',
     "Giải thích": picked['Giải thích'] || '',
-    "Điểm rơi": gfFixDropTarget(picked['Điểm rơi'] || 'Hành trang', part),
+    "Điểm rơi": gfFixDropTarget(picked['Điểm rơi'], picked['Xuất xứ'], part),
     "Ngày tháng": today,
     "Trạng thái": 'Chờ nhập sổ',
   };
-  if (picked['Hạng mục']) out['Hạng mục'] = picked['Hạng mục'];
+  if (picked['Phục sinh']) out['Phục sinh'] = true;
+  if (picked['Điểm rơi'] === 'Tiền tệ' && picked['Số lượng']) out['Số lượng'] = picked['Số lượng'];
   return out;
 }
 
@@ -6236,6 +6425,26 @@ function gfApplyTone(G, gfType, payload, win) {
   const desc = clip(payload['Mô tả'] || payload['描述'], 300);
   G['Khẩu vị'] = { "Tên gọi": name, "Xưng hô": call, "Thiết lập": preset, "Mô tả": desc };
   return { ok: true, "Khẩu vị": G['Khẩu vị'] };
+}
+
+function gfDiscardPending(G, payload = {}) {
+  if (!G || !Array.isArray(G['Chờ nhập sổ'])) return { ok: false, why: 'Không tìm thấy danh sách chờ nhập sổ' };
+  const idx = Number.isInteger(payload.idx) ? payload.idx : -1;
+  const wantName = typeof payload['Tên gọi'] === 'string' ? payload['Tên gọi'].trim() : (typeof payload['名称'] === 'string' ? payload['名称'].trim() : '');
+  let hit = -1;
+  if (idx >= 0 && idx < G['Chờ nhập sổ'].length) {
+    const item = G['Chờ nhập sổ'][idx];
+    if (item && item['Trạng thái'] === 'Chờ nhập sổ' && (!wantName || item['Tên gọi'] === wantName)) hit = idx;
+  }
+  if (hit < 0 && wantName) {
+    for (let i = G['Chờ nhập sổ'].length - 1; i >= 0; i -= 1) {
+      const item = G['Chờ nhập sổ'][i];
+      if (item && item['Trạng thái'] === 'Chờ nhập sổ' && item['Tên gọi'] === wantName) { hit = i; break; }
+    }
+  }
+  if (hit < 0) return { ok: false, why: 'Mục chờ nhập sổ này đã không còn trong danh sách' };
+  const [removed] = G['Chờ nhập sổ'].splice(hit, 1);
+  return { ok: true, "Tên gọi": removed['Tên gọi'], "Điểm rơi": removed['Điểm rơi'] || 'Khác' };
 }
 
 function gfRecentProse(env, maxMsgs = 4, maxChars = 1800) {
@@ -6517,6 +6726,26 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
       open = !open;
       renderBox();
     });
+    if (!root.__dlLedgerBound) {
+      root.__dlLedgerBound = true;
+      root.addEventListener('click', async (e) => {
+        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;
+        if (!dropBtn || dropBtn.disabled) return;
+        const lock = disabled(kit);
+        if (lock) { toast(root, lock); return; }
+        const rawIdx = Number(dropBtn.dataset.dropIdx);
+        const name = dropBtn.dataset.dropName || '';
+        dropBtn.disabled = true;
+        const r = await act('Bỏ qua chờ nhập sổ', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, "Tên gọi": name });
+        if (!r.ok) {
+          dropBtn.disabled = false;
+          toast(root, r.why || 'Bỏ qua thất bại');
+          return;
+        }
+        toast(root, `Đã bỏ qua 「${r['Tên gọi'] || name}」`);
+        if (r.stat && r.stat['Bàn tay vàng']) swap(root, 'ledger', ledger(r.stat['Bàn tay vàng'], 0));
+      });
+    }
   }
 
   function tasks(G, S) {
@@ -6543,24 +6772,31 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
     </section>`;
   }
 
-  function rewardCard(r, cls = '') {
+  function rewardCard(r, cls = '', opts = null) {
     const cross = r['Xuất xứ'] && r['Xuất xứ'] !== 'Đấu La';
+    const canDrop = !!(opts && opts.canDrop && r['Trạng thái'] === 'Chờ nhập sổ');
+    const dropLabel = r['Điểm rơi'] === 'Công pháp' ? 'Không học / Bỏ qua' : 'Bỏ qua';
     return `<article class="jp-rw ${cls}"${r['Phẩm cấp'] ? ` data-tier="${esc(r['Phẩm cấp'])}"` : ''}>
       <div class="jp-rw-h">${r['Phẩm cấp'] ? `<span class="jp-rw-t">${esc(r['Phẩm cấp'])}</span>` : ''}<b>${esc(r['Tên gọi'])}</b>${cross ? `<span class="jp-rw-x">Xuyên giới · ${esc(r['Xuất xứ'])}</span>` : ''}</div>
       ${r['Giải thích'] ? `<p>${esc(r['Giải thích'])}</p>` : ''}
-      <div class="jp-rw-f"><span class="to">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class="wait">Chờ nhập sổ chính văn</span>' : ''}</div>
+      <div class="jp-rw-f"><span class="to">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class="wait">Chờ nhập sổ chính văn</span>' : ''}${canDrop ? `<button type="button" class="jp-rw-drop" data-drop-pending="1" data-drop-idx="${opts.rawIdx}" data-drop-name="${esc(r['Tên gọi'])}" title="Xóa trực tiếp khỏi danh sách chờ nhập sổ (không hoàn phiếu, không quy đổi tiền)">${dropLabel}</button>` : ''}</div>
     </article>`;
   }
 
   function ledger(G, freshCount = 0) {
-    const list = (Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : []).filter((r) => r['Trạng thái'] === 'Chờ nhập sổ').slice().reverse();
+    const raw = Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : [];
+    const list = [];
+    for (let i = raw.length - 1; i >= 0; i -= 1) {
+      if (raw[i] && raw[i]['Trạng thái'] === 'Chờ nhập sổ') list.push({ r: raw[i], rawIdx: i });
+    }
     const log = Array.isArray(G['Nhật ký nhập sổ']) ? G['Nhật ký nhập sổ'] : [];
-    return `<section class="jp-sec" data-part="ledger"><h5 class="jp-st">Chờ nhập sổ<em>${list.length} mục · Sẽ vào sổ ở lượt chính văn tiếp theo</em></h5>
-      ${list.length ? `<div class="jp-lg">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class="jp-none">Không có phần thưởng đang chờ nhập sổ.</p>'}
-      ${log.length ? `<ol class="jp-log">${log.slice(0, 4).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}
+    const autoList = Array.isArray(G['Tóm tắt nhập thẳng']) ? G['Tóm tắt nhập thẳng'] : [];
+    return `<section class="jp-sec" data-part="ledger"><h5 class="jp-st">Chờ nhập sổ<em>${list.length} mục chờ xử lý${autoList.length ? ` · Tầng này đã nhập thẳng ${autoList.length} mục` : ' · Sẽ vào sổ ở lượt chính văn tiếp theo'}</em></h5>
+      ${autoList.length ? `<p class="jp-none" style="margin-bottom:8px;color:var(--ok)">Đã tự động vào túi (đã hiệu lực ở Hành trang / Ví tiền / Khí vận, lượt chính văn kế tiếp lướt qua): ${esc(autoList.slice(-12).join(', '))}${autoList.length > 12 ? ` và ${autoList.length - 12} mục khác` : ''}</p>` : ''}
+      ${list.length ? `<div class="jp-lg">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class="jp-none">Không có phần thưởng đang chờ nhập sổ.</p>'}
+      ${log.length ? `<ol class="jp-log">${log.slice(0, 8).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}
     </section>`;
   }
-
   function swap(root, part, html) {
     const old = root.querySelector(`[data-part="${part}"]`);
     const nu = frag(html);
@@ -6754,6 +6990,9 @@ ${extraSysColor}
 #dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:"→ ";color:var(--c1,#888)}
 #dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}
 #dl-root .jp-rw-f .wait::before{content:"";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}
+#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}
+#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}
 #dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}
 #dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}
 #dl-root .jp-log li{display:flex;gap:10px;list-style:none}
@@ -7001,7 +7240,9 @@ function createDLExtHost(hostDeps) {
     let liveVars = null;
     const rootSchema = buildRoot(() => (liveVars && liveVars.stat_data) || null);
     if (useExtBus) {
-      try { sw.registerVariableSchema = undefined; } catch (_) { /* ignore */ }
+      try { sw.registerVariableSchema = undefined; } catch (_) {
+        try { Object.defineProperty(sw, 'registerVariableSchema', { value: undefined, configurable: true, writable: true }); } catch (__) { /* ignore */ }
+      }
       evOn('mag_variable_initialized', (vars) => { liveVars = vars; });
       evOn('mag_command_parsed_for_zod', (vars) => { liveVars = vars; });
       regFn(rootSchema);
@@ -7454,6 +7695,8 @@ function createDLExtHost(hostDeps) {
         let res;
         if (action === 'Đổi khẩu vị' || action === '改口吻') {
           res = gfApplyTone(stat['Bàn tay vàng'], id, payload, W);
+        } else if (action === 'Bỏ qua chờ nhập sổ' || action === '舍弃待入账') {
+          res = gfDiscardPending(stat['Bàn tay vàng'], payload || {});
         } else if (typeof def.act === 'function') {
           const rewardZod = gfRewardSchema(zInst, K);
           const helpers = {
@@ -7818,7 +8061,62 @@ return () => createDLExtHost({
 /* Biến số Đấu La · Điểm vào script ZOD (build['py ghép dòng import'], Dùng chung/quy tắc.js, mục lục màn, zod/cấu trúc.js vào trước đoạn này)
  * Môi trường chạy: Script trợ lý tửu quán (tải theo kiểu module). z dùng zod 4 toàn cục có sẵn của trợ lý tửu quán, không kéo thêm zod ngoài.
  */
+const W = (() => { try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (_) { /* fallback */ } return window; })();
+const EXT_REPAIR_KEY = 'dl-ext-repair';
 const Schema = buildSchema(z);
+
+function extRepairEnabled() {
+  try {
+    if (W && W.localStorage && W.localStorage.getItem(EXT_REPAIR_KEY) === '0') return false;
+  } catch (_) { /* ignore */ }
+  return true;
+}
+
+function currentFloorSig() {
+  try {
+    const c = W.SillyTavern && typeof W.SillyTavern.getContext === 'function' ? W.SillyTavern.getContext() : null;
+    const chat = c && Array.isArray(c.chat) ? c.chat : null;
+    if (!chat || !chat.length) return null;
+    const cid = String(c.chatId || c.chat_id || '');
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+      const m = chat[i];
+      if (!m || m.is_user || m.is_system) continue;
+      const sw = m.swipe_id != null ? m.swipe_id : 0;
+      return `${cid}#${i}#${sw}`;
+    }
+  } catch (_) { /* ignore */ }
+  return null;
+}
+
+function latestFloorHasStat() {
+  try {
+    const c = W.SillyTavern && typeof W.SillyTavern.getContext === 'function' ? W.SillyTavern.getContext() : null;
+    const chat = c && Array.isArray(c.chat) ? c.chat : null;
+    if (!chat || !chat.length) return false;
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+      const m = chat[i];
+      if (!m || m.is_user || m.is_system) continue;
+      const v = typeof getVariables === 'function' ? getVariables({ type: 'message', message_id: i }) : null;
+      return !!(v && v.stat_data && typeof v.stat_data === 'object' && Object.keys(v.stat_data).length);
+    }
+  } catch (_) { /* ignore */ }
+  return false;
+}
+
+let settledFloorKey = null;
+let pendingAiTurn = false;
+let batchExtRepair = false;
+
+function syncInitialSettledFloor() {
+  pendingAiTurn = false;
+  settledFloorKey = latestFloorHasStat() ? currentFloorSig() : null;
+}
+
+function isSameFloorExternalRepair() {
+  if (!extRepairEnabled() || pendingAiTurn || !settledFloorKey) return false;
+  const sig = currentFloorSig();
+  return !!sig && sig === settledFloorKey;
+}
 
 // Chuyển cảnh xuyên phần, dọn sạch bảng chuyển màn và kiểm soát Khí vận đều phải đối chiếu dữ liệu trước và sau cập nhật, nên đặt trong sự kiện kết thúc cập nhật MVU
 
@@ -7833,10 +8131,20 @@ function takeBattleVerdict() {
   } catch (_) {}
   return null;
 }
-function refreshDerived(stat) {
+function refreshDerived(stat, opts) {
   const keep = SBC_NOTES.slice();
   const stampedVerdict = stat && stat['Chiến đấu'] && stat['Chiến đấu']['Phán quyết'] ? JSON.parse(JSON.stringify(stat['Chiến đấu']['Phán quyết'])) : null;
-  const fresh = Schema.parse(JSON.parse(JSON.stringify(stat)));
+  const prevLock = DL_PARSE_CTX.lockAct;
+  const prevSkip = DL_PARSE_CTX.skipGodGuard;
+  let fresh;
+  try {
+    DL_PARSE_CTX.lockAct = !!(opts && opts.lockAct);
+    DL_PARSE_CTX.skipGodGuard = !!(opts && opts.skipGodGuard);
+    fresh = Schema.parse(JSON.parse(JSON.stringify(stat)));
+  } finally {
+    DL_PARSE_CTX.lockAct = prevLock;
+    DL_PARSE_CTX.skipGodGuard = prevSkip;
+  }
   if (stampedVerdict && fresh['Chiến đấu']) fresh['Chiến đấu']['Phán quyết'] = stampedVerdict;
   Object.assign(stat, fresh);
   SBC_NOTES.length = 0;
@@ -7853,7 +8161,15 @@ function takeHeirPass() {
 
 async function watchCrossPart() {
   await waitGlobalInitialized('Mvu');
+  const tev = (window.tavern_events || W.tavern_events || {});
+  eventOn(tev.MESSAGE_RECEIVED || 'message_received', () => { pendingAiTurn = true; });
+  eventOn(tev.MESSAGE_SWIPED || 'message_swiped', () => { pendingAiTurn = true; });
+  eventOn(tev.CHAT_CHANGED || 'chat_id_changed', () => { W.setTimeout(syncInitialSettledFloor, 0); });
+  syncInitialSettledFloor();
+
   eventOn(Mvu.events.VARIABLE_UPDATE_ENDED, (variables, before) => {
+    const extRepair = batchExtRepair || isSameFloorExternalRepair();
+    batchExtRepair = false;
     const prev = before && before.stat_data, next = variables && variables.stat_data;
     const heir = takeHeirPass();
     try {
@@ -7865,7 +8181,7 @@ async function watchCrossPart() {
     }
     try {
       const ageRes = advanceAges(prev, next, { heir });
-      if (ageRes.refresh) refreshDerived(next);
+      if (ageRes.refresh) refreshDerived(next, { skipGodGuard: extRepair });
       if (ageRes.aged.length || ageRes.refresh) console.info(`[Đấu La ZOD] Tự động cộng +${ageRes.delta} năm`, ageRes.aged);
     } catch (e) {
       console.error('[Đấu La ZOD] Tự động tăng tuổi thất bại, giữ nguyên như AI viết', e);
@@ -7877,8 +8193,8 @@ async function watchCrossPart() {
       console.error('[Đấu La ZOD] Kiểm soát Khí vận thất bại, Khí vận giữ nguyên như AI viết', e);
     }
     try {
-      const r = settleTraining(prev, next);
-      if (r.refresh) refreshDerived(next);
+      const r = settleTraining(prev, next, { externalRepair: extRepair });
+      if (r.refresh) refreshDerived(next, { skipGodGuard: extRepair });
       if (r.log.length) console.info('[Đấu La ZOD] Kết toán Tu Hành Bạ', r.log);
     } catch (e) {
       console.error('[Đấu La ZOD] Kết toán Tu Hành Bạ thất bại, giữ nguyên như AI viết', e);
@@ -7887,17 +8203,21 @@ async function watchCrossPart() {
       const verdict = takeBattleVerdict();
       if (verdict && next) {
         settleBattleDice(prev, next, verdict);
-        refreshDerived(next);
+        refreshDerived(next, { skipGodGuard: extRepair });
       }
     } catch (e) {
       console.error('[Đấu La ZOD] Ghi sổ xúc xắc đối kháng thất bại, giữ nguyên biến số', e);
     }
     try {
-      const log = guardSect(prev, next, Math.random, { heir });
+      const log = guardSect(prev, next, Math.random, { heir, externalRepair: extRepair });
       if (log && log.log.length) console.info('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch', log.log);
+      if (extRepair && next) refreshDerived(next, { skipGodGuard: true });
     } catch (e) {
       console.error('[Đấu La ZOD] Kiểm soát Tông môn Huyết mạch thất bại, giữ nguyên như AI viết', e);
     }
+    pendingAiTurn = false;
+    const sig = currentFloorSig();
+    if (sig) settledFloorKey = sig;
   });
 }
 
@@ -7905,7 +8225,52 @@ $(() => {
   if (typeof installDLExt === 'function') {
     try { installDLExt(); } catch (e) { console.error('[Đấu La ZOD] Gắn máy chủ mở rộng thất bại', e); }
   }
+  try {
+    W.__DL_REFRESH_DERIVED__ = (stat) => { if (stat && typeof stat === 'object') refreshDerived(stat, { skipGodGuard: extRepairEnabled() }); };
+  } catch (_) { /* ignore */ }
+  const rawRegVarSchema = typeof window !== 'undefined' && typeof window.registerVariableSchema === 'function'
+    ? window.registerVariableSchema
+    : (typeof registerVariableSchema === 'function' ? registerVariableSchema : null);
+  const ExternalSchema = buildExternalSchema(z, Schema, {
+    getExtSchemas: () => (W && W.__DL_EXT_SCHEMAS__) || null,
+    isExternalRepair: () => extRepairEnabled(),
+  });
+  let extSchemaReg = false;
+  if (rawRegVarSchema) {
+    const wrappedReg = (_sc, opts) => {
+      extSchemaReg = true;
+      return rawRegVarSchema(z.object({ stat_data: ExternalSchema }), opts || { type: 'message' });
+    };
+    try { window.registerVariableSchema = wrappedReg; } catch (_) {
+      try { Object.defineProperty(window, 'registerVariableSchema', { value: wrappedReg, configurable: true, writable: true }); } catch (__) { /* ignore */ }
+    }
+  }
+  eventOn('mag_command_parsed_for_zod', () => {
+    DL_PARSE_CTX.lockAct = true;
+    batchExtRepair = isSameFloorExternalRepair();
+    DL_PARSE_CTX.skipGodGuard = batchExtRepair;
+  });
   registerMvuSchema(Schema);
+  eventOn('mag_command_parsed_for_zod', () => {
+    DL_PARSE_CTX.lockAct = false;
+    DL_PARSE_CTX.skipGodGuard = false;
+  });
+  eventOn('mag_command_parsed_ended_for_zod', (variables) => {
+    DL_PARSE_CTX.lockAct = false;
+    const ext = batchExtRepair;
+    DL_PARSE_CTX.skipGodGuard = false;
+    const stat = variables && variables.stat_data;
+    if (!stat || typeof stat !== 'object' || !stat['Thời không'] || !stat['Nhân vật chính']) return;
+    try {
+      if (stat['Chỉ dẫn nguyên tác'] && typeof stat['Chỉ dẫn nguyên tác'] === 'object') {
+        W.__DL_SETTLED_GUIDE__ = { guide: JSON.parse(JSON.stringify(stat['Chỉ dẫn nguyên tác'])), at: Date.now() };
+      }
+    } catch (_) { /* ignore */ }
+    try { refreshDerived(stat, { lockAct: false, skipGodGuard: ext }); } catch (e) { console.warn('[Đấu La ZOD] Kết toán chuyển màn cuối lô thất bại', e); }
+  });
+  if (rawRegVarSchema && !extSchemaReg) {
+    try { rawRegVarSchema(z.object({ stat_data: ExternalSchema }), { type: 'message' }); } catch (_) { /* ignore */ }
+  }
   watchCrossPart();
 });
 // DL-VN-REMOTE-END
