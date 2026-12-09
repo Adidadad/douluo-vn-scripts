@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.1.1 (Tối ưu MutationObserver cho Tầng Đấu La):",
+    "  • Bỏ qua sớm các thay đổi DOM thuộc widget/frontend của TavernHelper (.TH-render, .TH-streaming) ngay đầu MutationObserver của Tầng Đấu La, giảm quét lại thừa khi chạy kèm Preset làm đẹp giao diện.",
     "v2.1.0 (Port Raw v3.1.1 → v3.2.1 · Thức Tỉnh Võ Hồn, Công Pháp & Sửa Cập nhật nóng):",
     "  • Thêm Điện Thức Tỉnh Võ Hồn & Đồ Giám 3.064 Võ Hồn Việt hóa lúc mở đầu, biến «Giới thiệu» Võ Hồn và mục «Thiết lập nhân vật chi tiết (tùy chọn)» ở màn chọn thân phận.",
     "  • Nâng cấp Chiến lực & Xúc xắc: Song sinh / Tam sinh lấy phẩm chất Võ Hồn cao nhất; thuộc tính Cực Trí cộng thưởng bản nguyên và cộng/trừ ±2 (triệt tiêu ±1) khi đối kháng; chống tràn công pháp khi Quay Thưởng kèm nút «Bỏ qua chờ nhập sổ» & «Quên công pháp» trên Thanh trạng thái.",
@@ -484,7 +486,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "1bb97fa94c42",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "count": 980
   }
 }
