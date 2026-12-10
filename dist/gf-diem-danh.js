@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-diem-danh.js 2.1.1
+// DL-VN-REMOTE gf-diem-danh.js 2.1.2
 // Đấu La Bàn Tay Vàng · Điểm Danh Check-in
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
