@@ -1,5 +1,5 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.1.3 (Mở rộng móc Định Quỹ hỗ trợ thêm bậc Đỏ & Tím):",
+    "  • Nâng cấp móc mở rộng cục bộ trong Quay Thưởng (cổng phụ __DL_GACHA_WISH__) hỗ trợ thêm 2 bậc Đỏ và Tím bên cạnh Thải / Kim mà vẫn giữ nguyên toàn bộ tỉ lệ gốc 38/28/20/9.5/4/0.5% và bảo hiểm 20/60/120.",
     "v2.1.2 (Mở rộng bể Quay Thưởng lên 2.258 món · Hướng 1 + Hướng 2):",
     "  • Bổ sung 561 kỳ trân Việt hóa hoàn chỉnh từ 16 tác phẩm mới: 4 bộ Thần thoại/Tiên hiệp (Hồng Hoang Phong Thần, Tây Du Thần Thoại, Thục Sơn Kiếm Hiệp Truyện, Phật Bản Thị Đạo), 2 game (Hắc Thần Thoại: Ngộ Không, Sekiro) và 10 Anime/Light Novel (Fate / Type-Moon, Naruto, One Piece, Bleach, Hunter x Hunter, Jujutsu Kaisen, Kimetsu no Yaiba, Tensura, Overlord, Frieren), nâng tổng kho Quay Thưởng lên 2.258 món.",
     "  • Giữ nguyên tỉ lệ gốc 38/28/20/9.5/4/0.5%, bảo hiểm 20/60/120, chống tràn công pháp và móc nối mở rộng cục bộ.",
@@ -489,7 +491,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "1bb97fa94c42",
-    "version": "2.1.2",
+    "version": "2.1.3",
     "count": 980
   }
 }

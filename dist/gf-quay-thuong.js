@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-quay-thuong.js 2.1.2
+// DL-VN-REMOTE gf-quay-thuong.js 2.1.3
 // Đấu La Bàn Tay Vàng · Quay Thưởng
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -21818,7 +21818,7 @@ try {
   const _wh = _wishHost();
   if (_wh && typeof GF_POOL !== 'undefined' && Array.isArray(GF_POOL)) {
     _wh.__DL_GACHA_WISH_POOL__ = GF_POOL
-      .filter((x) => x && (x['Phẩm cấp'] === 'Thải' || x['Phẩm cấp'] === 'Kim'))
+      .filter((x) => x && (x['Phẩm cấp'] === 'Thải' || x['Phẩm cấp'] === 'Kim' || x['Phẩm cấp'] === 'Đỏ' || x['Phẩm cấp'] === 'Tím'))
       .map((x) => ({
         "Tên gọi": x['Tên gọi'],
         "Phẩm cấp": x['Phẩm cấp'],
@@ -21863,27 +21863,51 @@ function gachaOddsTable(noRainbowCount) {
     cut = Number((cut - take).toFixed(4));
   }
   const wish = readGachaWish();
-  const wRb = wish && wish['Thải'] && wish['Thải'].enabled && typeof wish['Thải'].rate === 'number' && Number.isFinite(wish['Thải'].rate) ? wish['Thải'].rate : null;
-  const wGd = wish && wish['Kim'] && wish['Kim'].enabled && typeof wish['Kim'].rate === 'number' && Number.isFinite(wish['Kim'].rate) ? wish['Kim'].rate : null;
-  if (wRb === null && wGd === null) return [['Thải', stockRb], ...base.reverse()];
+  const wishTiers = ['Thải', 'Kim', 'Đỏ', 'Tím'];
+  const wishRates = {};
+  let hasOverride = false;
+  for (const t of wishTiers) {
+    const sl = wish && wish[t];
+    if (sl && sl.enabled && typeof sl.rate === 'number' && Number.isFinite(sl.rate)) {
+      wishRates[t] = sl.rate;
+      hasOverride = true;
+    }
+  }
+  if (!hasOverride) return [['Thải', stockRb], ...base.reverse()];
 
   const clampPct = (v, hi) => Math.min(hi, Math.max(0, Number(Number(v).toFixed(4))));
-  const rb = clampPct(wRb !== null ? wRb : stockRb, 100);
-  const gd = clampPct(wGd !== null ? wGd : base[4][1], Math.max(0, 100 - rb));
-  const rem = Math.max(0, Number((100 - rb - gd).toFixed(4)));
-  const low = base.slice(0, 4).map(([k, v]) => [k, v]); // Trắng, Vàng, Tím, Đỏ
-  const lowSum = Number(low.reduce((a, x) => a + x[1], 0).toFixed(4));
-  let diff = Number((lowSum - rem).toFixed(4));
+  const stockMap = {
+    'Thải': stockRb,
+    'Kim': base[4][1],
+    'Đỏ': base[3][1],
+    'Tím': base[2][1],
+    'Vàng': base[1][1],
+    'Trắng': base[0][1],
+  };
+  const finalMap = {};
+  let remaining = 100;
+  for (const t of wishTiers) {
+    if (t in wishRates) {
+      const val = clampPct(wishRates[t], remaining);
+      finalMap[t] = val;
+      remaining = Math.max(0, Number((remaining - val).toFixed(4)));
+    }
+  }
+  const lowToHigh = ['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải'].filter((t) => !(t in finalMap));
+  for (const t of lowToHigh) finalMap[t] = stockMap[t];
+  const freeSum = Number(lowToHigh.reduce((a, t) => a + finalMap[t], 0).toFixed(4));
+  let diff = Number((freeSum - remaining).toFixed(4));
   if (diff > 0) {
-    for (let i = 0; i < low.length && diff > 0; i += 1) {
-      const take = Math.min(low[i][1], diff);
-      low[i][1] = Number((low[i][1] - take).toFixed(4));
+    for (let i = 0; i < lowToHigh.length && diff > 0; i += 1) {
+      const t = lowToHigh[i];
+      const take = Math.min(finalMap[t], diff);
+      finalMap[t] = Number((finalMap[t] - take).toFixed(4));
       diff = Number((diff - take).toFixed(4));
     }
-  } else if (diff < 0) {
-    low[0][1] = Number((low[0][1] - diff).toFixed(4));
+  } else if (diff < 0 && lowToHigh.length > 0) {
+    finalMap[lowToHigh[0]] = Number((finalMap[lowToHigh[0]] - diff).toFixed(4));
   }
-  return [['Thải', rb], ['Kim', gd], ...low.reverse()];
+  return ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'].map((t) => [t, finalMap[t]]);
 }
 
 const GACHA_EGG_NAME = 'Ánh Nhìn Của Tác Giả';
@@ -21958,7 +21982,7 @@ function gachaDraw(stat, n, rand = Math.random) {
     C['Tích lũy'] += 1;
 
     const wishCfg = readGachaWish();
-    const wSlot = wishCfg && (tier === 'Thải' || tier === 'Kim') && wishCfg[tier] && wishCfg[tier].enabled ? wishCfg[tier] : null;
+    const wSlot = wishCfg && (tier === 'Thải' || tier === 'Kim' || tier === 'Đỏ' || tier === 'Tím') && wishCfg[tier] && wishCfg[tier].enabled ? wishCfg[tier] : null;
     let reward = null;
     if (wSlot && wSlot.target) {
       const picked = pool.find((x) => x && x['Phẩm cấp'] === tier && x['Tên gọi'] === wSlot.target);
