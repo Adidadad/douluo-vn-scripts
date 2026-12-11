@@ -1,4 +1,4 @@
-// DL-VN-REMOTE fem-ctrl.js 2.2.3
+// DL-VN-REMOTE fem-ctrl.js 2.2.4
 /**
  * @name Bộ điều khiển Nữ Hóa & Thế Giới Thư Đấu La Đại Lục
  * @description Sleek Dark Scrollbar + Compact Data-Driven Rules + Shadow DOM Isolation + Context-Key Guard + Epoch Race-Guard (Hologram V7.5.1)
@@ -430,6 +430,7 @@
   let wbEntries = [];
   let wbBookName = '';
   let isWbSyncing = false;
+  let wbDirty = true;
 
   const extractEntriesArr = (entries) => Array.isArray(entries) ? entries : entries?.entries ? Object.values(entries.entries) : Object.values(entries || {});
 
@@ -445,6 +446,7 @@
       if (!arr.length) return false;
       wbBookName = name;
       wbEntries = arr;
+      wbDirty = false;
       updateActiveRulesFromEntries(wbEntries);
       return true;
     } catch (_) { return false; }
@@ -936,7 +938,7 @@
 
     registerTrackedEvent(evOn, evRemove, evs.CHAT_CHANGED || 'chat_changed', async () => {
       if (!runtimeActive) return;
-      wbEntries = []; wbBookName = '';
+      wbEntries = []; wbBookName = ''; wbDirty = true;
       await scanWorldbook();
       if (shadowRoot) initPanel();
     });
@@ -944,6 +946,7 @@
     let isEnforcingBaseLock = false;
     async function enforceBaseLocksPass() {
       if (!runtimeActive || isWbSyncing || isEnforcingBaseLock || !DOULUO_CFG.autoDisableBase || !wbBookName) return;
+      if (!shadowRoot && !getActiveRules().length) return;
       isEnforcingBaseLock = true;
       try {
         await scanWorldbook();
@@ -962,12 +965,16 @@
 
     registerTrackedEvent(evOn, evRemove, evs.WORLDINFO_UPDATED || 'worldinfo_updated', () => {
       if (!runtimeActive || isWbSyncing) return;
+      wbDirty = true;
       clearTimerGroup(lockSettleTimers);
-      for (const d of [0, 250, 800]) scheduleTimer(enforceBaseLocksPass, d, lockSettleTimers);
+      scheduleTimer(enforceBaseLocksPass, 600, lockSettleTimers);
     });
 
     registerTrackedEvent(evOn, evRemove, evs.GENERATION_STARTED || 'generation_started', async () => {
-      if (runtimeActive) { protectedGenderbendBlocks.clear(); await scanWorldbook(); }
+      if (runtimeActive) {
+        protectedGenderbendBlocks.clear();
+        if (wbDirty || !wbEntries.length) await scanWorldbook();
+      }
     });
 
     registerTrackedEvent(evOn, evRemove, evs.WORLD_INFO_ACTIVATED || 'world_info_activated', entries => {
@@ -1031,7 +1038,7 @@
     if (!runtimeActive) return;
     loadSavedCfg();
     setupPromptInterceptors();
-    window.setTimeout(() => { if (runtimeActive) scanWorldbook(); }, 1000);
+    window.setTimeout(() => { if (runtimeActive) scanWorldbook(); }, 2500);
 
     const evOn = typeof eventOn === 'function' ? eventOn : hostWin.TavernHelper?.eventOn;
     const evRemove = typeof eventRemoveListener === 'function' ? eventRemoveListener : hostWin.TavernHelper?.eventRemoveListener;

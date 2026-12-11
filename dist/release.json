@@ -1,5 +1,5 @@
 {
-  "version": "2.2.3",
+  "version": "2.2.4",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.4 (Sửa cắt xén trang bìa Khai cuộc, tự khởi tạo [initvar] tầng 0 & tối ưu mượt như bản gốc):",
+    "  • Sửa cắt xén trang bìa Khai cuộc (bỏ giới hạn max-height/aspect-ratio cứng để nút Cập nhật và 4 tên phần hiển thị trọn vẹn, đồng thời sửa đúng mã bước «Tu vi» / «Hạ bút» và nới khoảng trống con dấu đỏ).",
+    "  • Tự động bổ sung biến [initvar] vào tầng #0 nếu cuộc trò chuyện chưa có biến khởi tạo — Thanh trạng thái hiện ngay dưới tầng #0 giống bản gốc và không còn báo lỗi thiếu [initvar] khi bấm Hạ bút khai cuộc.",
+    "  • Tối ưu hiệu năng ngang bản gốc v3.4.0: cache trạng thái Worldbook 45 giây khi mở bìa, không xóa cache định dạng hay quét lại toàn chat khi đổi 17 theme Thanh trạng thái, và Bộ điều khiển Nữ Hóa chỉ đọc Worldbook khi dữ liệu thực sự đổi.",
     "v2.2.3 (Sửa bố cục Bước 12 Khai cuộc & Đồng bộ Nền gốc theo 17 chủ đề Thanh trạng thái):",
     "  • Sửa Bảng đối chiếu hồ sơ ở Bước 12 (Hạ bút): mở rộng cột nhãn, khóa nút «Sửa» không rớt chữ dọc giúp khung xác nhận gọn đúng chiều cao; sửa con dấu đỏ thành «Hạ bút / thành thư» và rút gọn nhãn 12 bước dưới thanh tiến trình.",
     "  • Nâng cấp chế độ «Nền gốc» của Chính văn (Tầng Đấu La): khi bật Nền gốc, màu viền, đường kẻ, gạch chân lời thoại, thẻ kỹ năng/tâm thanh và nút Aa sẽ tự động đổi theo đúng 17 chủ đề đang chọn trong Cài đặt Thanh trạng thái.",
@@ -522,7 +526,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.3",
+    "version": "2.2.4",
     "count": 983
   },
   "openingMedia": {
