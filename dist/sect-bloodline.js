@@ -1,4 +1,4 @@
-// DL-VN-REMOTE sect-bloodline.js 2.2.7
+// DL-VN-REMOTE sect-bloodline.js 2.2.8
 // Đấu La Tông Môn Huyết Mạch (Tông Môn · Huyết Mạch · Thành Tựu · Truyền Thừa Đổi Đời)
 ;(function () {
 'use strict';

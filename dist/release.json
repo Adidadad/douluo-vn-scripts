@@ -1,5 +1,5 @@
 {
-  "version": "2.2.7",
+  "version": "2.2.8",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.8 (Mở rộng bể Quay Thưởng +315 kỳ trân Bậc S · 15 bộ hợp Đấu La nhất):",
+    "  • Bổ sung trọn bộ 315 kỳ trân Việt hóa (Nhóm Bậc S · 15 bộ tương thích cao nhất với Đấu La), nâng tổng kho Quay Thưởng từ 2.258 lên 2.573 món (73 bộ): Tiên Kiếm Kỳ Hiệp Truyện (18), Hiên Viên Kiếm (8), Thiên Long Bát Bộ (6), Thiến Nữ U Hồn (3), Bạch Xà Truyện (3), Inuyasha (39), Shaman King (37), Yu Yu Hakusho (37), Fairy Tail (39), Black Clover (37), Thất Đại Tội (37), Fullmetal Alchemist (26), Solo Leveling (12), Tower of God (8) và Toàn Trí Độc Giả (5).",
+    "  • Giữ nguyên tỉ lệ gốc 38/28/20/9,5/4/0,5%, bảo hiểm 20/60/120, chống tràn công pháp, Cửa Hàng Vạn Giới và tương thích tự động với script Định Quỹ.",
     "v2.2.7 (Sửa ánh xạ Tinh Khung về Đầu Cuối Liên Bang & sửa rớt dòng nút A-/A+):",
     "  • Đưa ánh xạ chế độ «Cổ điển» của theme Tinh Khung Vạn Tượng (xingqiong) về đúng bộ khung Thiết Bị Đầu Cuối Liên Bang (zhongduan) y hệt bản v2.1.4.",
     "  • Sửa nút A- / A+ trong bảng Aa giữ trên 1 dòng không bị rớt chữ dọc.",
@@ -534,7 +537,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.7",
+    "version": "2.2.8",
     "count": 983
   },
   "openingMedia": {
