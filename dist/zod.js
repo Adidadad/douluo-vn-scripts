@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 2.1.4
+// DL-VN-REMOTE zod.js 2.2.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -60,7 +60,7 @@ function parseAmount(v) {
   if (isNum(v)) return v;
   if (typeof v !== 'string') return null;
   const s = v.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '').replace(/\s+/g, ' ').trim()
-    .replace(/\s*(?:cấp|điểm|%|％)$/iu, '').replace(/(?<=\d)\s*năm$/iu, '').replace(/\s+năm$/iu, (m, off, str) => (/(?:^|\s)(?:linh|lẻ)$/iu.test(str.slice(0, off)) ? m : '')).replace(/^(?:khoảng|gần|hơn|xấp xỉ|ước chừng)\s+/iu, '');
+    .replace(/\s*(?:chữ\s*đấu\s*khải|chữ|字斗铠|字|cấp|điểm|%|％)$/iu, '').replace(/(?<=\d)\s*năm$/iu, '').replace(/\s+năm$/iu, (m, off, str) => (/(?:^|\s)(?:linh|lẻ)$/iu.test(str.slice(0, off)) ? m : '')).replace(/^(?:khoảng|gần|hơn|xấp xỉ|ước chừng)\s+/iu, '');
   if (!s) return null;
   let m = s.match(/^(-?\d+(?:\.\d+)?)\s*(nghìn|ngàn|vạn|triệu|ức)?$/iu);
   if (m) {
@@ -1825,7 +1825,12 @@ const ALIAS = Object.freeze({
   "Chỉ lệnh chiến thuật": { 'Thường quy': 'Giao phong thường quy', 'Bình thường': 'Giao phong thường quy', 'Cường công': 'Dốc toàn lực cường công', 'Toàn lực': 'Dốc toàn lực cường công', 'Du đấu': 'Du đấu tích thế', 'Tích thế': 'Du đấu tích thế', 'Tử thủ': 'Tử thủ chống đỡ', 'Phòng thủ': 'Tử thủ chống đỡ', 'Át chủ bài': 'Át chủ bài sát khí', 'Sát khí': 'Át chủ bài sát khí', 'Đột vây': 'Cưỡng ép đột vây', 'Rút lui': 'Cưỡng ép đột vây', 'Chạy trốn': 'Cưỡng ép đột vây', '常规交锋': 'Giao phong thường quy', '全力强攻': 'Dốc toàn lực cường công', '游斗蓄势': 'Du đấu tích thế', '死守硬抗': 'Tử thủ chống đỡ', '底牌杀器': 'Át chủ bài sát khí', '强行突围': 'Cưỡng ép đột vây' },
   "Loại hiệu quả": { "Tăng ích": 'Gia thành', "Nâng cao": 'Gia thành', "Tăng phúc": 'Gia thành', "Giảm ích": 'Hạn chế', "Suy yếu": 'Hạn chế', "Áp chế": 'Hạn chế', "Bảo để": 'Bảo đáy', "Giới hạn dưới": 'Bảo đáy', "Giới hạn trên": 'Giới hạn trên', "Phong ấn": 'Giới hạn trên' },
   "Căn cứ thiết lập": { "Nguyên tác": 'Nguyên văn', "Suy đoán": 'Suy định', "Suy luận": 'Suy định', "Tự định": 'Quy tắc thẻ này', "Sáng tác gốc": 'Quy tắc thẻ này' },
-  "Trạng thái Đấu khải": { "Trang bị": 'Đang trang bị', "Đang mặc": 'Đang trang bị', "Mặc giáp": 'Đang trang bị', "Thu": 'Thu lại', "Chưa trang bị": 'Thu lại' },
+  "Trạng thái Đấu khải": {
+    "Trang bị": 'Đang trang bị', "Đang trang bị": 'Đang trang bị', "Đã trang bị": 'Đang trang bị', "Đang mặc": 'Đang trang bị', "Mặc": 'Đang trang bị', "Mặc giáp": 'Đang trang bị', "Phụ thể": 'Đang trang bị', "Hợp thể": 'Đang trang bị', "Kích hoạt": 'Đang trang bị', "Triển khai": 'Đang trang bị', "Đang sử dụng": 'Đang trang bị', "Sử dụng": 'Đang trang bị', "Bình thường": 'Đang trang bị', "Đang tác chiến": 'Đang trang bị',
+    "穿戴": 'Đang trang bị', "穿戴中": 'Đang trang bị', "已穿戴": 'Đang trang bị', "穿着": 'Đang trang bị', "着甲": 'Đang trang bị', "着装": 'Đang trang bị', "着装中": 'Đang trang bị', "已装备": 'Đang trang bị', "装备中": 'Đang trang bị', "装备": 'Đang trang bị', "使用中": 'Đang trang bị', "使用": 'Đang trang bị', "披挂": 'Đang trang bị', "附体": 'Đang trang bị', "融体": 'Đang trang bị', "合体": 'Đang trang bị', "展开": 'Đang trang bị', "展开中": 'Đang trang bị', "激活": 'Đang trang bị', "护体": 'Đang trang bị', "正常": 'Đang trang bị', "作战中": 'Đang trang bị',
+    "Thu": 'Thu lại', "Thu lại": 'Thu lại', "Chưa trang bị": 'Thu lại', "Chưa mặc": 'Thu lại', "Tháo ra": 'Thu lại', "Cởi ra": 'Thu lại', "Ký gửi": 'Thu lại', "Hư hỏng": 'Thu lại', "Tổn hại": 'Thu lại',
+    "收": 'Thu lại', "收起": 'Thu lại', "未穿戴": 'Thu lại', "未装备": 'Thu lại', "卸下": 'Thu lại', "脱下": 'Thu lại', "寄存": 'Thu lại', "损毁": 'Thu lại', "破损": 'Thu lại',
+  },
   "Giới tính": { "Nam": 'Nam', "Nữ": 'Nữ', "男性": 'Nam', "女性": 'Nữ', "男": 'Nam', "女": 'Nữ' },
   "Phẩm cấp khí vận": { "Thất thải": 'Thải', "Cầu vồng": 'Thải', "彩": 'Thải', "彩色": 'Thải', "七彩": 'Thải', "Vàng kim": 'Kim', "Kim sắc": 'Kim', "金": 'Kim', "金色": 'Kim', "Đỏ thắm": 'Đỏ', "Hồng": 'Đỏ', "红": 'Đỏ', "红色": 'Đỏ', "Tím sẫm": 'Tím', "Tử": 'Tím', "紫": 'Tím', "紫色": 'Tím', "Hoàng": 'Vàng', "黄": 'Vàng', "黄色": 'Vàng', "Bạch": 'Trắng', "白": 'Trắng', "白色": 'Trắng', "Ác vận": 'Ách', "Hắc": 'Ách', "Đen": 'Ách', "厄": 'Ách', "厄运": 'Ách', "黑": 'Ách', "黑色": 'Ách', "Tuyệt mệnh": 'Tuyệt', "Tử kiếp": 'Tuyệt', "绝": 'Tuyệt', "绝命": 'Tuyệt', "死劫": 'Tuyệt' },
   "Hạng mục từ khóa": { "Mệnh số": 'Mệnh cách', "Thiên mệnh": 'Mệnh cách', "命格": 'Mệnh cách', "命数": 'Mệnh cách', "天命": 'Mệnh cách', "Thể phách": 'Thể chất', "体质": 'Thể chất', "体魄": 'Thể chất', "Huyết thống": 'Huyết mạch', "血脉": 'Huyết mạch', "血统": 'Huyết mạch', "Kỳ ngộ": 'Cơ duyên', "机缘": 'Cơ duyên', "奇遇": 'Cơ duyên', "Tâm cảnh": 'Tâm tính', "Tính tình": 'Tâm tính', "心性": 'Tâm tính', "心境": 'Tâm tính', "性情": 'Tâm tính' },
@@ -3359,11 +3364,38 @@ function xlWho(next, who) {
 }
 function settleTraining(prev, next, opts = {}) {
   const extRepair = !!(opts && opts.externalRepair);
+  const narrativeOnly = opts.narrativeOnly != null ? !!opts.narrativeOnly : !!(next && next['Nâng cấp tự sự'] === true);
   const log = [], notes = [];
   let refresh = false;
   if (!isObj(next) || !isObj(next['Nhân vật chính'])) return { log, refresh };
   const rows = xlTicketRows(next);
   next['Khóa đơn'] = [];
+  if (opts.syncNarrativeFlag) {
+    if (narrativeOnly) next['Nâng cấp tự sự'] = true;
+    else delete next['Nâng cấp tự sự'];
+  } else if (next['Nâng cấp tự sự'] !== true) {
+    delete next['Nâng cấp tự sự'];
+  }
+  if (narrativeOnly) {
+    const heroName = next['Nhân vật chính']['Họ tên'], oldHeroName = isObj(prev) && isObj(prev['Nhân vật chính']) ? prev['Nhân vật chính']['Họ tên'] : '';
+    const swapped = !!(oldHeroName && heroName && oldHeroName !== heroName);
+    if (swapped && isObj(next['Nhân vật']) && next['Nhân vật'][oldHeroName] && isObj(prev['Nhân vật chính']['Tu Hành Bạ'])) {
+      next['Nhân vật'][oldHeroName]['Tu Hành Bạ'] = xlBook(prev['Nhân vật chính']['Tu Hành Bạ']);
+    }
+    for (const key of ['Nhân vật chính', ...Object.keys(next['Nhân vật'] || {})]) {
+      const hero = key === 'Nhân vật chính';
+      const p = hero ? next['Nhân vật chính'] : next['Nhân vật'][key];
+      if (!isObj(p)) continue;
+      delete p['Lý do tăng cấp'];
+      let o = isObj(prev) ? (hero ? prev['Nhân vật chính'] : prev['Nhân vật'] && prev['Nhân vật'][key]) : null;
+      if (hero && swapped) o = (prev && prev['Nhân vật'] && prev['Nhân vật'][heroName]) || null;
+      const hadBook = isObj(o && o['Tu Hành Bạ']) || (!hero && swapped && key === oldHeroName && isObj(p['Tu Hành Bạ']));
+      if (hadBook) p['Tu Hành Bạ'] = xlBook(o && isObj(o['Tu Hành Bạ']) ? o['Tu Hành Bạ'] : p['Tu Hành Bạ']);
+      else if (!hero) delete p['Tu Hành Bạ'];
+      xlFinish(p, hero);
+    }
+    return { log, refresh };
+  }
   if (!isObj(prev) || !isObj(prev['Nhân vật chính'])) {
     if (rows.length) notes.push('Khóa đơn ngay lượt khai cuộc chưa kết toán: Tu Hành Bạ bắt đầu ghi từ lượt tiếp theo.');
     for (const n of notes) sbcNote(n);
@@ -3556,6 +3588,7 @@ function buildSchema(z) {
     if (v == null) return undefined;
     const raw = typeof v === 'string' ? v.trim() : (typeof v === 'number' || typeof v === 'boolean') ? String(v).trim() : '';
     if (!raw || NULL_WORD.test(raw)) return undefined;
+    if (n == null) return raw;
     const a = [...raw];
     return a.length > n ? a.slice(0, n).join('') : raw;
   }, z.string().optional()).catch(undefined);
@@ -3637,7 +3670,7 @@ function buildSchema(z) {
     "Phẩm chất": E(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'], 'Phổ thông', ALIAS['Phẩm chất']),
     "Nhận được": O({ "Phương thức": S('Tiên thiên thức tỉnh'), "Ngày tháng": SN() }, { "Cách thức": 'Phương thức', "Ngày nhận": 'Ngày tháng', "方式": 'Phương thức', "日期": 'Ngày tháng' }),
     "Hệ": S(),
-    "Giới thiệu": CutOpt(650),
+    "Giới thiệu": CutOpt(),
     "Võ Hồn Chân Thân": E(['Chưa sở hữu', 'Có thể dùng', 'Đang triển khai'], 'Chưa sở hữu', ALIAS['Chân thân']),
     "Đang sử dụng": B(),
     "Tiến hóa": ON({ "Từ": S() }, (v) => ({ "Từ": String(v) })),
@@ -3663,12 +3696,13 @@ function buildSchema(z) {
   });
   const Ability = O({ "Loại hình": SA(/[、，,/]/u), "Hiệu quả": S(), "Tiêu hao": S() });
   const Bone = O({ "Tên gọi": S(), "Niên hạn": NN(0, 1e8, true), "Hồn thú nguồn gốc": SN(), "Kỹ năng": A(O({ "Tên gọi": S(), "Hiệu quả": S() }), { single: (v) => 'Tên gọi' in v }) });
-  const Domain = O({
+  const DOMAIN_ALIAS = { 'Nguôn gốc': 'Nguồn gốc', 'Nguồn': 'Nguồn gốc', 'Xuất xứ': 'Nguồn gốc', 'Cách nhận': 'Con đường nhận được', '来源': 'Nguồn gốc', '获得途径': 'Con đường nhận được', '层级': 'Tầng bậc', '效果': 'Hiệu quả', '环境加成': 'Gia thành môi trường', '进化': 'Tiến hóa', '状态': 'Trạng thái', '加成百分比': 'Phần trăm gia thành' };
+  const Domain = pre((v) => (isObj(v) ? renameOver(v, DOMAIN_ALIAS) : v), O({
     "Nguồn gốc": S(), "Con đường nhận được": S(), "Tầng bậc": E(['Phổ thông', 'Thần cấp'], 'Phổ thông', ALIAS['Tầng bậc']), "Hiệu quả": S(), "Gia thành môi trường": SN(),
     "Tiến hóa": ON({ "Từ": S() }, (v) => ({ "Từ": String(v) })),
     "Trạng thái": E(['Thu lại', 'Đang triển khai'], 'Thu lại', ALIAS['Trạng thái lĩnh vực']),
     "Phần trăm gia thành": NN(0, 1000),
-  });
+  }));
   const ART_ALIAS = {
     'Cảnh giới': 'Độ thuần thục', 'Tầng bậc': 'Độ thuần thục', 'Cảnh': 'Độ thuần thục', 'Mức độ': 'Độ thuần thục', 'Trình độ': 'Độ thuần thục',
     'Tầng': 'Số tầng', 'Trọng': 'Số tầng', 'Số trọng': 'Số tầng', 'Cấp độ': 'Số tầng', 'Cấp': 'Số tầng',
@@ -3760,13 +3794,50 @@ function buildSchema(z) {
     "Mức độ": EN(['Tăng nhẹ', 'Hỗ trợ tăng cường', 'Bí pháp bộc phát', 'Tạc hoàn tử chiến', 'Bị hạn chế nhẹ', 'Trọng thương suy yếu', 'Pháp tắc phong cấm'], ALIAS['Mức độ trạng thái']),
     "Trị số": N(0, -500, 500), "Còn lại": S(), "Nguồn gốc": S(), "Tự động": B().optional(),
   });
-  const Armor = ON({
+  const ARMOR_WORD_MAP = { 'nhất': 1, 'một': 1, 'nhị': 2, 'hai': 2, 'tam': 3, 'ba': 3, 'tứ': 4, 'bốn': 4, 'ngũ': 5, 'năm': 5, 'lục': 6, 'sáu': 6, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+  function inferArmorWords(text, def = 1) {
+    const m = /(?:^|\b|[^\p{L}\d])(nhất|nhị|tam|tứ|ngũ|lục|một|hai|ba|bốn|năm|sáu|[一二两三四五六1-6])\s*(?:tự|chữ|字)/iu.exec(String(text || ''));
+    if (m) return ARMOR_WORD_MAP[m[1].toLowerCase()] || ARMOR_WORD_MAP[m[1]] || def;
+    return def;
+  }
+  function cleanArmorTitle(raw) {
+    const s = String(raw || '').trim();
+    const stripped = s
+      .replace(/^(?:đấu\s*khải\s*)?(?:nhất|nhị|tam|tứ|ngũ|lục|một|hai|ba|bốn|năm|sáu|[1-6])\s*(?:tự|chữ)\s*(?:đấu\s*khải)?[·・:：\-—\s]*/iu, '')
+      .replace(/^[一二两三四五六1-6]字斗铠[·・:：\-—\s]*/u, '')
+      .replace(/[·・:：\-—\s]*[一二两三四五六1-6]字斗铠$/u, '')
+      .trim();
+    return stripped || s || 'Đấu khải';
+  }
+  function normArmorStatus(v) {
+    if (v == null || v === '') return 'Đang trang bị';
+    const mapped = aliasOf(ALIAS['Trạng thái Đấu khải'], v);
+    if (mapped === 'Đang trang bị' || mapped === 'Thu lại') return mapped;
+    const s = String(v).trim();
+    if (/^(?:thu|chưa|tháo|cởi|tổn|hư|ký\s*gửi)|未|收|卸|脱|损|毁|存/iu.test(s)) return 'Thu lại';
+    if (/trang\s*bị|mặc|kích\s*hoạt|triển\s*khai|phụ\s*thể|hợp\s*thể|sử\s*dụng|穿|着|装|披|附|融|合|展|激|用|护|战/iu.test(s)) return 'Đang trang bị';
+    return 'Đang trang bị';
+  }
+  const Armor = pre((v) => {
+    if (isObj(v)) {
+      const out = { ...v };
+      if (out['Số chữ'] == null || out['Số chữ'] === '') out['Số chữ'] = inferArmorWords(`${out['Tên gọi'] || ''} ${out['Hình thái'] || ''}`, 1);
+      out['Trạng thái'] = normArmorStatus(out['Trạng thái']);
+      return out;
+    }
+    return v;
+  }, ON({
     "Tên gọi": S(), "Số chữ": N(1, 1, 6, true), "Hình thái": S('Hoàn chỉnh'), "Độ ăn ý": NN(0, 100, true), "Lĩnh vực": SN(),
-    "Trạng thái": E(['Thu lại', 'Đang trang bị'], 'Thu lại', ALIAS['Trạng thái Đấu khải']),
+    "Trạng thái": E(['Thu lại', 'Đang trang bị'], 'Đang trang bị', ALIAS['Trạng thái Đấu khải']),
     "Bộ phận": R(O({ "Hoàn thành": B(), "Kim loại": SN() }), { coerce: (v) => ({ "Hoàn thành": !!v, "Kim loại": null }) }),
-  });
+  }, (v) => {
+    const s = String(v || '').trim();
+    if (!s) return null;
+    return { "Tên gọi": cleanArmorTitle(s), "Số chữ": inferArmorWords(s, 1), "Hình thái": /bộ phận cốt lõi|cốt lõi|bốn món|bán bộ|chưa đủ|核心部件|半套|未齐/iu.test(s) ? 'Bộ phận cốt lõi' : 'Hoàn chỉnh', "Độ ăn ý": null, "Lĩnh vực": null, "Trạng thái": 'Đang trang bị', "Bộ phận": {} };
+  }));
   const Mech = ON({ "Tên gọi": S(), "Màu sắc": S('Trắng'), "Liên kết": B(), "Trạng thái": S('Thu lại') });
   const SHELL_ALIAS = ['Đạn pháo hồn đạo định trang', 'Hồn đạo pháo định trang', 'Đạn pháo hồn đạo', 'Định trang hồn đạo pháo', '定装魂导炮弹', '魂导炮弹'];
+  const ARMOR_NOT_TOOL_RE = /bản\s*vẽ|thiết\s*kế|tàn\s*phiến|mảnh\s*vỡ|pháp\s*trận\s*cốt\s*lõi|vật\s*liệu|nguyên\s*liệu|sửa\s*chữa|bảo\s*dưỡng|phá\s*giáp|phá\s*đấu\s*khải|khắc\s*chế|图纸|设计|残片|碎片|核心法阵|材料|维修|破甲|破斗铠|克制|反斗铠/iu;
   const Gear = pre((v) => {
     if (!isObj(v)) return v;
     const out = { ...v };
@@ -3774,6 +3845,31 @@ function buildSchema(z) {
       if (!(k in out)) continue;
       if (isObj(out[k])) out['Đạn pháo định trang'] = { ...(isObj(out['Đạn pháo định trang']) ? out['Đạn pháo định trang'] : {}), ...out[k] };
       delete out[k];
+    }
+    if ((out['Đấu khải'] == null || (typeof out['Đấu khải'] === 'string' && NULL_WORD.test(out['Đấu khải'].trim()))) && isObj(out['Hồn đạo khí'])) {
+      for (const [k, t] of Object.entries(out['Hồn đạo khí'])) {
+        const key = String(k || '').trim();
+        const cat = isObj(t) ? String(t['Nhóm lớn'] || t['大类'] || '').trim() : '';
+        const use = isObj(t) ? String(t['Công dụng'] || t['用途'] || '').trim() : '';
+        if (!key || ARMOR_NOT_TOOL_RE.test(`${key} ${cat}`)) continue;
+        const isArmorCat = /^(?:(?:nhất|nhị|tam|tứ|ngũ|lục|[1-6])\s*(?:tự|chữ)\s*)?đấu\s*khải$|^(?:[一二两三四五六1-6]字)?斗铠$/iu.test(cat);
+        const isArmorName = /(?:^|[·・\s])(?:(?:nhất|nhị|tam|tứ|ngũ|lục|[1-6])\s*(?:tự|chữ)\s*)?đấu\s*khải|(?:[一二两三四五六1-6]字)?斗铠$/iu.test(key);
+        if (!isArmorCat && !isArmorName) continue;
+        const words = inferArmorWords(`${key} ${cat} ${use}`, 1);
+        out['Đấu khải'] = {
+          "Tên gọi": cleanArmorTitle(key),
+          "Số chữ": words,
+          "Hình thái": /bộ phận cốt lõi|cốt lõi|bốn món|bán bộ|chưa đủ|核心部件|半套|未齐/iu.test(`${key} ${use}`) ? 'Bộ phận cốt lõi' : 'Hoàn chỉnh',
+          "Độ ăn ý": 85,
+          "Lĩnh vực": null,
+          "Trạng thái": 'Đang trang bị',
+          "Bộ phận": {},
+        };
+        const restTools = { ...out['Hồn đạo khí'] };
+        delete restTools[k];
+        out['Hồn đạo khí'] = restTools;
+        break;
+      }
     }
     return out;
   }, O({
@@ -4083,6 +4179,7 @@ function buildSchema(z) {
     "Tông môn": Sect,
     "Khóa đơn": A(O({ "Ai": S('Nhân vật chính'), "Khóa mục": E(XL_ACTS, 'Thường khóa', ALIAS['Khóa mục']), "Số giờ": NN(0, 1e7), "Mỗi ngày": NN(0, 24), "Số ngày": NN(0, 1e7), "Cơ sở": SN() }, { "谁": 'Ai', "课目": 'Khóa mục', "小时": 'Số giờ', "每天": 'Mỗi ngày', "天数": 'Số ngày', "设施": 'Cơ sở' }), { single: (v) => 'Khóa mục' in v || 'Số giờ' in v || 'Mỗi ngày' in v || '课目' in v || '小时' in v || '每天' in v }), // 类别
     "Nhắc nhở kịch bản": SA(),
+    "Nâng cấp tự sự": pre((v) => (v === true ? true : undefined), z.boolean().optional()).catch(undefined),
   });
   function migrateLegacyRoot(r) {
     if (!isObj(r)) return r;
@@ -4348,7 +4445,7 @@ function finishPerson(p, part, isHero, nameKey, today) {
   fillCanonMoves(p, nameKey || p['Họ tên'], part, today, isHero, isHero ? SELF_CAP['Nhân vật chính'] : SELF_CAP['NPC'], selfTaken(p));
   if (p['Cấp bậc Hồn lực'] !== 99 || isTrueGod(p)) p['Cực hạn giai vị'] = null;
   const a = p['Trang bị']['Đấu khải'];
-  if (a) a['Số chữ'] = Math.min(a['Số chữ'], part === 'Thần Giới' ? 6 : 4);
+  if (a) a['Số chữ'] = Math.min(a['Số chữ'], part === 'Thần Giới' || isTrueGod(p) || (isNum(p['Cấp bậc Hồn lực']) && p['Cấp bậc Hồn lực'] >= 100) ? 6 : 4);
   const maxSp = maxSoulPower(p, part);
   const hadMax = isNum(p['Tài nguyên']['Hồn lực tối đa']);
   if (!hadMax && p['Tài nguyên']['Hồn lực'] <= 100) {
@@ -4475,6 +4572,7 @@ function finishRoot(r) {
   for (const [n, it] of entriesOf(r['Hành trang'])) if (it['Số lượng'] <= 0) delete r['Hành trang'][n];
   r['Ví tiền'] = normalizeWallet(r['Ví tiền'], part);
   r['Tông môn'] = finishSect(r['Tông môn'], r, P, key);
+  if (r['Nâng cấp tự sự'] !== true) delete r['Nâng cấp tự sự'];
   return r;
 }
 
@@ -4737,7 +4835,7 @@ function buildExternalSchema(z, mainSchema, opts) {
 
 const installDLExt = (() => {
 // ── Cốt lõi tự sự · Quy tắc dùng chung ──
-const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường']);
+const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường', 'Tiền Trần Hồi Hưởng']);
 const NO_CORE = 'Không có cốt lõi';
 const CORE_CN_ALIAS = Object.freeze({
   '万年黑幕': 'Vạn Niên Hắc Mạc',
@@ -4747,6 +4845,7 @@ const CORE_CN_ALIAS = Object.freeze({
   '诸神围观': 'Chư Thần Vây Xem',
   '衣冠修罗': 'Y Quan Tu La',
   '诸天猎场': 'Chư Thiên Liệp Trường',
+  '前尘回响': 'Tiền Trần Hồi Hưởng',
   '无核心': 'Không có cốt lõi',
 });
 const CORE_ID_RE = /^[^·/\r\n]{1,36}$/u;
@@ -4758,6 +4857,7 @@ const CORE_INFO = Object.freeze({
   'Chư Thần Vây Xem': Object.freeze({ "Tên đầy đủ": 'Chư Thần Vây Xem · Thần Tọa Tặng Thưởng', "Tiêu đề": 'Thần Tọa Tặng Thưởng', "Dẫn nhập": 'Trên tầng mây ngồi kín những thần minh nhàn rỗi, bi hoan của ngươi là trò tiêu khiển của các Ngài.' }),
   'Y Quan Tu La': Object.freeze({ "Tên đầy đủ": 'Y Quan Tu La · Giai Vi Lợi Vãng', "Tiêu đề": 'Giai Vi Lợi Vãng', "Dẫn nhập": 'Tình nghĩa là vẻ thể diện khi tiền cược chưa đủ, chí thân là hồn hoàn còn chưa nuôi chín.' }),
   'Chư Thiên Liệp Trường': Object.freeze({ "Tên đầy đủ": 'Chư Thiên Liệp Trường · Mê Cục Đoạt Xá', "Tiêu đề": 'Mê Cục Đoạt Xá', "Dẫn nhập": 'Bên dưới lớp da quen thuộc đã đổi mất lõi hồn, mỗi kẻ đều đang mang phương thế giới này đi đổi tiền thưởng.' }),
+  'Tiền Trần Hồi Hưởng': Object.freeze({ "Tên đầy đủ": 'Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên', "Tiêu đề": 'Duy Quân Vong Xuyên', "Dẫn nhập": 'Người xưa mang mộng quay về thời khắc khai cuộc, chỉ riêng ngươi uống cạn nước Vong Xuyên mà chẳng hay tiền trần.' }),
 });
 const CORE_ENTRY = /^(?:\[mvu_update\]\s*)?(?:Cốt lõi tự sự|叙事核心)\s*·\s*([^·/\r\n]{1,36}?)\s*·\s*\S[^\r\n]*$/u;
 
@@ -4860,6 +4960,97 @@ function corePlan(entries, core) {
   return { "Thay đổi": changes, "Đang bật": openCount };
 }
 
+const PAST_ECHO_SCALES = Object.freeze(['Nhân tuyển chỉ định', 'Quần tượng trọng yếu', 'Toàn bộ trong danh sách']);
+const PAST_ECHO_TAGS = Object.freeze([
+  'Ánh trăng sáng tuẫn đạo',
+  'Ân nặng cứu mạng',
+  'Chí ái phản bội',
+  'Huyết trái túc địch',
+  'Sư đồ trở mặt',
+  'Mắc nợ một chiều',
+  'Kề vai chiến tử',
+  'Vướng mắc kiếp trước',
+]);
+const PAST_ECHO_KARMA_MAX = 64;
+const PAST_ECHO_ROSTER_MAX = 120;
+
+const cleanCanonName = (s) => String(s == null ? '' : s).replace(/[（(][^）)]*[）)]/gu, '').replace(/\s+/gu, ' ').trim();
+
+/** Lấy danh sách phân hạng nhân vật nguyên tác của một phần [{ Tên, Bậc, Tộc, 'Biệt danh' }]; trả về mảng rỗng nếu chưa nạp danh sách */
+function pastEchoRosterFor(part) {
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  return (R && p && Array.isArray(R[p])) ? R[p] : [];
+}
+
+/** Kiểm tra hai tên nhân vật có cùng chỉ một nhân vật nguyên tác không (hỗ trợ biệt danh như Tuyết Thanh Hà/Thiên Nhận Tuyết, Vương Đông/Vương Đông Nhi/Đường Vũ Đồng, v.v.) */
+function isSameCanonPerson(a, b, part) {
+  const ca = cleanCanonName(a).toLowerCase(), cb = cleanCanonName(b).toLowerCase();
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  if (!R) return false;
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  const pools = p && Array.isArray(R[p]) ? [R[p]] : Object.values(R);
+  for (const list of pools) {
+    for (const item of list || []) {
+      if (!item || !item['Tên']) continue;
+      const aliases = Array.isArray(item['Biệt danh']) ? item['Biệt danh'] : [];
+      const names = [cleanCanonName(item['Tên']).toLowerCase()].concat(aliases.map((x) => cleanCanonName(x).toLowerCase()));
+      if (names.includes(ca) && names.includes(cb)) return true;
+    }
+  }
+  return false;
+}
+
+/** Chuẩn hóa cấu hình khế ước khai cuộc của Tiền Trần Hồi Hưởng; không cắt ngắn số chữ của Tổng cương kiếp trước và từng Vướng mắc */
+function normalizePastEcho(raw, opts) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const part = o.part || null;
+  const heroName = o.excludeHero ? String(o.heroName || '').trim() : '';
+  const isHero = (n) => !!(heroName && isSameCanonPerson(n, heroName, part));
+
+  const scale = PAST_ECHO_SCALES.includes(src['Quy mô trọng sinh']) ? src['Quy mô trọng sinh'] : 'Nhân tuyển chỉ định';
+  const summary = typeof src['Tổng cương kiếp trước'] === 'string' ? src['Tổng cương kiếp trước'].trim() : '';
+  const blind = src['Ẩn tình chưa rõ'] === true || src['Ẩn tình chưa rõ'] === 'true';
+
+  const roster = [];
+  const addRoster = (v) => {
+    const nm = typeof v === 'string' ? v.trim().slice(0, 48) : '';
+    if (!nm || isHero(nm)) return;
+    if (!roster.some((x) => isSameCanonPerson(x, nm, part))) roster.push(nm);
+  };
+  if (Array.isArray(src['Danh sách trọng sinh'])) src['Danh sách trọng sinh'].forEach(addRoster);
+
+  const karmas = [];
+  const rawKarmas = Array.isArray(src['Nhân quả kiếp trước']) ? src['Nhân quả kiếp trước'] : [];
+  for (const item of rawKarmas) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const who = typeof item['Nhân vật'] === 'string' ? item['Nhân vật'].trim().slice(0, 48) : '';
+    const tagRaw = typeof item['Tính chất'] === 'string' ? item['Tính chất'].trim().slice(0, 40) : '';
+    const tag = tagRaw || 'Vướng mắc kiếp trước';
+    const text = typeof item['Vướng mắc'] === 'string' ? item['Vướng mắc'].trim() : '';
+    if (o.keepDraftRows) {
+      if (!who && !text && !tagRaw) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+    } else {
+      if (!who || !text || isHero(who)) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+      if (scale === 'Nhân tuyển chỉ định') addRoster(who);
+    }
+    if (karmas.length >= PAST_ECHO_KARMA_MAX) break;
+  }
+
+  return {
+    'Quy mô trọng sinh': scale,
+    'Danh sách trọng sinh': roster.slice(0, PAST_ECHO_ROSTER_MAX),
+    'Tổng cương kiếp trước': summary,
+    'Ẩn tình chưa rõ': blind,
+    'Nhân quả kiếp trước': karmas,
+  };
+}
+
 // ── Bàn tay vàng · Quy tắc dùng chung ──
 const GFS = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Check-in', 'Quay Thưởng', 'Nhóm Chat Xuyên Thời Đại', 'Nhóm Chat Chư Thiên']);
 const NO_GF = 'Không có bàn tay vàng';
@@ -4924,10 +5115,10 @@ const GF_DROP_ALIAS = Object.freeze({
   '精神力': 'Tinh thần lực', '魂力等级': 'Cấp bậc Hồn lực', '辅助职业': 'Nghề phụ trợ', '气运': 'Khí vận',
   '面板': 'Bảng', '其他': 'Khác',
 });
-const GF_REWARD_SOURCES = Object.freeze(['Điểm danh', 'Quay thưởng', 'Cộng điểm', 'Nhiệm vụ', 'Lì xì', 'Đánh thuê', 'Suy diễn']);
+const GF_REWARD_SOURCES = Object.freeze(['Điểm danh', 'Quay thưởng', 'Cộng điểm', 'Nhiệm vụ', 'Lì xì', 'Đánh thuê', 'Suy diễn', 'Cửa hàng']);
 const GF_SOURCE_ALIAS = Object.freeze({
   '签到': 'Điểm danh', '抽奖': 'Quay thưởng', '加点': 'Cộng điểm', '任务': 'Nhiệm vụ',
-  '红包': 'Lì xì', '代打': 'Đánh thuê', '推演': 'Suy diễn',
+  '红包': 'Lì xì', '代打': 'Đánh thuê', '推演': 'Suy diễn', '商店': 'Cửa hàng',
 });
 const GF_REWARD_TIERS = Object.freeze(['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng']);
 const GF_TIER_UP = Object.freeze(['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải']);

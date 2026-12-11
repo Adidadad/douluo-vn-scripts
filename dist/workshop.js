@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 2.1.4
+// DL-VN-REMOTE workshop.js 2.2.0
 (() => {
 'use strict';
 // shared/douluo.js
@@ -29,8 +29,9 @@ const BUILTIN_CORES = [
   'Chư Thần Vây Xem',
   'Y Quan Tu La',
   'Chư Thiên Liệp Trường',
+  'Tiền Trần Hồi Hưởng',
 ];
-const BUILTIN_CORES_CN = ['万年黑幕', '全员嘉豪', '神界污染', '做减求空', '诸神围观', '衣冠修罗', '诸天猎场'];
+const BUILTIN_CORES_CN = ['万年黑幕', '全员嘉豪', '神界污染', '做减求空', '诸神围观', '衣冠修罗', '诸天猎场', '前尘回响'];
 const NO_CORE = 'Không có cốt lõi';
 const RESERVED_CORE_NAMES = new Set([NO_CORE, '无核心', ...BUILTIN_CORES, ...BUILTIN_CORES_CN]);
 
@@ -64,6 +65,22 @@ const LUCK_DEADLINE_TYPES = ['Tuổi', 'Sau khai cuộc'];
 const LUCK_DEADLINE_TYPES_CN = ['年龄', '开局后'];
 const LUCK_TIER_CN_TO_VN = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng', '厄': 'Ách', '绝': 'Tuyệt' };
 const LUCK_CAT_CN_TO_VN = { '命格': 'Mệnh cách', '体质': 'Thể chất', '血脉': 'Huyết mạch', '机缘': 'Cơ duyên', '心性': 'Tâm tính' };
+
+const SOUL_FORMAT = 'douluo-soul-pack/v1';
+const SOUL_FORMAT_VN = 'Gói Võ Hồn Đấu La';
+const SOUL_FORMAT_CN = '斗罗武魂包';
+const SOUL_FORMS = ['Khí Võ Hồn', 'Thú Võ Hồn', 'Thực Vật Võ Hồn', 'Nguyên Tố Võ Hồn', 'Bản Thể Võ Hồn', 'Thần Tứ Võ Hồn'];
+const SOUL_QUALITIES = ['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'];
+const SOUL_SCHOOLS = ['Cường công', 'Mẫn công', 'Phòng ngự', 'Khống chế', 'Phụ trợ', 'Trị liệu', 'Thực vật', 'Tinh thần'];
+const SOUL_THEMES = ['Nguyên tác Đấu La', 'Thần thoại Tiên hiệp phương Đông', 'Thần thoại Kỳ ảo phương Tây', 'Anime / Game', 'Chư thiên võng văn', 'Vạn vật thường nhật'];
+const SOUL_PRESET_ATTRS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Băng', 'Phong', 'Lôi điện', 'Quang minh', 'Hắc ám', 'Thần thánh', 'Tà ác', 'Hủy diệt', 'Sinh mệnh', 'Tử vong', 'Không gian', 'Thời gian', 'Tinh thần', 'Sức mạnh', 'Độc'];
+const SOUL_PRESET_TAGS = ['Biến dị', 'Tà', 'Thuộc tính tinh thần', 'Nhị thứ thức tỉnh'];
+const SOUL_FORM_CN_TO_VN = { '器武魂': 'Khí Võ Hồn', '兽武魂': 'Thú Võ Hồn', '植物武魂': 'Thực Vật Võ Hồn', '元素武魂': 'Nguyên Tố Võ Hồn', '本体武魂': 'Bản Thể Võ Hồn', '神赐武魂': 'Thần Tứ Võ Hồn', '器': 'Khí Võ Hồn', '兽': 'Thú Võ Hồn', '植物': 'Thực Vật Võ Hồn', '草木': 'Thực Vật Võ Hồn', '元素': 'Nguyên Tố Võ Hồn', '本体': 'Bản Thể Võ Hồn', '神赐': 'Thần Tứ Võ Hồn' };
+const SOUL_QUAL_CN_TO_VN = { '废': 'Phế', '废武魂': 'Phế', '普通': 'Phổ thông', '一般': 'Phổ thông', '优秀': 'Ưu tú', '良好': 'Ưu tú', '顶级': 'Đỉnh cấp', '顶尖': 'Đỉnh cấp', '顶级武魂': 'Đỉnh cấp', '神级': 'Thần cấp', '神': 'Thần cấp', '神品': 'Thần cấp', '超神级': 'Siêu Thần cấp', '超神': 'Siêu Thần cấp', '超神品': 'Siêu Thần cấp', 'Bình thường': 'Phổ thông', 'Thường': 'Phổ thông', 'Xuất sắc': 'Ưu tú' };
+const SOUL_SCHOOL_CN_TO_VN = { '强攻': 'Cường công', '敏攻': 'Mẫn công', '防御': 'Phòng ngự', '控制': 'Khống chế', '辅助': 'Phụ trợ', '治疗': 'Trị liệu', '食物': 'Thực vật', '精神': 'Tinh thần', 'Khí hồn sư': 'Cường công', 'Thực hệ': 'Thực vật', 'Hồn thú hệ': 'Cường công' };
+const SOUL_THEME_CN_TO_VN = { '斗罗原著': 'Nguyên tác Đấu La', '东方神话仙侠': 'Thần thoại Tiên hiệp phương Đông', '西方神话奇幻': 'Thần thoại Kỳ ảo phương Tây', '动漫游戏': 'Anime / Game', '网文诸天': 'Chư thiên võng văn', '万物日常': 'Vạn vật thường nhật' };
+const SOUL_ATTR_CN_TO_VN = { '金': 'Kim', '木': 'Mộc', '水': 'Thủy', '火': 'Hỏa', '土': 'Thổ', '冰': 'Băng', '风': 'Phong', '雷电': 'Lôi điện', '光明': 'Quang minh', '黑暗': 'Hắc ám', '神圣': 'Thần thánh', '邪恶': 'Tà ác', '毁灭': 'Hủy diệt', '生命': 'Sinh mệnh', '死亡': 'Tử vong', '空间': 'Không gian', '时间': 'Thời gian', '精神': 'Tinh thần', '力量': 'Sức mạnh', '毒': 'Độc' };
+const SOUL_TAG_CN_TO_VN = { '变异': 'Biến dị', '邪': 'Tà', '精神属性': 'Thuộc tính tinh thần', '二次觉醒': 'Nhị thứ thức tỉnh' };
 
 const PERSON = /·\s*(?:Đấu [1-3]|Thần Giới)$/u;
 const PERSON_INDEX = /^Tổng quan nhân vật\s+(?:Đấu [1-3]|Thần Giới)$/iu;
@@ -191,6 +208,41 @@ function luckSummary(data) {
     }),
   };
 }
+function soulSummary(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const list = Array.isArray(d['Võ hồn']) ? d['Võ hồn'] : Array.isArray(d.武魂) ? d.武魂 : [];
+  const qualities = {};
+  for (const q of SOUL_QUALITIES) qualities[q] = 0;
+  for (const it of list) {
+    const qRaw = String(it?.['Phẩm chất'] ?? it?.品质 ?? '');
+    const q = SOUL_QUALITIES.includes(qRaw) ? qRaw : SOUL_QUAL_CN_TO_VN[qRaw];
+    if (q && qualities[q] !== undefined) qualities[q]++;
+  }
+  return {
+    "Tên gói": String(d['Tên gói'] ?? d.包名 ?? '').slice(0, 36) || 'Gói Võ Hồn chưa đặt tên',
+    count: list.length,
+    qualities,
+    preview: list.slice(0, 8).map(it => {
+      const f = String(it?.['Hình thái'] ?? it?.形态 ?? 'Khí Võ Hồn');
+      const q = String(it?.['Phẩm chất'] ?? it?.品质 ?? 'Phổ thông');
+      const s = String(it?.['Hệ phái'] ?? it?.系别 ?? 'Cường công');
+      const th = String(it?.['Đề tài'] ?? it?.题材 ?? 'Vạn vật thường nhật');
+      const attrs = Array.isArray(it?.['Thuộc tính']) ? it['Thuộc tính'] : Array.isArray(it?.属性) ? it.属性 : [];
+      return {
+        "Tên gọi": String(it?.['Tên gọi'] ?? it?.名称 ?? ''),
+        "Hình thái": SOUL_FORM_CN_TO_VN[f] || f,
+        "Phẩm chất": SOUL_QUAL_CN_TO_VN[q] || q,
+        "Hệ phái": SOUL_SCHOOL_CN_TO_VN[s] || s,
+        "Đề tài": SOUL_THEME_CN_TO_VN[th] || th,
+        "Thuộc tính": attrs.slice(0, 4).map(a => {
+          const nm = String(a?.['Tên gọi'] ?? a?.名称 ?? a?.name ?? '');
+          return { "Tên gọi": SOUL_ATTR_CN_TO_VN[nm] || nm, "Cực trí": Boolean(a?.['Cực trí'] ?? a?.极致 ?? a?.extreme) };
+        }).filter(a => a['Tên gọi']),
+        "Giới thiệu": String(it?.['Giới thiệu'] ?? it?.简介 ?? '').slice(0, 90),
+      };
+    }),
+  };
+}
 const BOOK_STAMP = 'Dấu phiên bản Sổ Thế Giới';
 const isBookStamp = name => {
   const cleaned = cleanProtectedName(name);
@@ -203,6 +255,8 @@ return {
   LUCK_FORMAT, LUCK_TIERS, LUCK_TIERS_CN, LUCK_BAD_TIERS, LUCK_BAD_TIERS_CN, LUCK_CATEGORIES, LUCK_CATEGORIES_CN,
   LUCK_TARGETS, LUCK_TARGETS_CN, LUCK_DEADLINE_TYPES, LUCK_DEADLINE_TYPES_CN, EXT_ID_RE,
   parseCoreEntryName, parseGfEntryName, isManagedExtEntry, CATEGORIES, categorize, replaceOnly, isCoreScript, isEntryScript,
+  SOUL_FORMAT, SOUL_FORMAT_VN, SOUL_FORMAT_CN, SOUL_FORMS, SOUL_QUALITIES, SOUL_SCHOOLS, SOUL_THEMES, SOUL_PRESET_ATTRS, SOUL_PRESET_TAGS,
+  SOUL_FORM_CN_TO_VN, SOUL_QUAL_CN_TO_VN, SOUL_SCHOOL_CN_TO_VN, SOUL_THEME_CN_TO_VN, SOUL_ATTR_CN_TO_VN, SOUL_TAG_CN_TO_VN, soulSummary,
   avatarKey, SAVE_FORMAT, SAVE_DRAFT_MAX, checkDraft, PART_TITLE, saveSummary, luckSummary,
 };
 })();
@@ -212,6 +266,8 @@ const m_shared_parts = (() => {
 const {
   BUILTIN_LUCK_NAMES, LUCK_BAD_TIERS, LUCK_BAD_TIERS_CN, LUCK_CATEGORIES, LUCK_CATEGORIES_CN,
   LUCK_DEADLINE_TYPES, LUCK_DEADLINE_TYPES_CN, LUCK_TARGETS, LUCK_TARGETS_CN, LUCK_TIERS, LUCK_TIERS_CN,
+  SOUL_FORMS, SOUL_QUALITIES, SOUL_SCHOOLS, SOUL_THEMES,
+  SOUL_FORM_CN_TO_VN, SOUL_QUAL_CN_TO_VN, SOUL_SCHOOL_CN_TO_VN, SOUL_THEME_CN_TO_VN, SOUL_ATTR_CN_TO_VN, SOUL_TAG_CN_TO_VN,
   avatarKey, checkDraft,
 } = m_shared_douluo;
 const LOGIC = ['and_any', 'not_all', 'not_any', 'and_all'];
@@ -226,9 +282,9 @@ const POSITION = [
   'outlet',
 ];
 const ROLE = ['system', 'user', 'assistant'];
-const KINDS = ['entry', 'regex', 'script', 'avatar', 'save', 'luck'];
+const KINDS = ['entry', 'regex', 'script', 'avatar', 'save', 'luck', 'soul'];
 const OPS = ['add', 'replace', 'disable'];
-const KIND_OPS = { entry: OPS, regex: OPS, script: OPS, avatar: ['add', 'replace'], save: ['add'], luck: ['add'] };
+const KIND_OPS = { entry: OPS, regex: OPS, script: OPS, avatar: ['add', 'replace'], save: ['add'], luck: ['add'], soul: ['add'] };
 
 const LIMITS = {
   name: 200,
@@ -240,6 +296,8 @@ const LIMITS = {
   scriptData: 1_000_000,
   greeting: 1_000_000,
   luckItems: 100,
+  soulItems: 500,
+  soulIntro: 500_000,
 };
 
 const CN_TO_VN_NAME = {
@@ -267,7 +325,7 @@ const CN_TO_VN_NAME = {
   '谢邂': 'Tạ Giải', '谢翎': 'Tạ Linh', '许小言': 'Hứa Tiểu Ngôn', '乐正宇': 'Nhạc Chính Vũ',
   '乐正羽': 'Nhạc Chính Vũ', '徐笠智': 'Từ Lạp Trí', '徐莉芝': 'Từ Lị Chi', '原恩夜辉': 'Nguyên Ân Dạ Huy',
   '叶星澜': 'Diệp Tinh Lan', '舞长空': 'Vũ Trường Không', '云冥': 'Vân Minh', '雅莉': 'Nhã Lị',
-  '冷遥茱': 'Lãnh Diêu Châu', '蓝轩宇': 'Lam Hiên Vũ', '白秀秀': 'Bạch Tú Tú', '唐雨格': 'Đường Vũ Cách',
+  '冷遥茱': 'Lãnh Diêu Châu', '唐雨格': 'Đường Vũ Cách',
   '钱磊': 'Tiền Lỗi', '刘锋': 'Lưu Phong', '蓝梦琴': 'Lam Mộng Cầm', '原恩辉辉': 'Nguyên Ân Huy Huy',
   '阿银': 'A Ngân', '唐昊': 'Đường Hạo', '波塞西': 'Ba Tắc Tây', '水冰儿': 'Thủy Băng Nhi', '火舞': 'Hỏa Vũ',
   '天梦': 'Thiên Mộng', '天梦冰蚕': 'Thiên Mộng', '幽幽': 'U U', '幽香绮罗仙品': 'U U',
@@ -879,6 +937,120 @@ function normalizeLuck(raw) {
   return { "Tên gói": TênGọiGói, "Từ khóa": TừKhóa };
 }
 
+function normalizeSoulItem(raw, idx = 0) {
+  const where = `Võ Hồn thứ ${idx + 1}`;
+  if (!isObj(raw)) throw new PartError(`${where} sai định dạng`);
+  const TênGọi = cleanBoundedLine(raw['Tên gọi'] ?? raw.名称 ?? raw.name, 1, 36, `Tên gọi của ${where}`);
+  if (TênGọi.includes('/')) throw new PartError(`Võ Hồn "${TênGọi}" không được chứa dấu gạch chéo "/"`);
+  const label = `Võ Hồn "${TênGọi}"`;
+
+  const fRaw = String(raw['Hình thái'] ?? raw.形态 ?? '').trim();
+  const HìnhThái = SOUL_FORMS.includes(fRaw) ? fRaw : SOUL_FORM_CN_TO_VN[fRaw];
+  if (!HìnhThái) {
+    throw new PartError(`Hình thái "${fRaw || 'trống'}" của ${label} không hợp lệ, chỉ nhận: ${SOUL_FORMS.join(', ')}`);
+  }
+
+  const qRaw = String(raw['Phẩm chất'] ?? raw.品质 ?? '').trim();
+  const PhẩmChất = SOUL_QUALITIES.includes(qRaw) ? qRaw : SOUL_QUAL_CN_TO_VN[qRaw];
+  if (!PhẩmChất) {
+    throw new PartError(`Phẩm chất "${qRaw || 'trống'}" của ${label} không hợp lệ, chỉ nhận: ${SOUL_QUALITIES.join(', ')}`);
+  }
+
+  const sRaw = String(raw['Hệ phái'] ?? raw.系别 ?? '').trim().replace(/(?:系|hệ)$/iu, '').trim();
+  const HệPhái = SOUL_SCHOOLS.includes(sRaw) ? sRaw : SOUL_SCHOOL_CN_TO_VN[sRaw];
+  if (!HệPhái) {
+    throw new PartError(`Hệ phái "${raw['Hệ phái'] ?? raw.系别 ?? 'trống'}" của ${label} không hợp lệ, chỉ nhận: ${SOUL_SCHOOLS.join(', ')}`);
+  }
+
+  const thRaw = String(raw['Đề tài'] ?? raw.题材 ?? '').trim();
+  const ĐềTài = !thRaw ? 'Vạn vật thường nhật' : (SOUL_THEME_CN_TO_VN[thRaw] || cleanBoundedLine(thRaw, 1, 48, `Đề tài của ${label}`));
+
+  let rawAttrs = raw['Thuộc tính'] ?? raw.属性;
+  if (Array.isArray(rawAttrs)) { /* ok */ }
+  else if (typeof rawAttrs === 'string' && rawAttrs.trim()) rawAttrs = rawAttrs.split(/[,，、]/u);
+  else if (rawAttrs != null && rawAttrs !== '') throw new PartError(`Thuộc tính của ${label} phải là mảng hoặc chuỗi phân cách bởi dấu phẩy`);
+  else rawAttrs = [];
+  if (rawAttrs.length > 12) throw new PartError(`Thuộc tính của ${label} tối đa 12 mục`);
+  const ThuộcTính = [];
+  const seenAttr = new Set();
+  for (const a of rawAttrs) {
+    let aName = '';
+    let ext = false;
+    if (typeof a === 'string') {
+      const t = a.trim();
+      if (!t) continue;
+      ext = t.endsWith('*');
+      const base = cleanBoundedLine(ext ? t.slice(0, -1) : t, 1, 24, `Tên thuộc tính của ${label}`);
+      aName = SOUL_ATTR_CN_TO_VN[base] || base;
+    } else if (isObj(a)) {
+      let t = String(a['Tên gọi'] ?? a.名称 ?? a.name ?? '').trim();
+      ext = Boolean(a['Cực trí'] ?? a.极致 ?? a.extreme);
+      if (t.endsWith('*')) {
+        ext = true;
+        t = t.slice(0, -1).trim();
+      }
+      const base = cleanBoundedLine(t, 1, 24, `Tên thuộc tính của ${label}`);
+      aName = SOUL_ATTR_CN_TO_VN[base] || base;
+    } else {
+      throw new PartError(`Mục thuộc tính của ${label} sai định dạng`);
+    }
+    if (!seenAttr.has(aName)) {
+      seenAttr.add(aName);
+      ThuộcTính.push({ "Tên gọi": aName, "Cực trí": ext });
+    }
+  }
+
+  let rawTags = raw['Nhãn'] ?? raw.标签;
+  if (Array.isArray(rawTags)) { /* ok */ }
+  else if (typeof rawTags === 'string' && rawTags.trim()) rawTags = rawTags.split(/[,，、]/u);
+  else if (rawTags != null && rawTags !== '') throw new PartError(`Nhãn của ${label} phải là mảng chuỗi`);
+  else rawTags = [];
+  if (rawTags.length > 12) throw new PartError(`Nhãn của ${label} tối đa 12 mục`);
+  const Nhãn = [];
+  for (const tg of rawTags) {
+    const s = String(tg ?? '').trim();
+    if (!s) continue;
+    const cleanTg = SOUL_TAG_CN_TO_VN[s] || cleanBoundedLine(s, 1, 24, `Nhãn của ${label}`);
+    if (!Nhãn.includes(cleanTg)) Nhãn.push(cleanTg);
+  }
+
+  const rawIntro = text(raw['Giới thiệu'] ?? raw.简介 ?? raw.intro ?? '', LIMITS.soulIntro, `Giới thiệu của ${label}`)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim();
+  if (!rawIntro) throw new PartError(`Giới thiệu của ${label} không được để trống`);
+
+  return {
+    "Tên gọi": TênGọi,
+    "Hình thái": HìnhThái,
+    "Phẩm chất": PhẩmChất,
+    "Hệ phái": HệPhái,
+    "Đề tài": ĐềTài,
+    "Thuộc tính": ThuộcTính,
+    "Nhãn": Nhãn,
+    "Giới thiệu": rawIntro,
+  };
+}
+
+function normalizeSoul(raw) {
+  if (!isObj(raw)) throw new PartError('Gói Võ Hồn sai định dạng');
+  const TênGói = cleanBoundedLine(raw['Tên gói'] ?? raw.包名 ?? raw.名 ?? raw.name, 1, 48, 'Tên gói của Gói Võ Hồn');
+  const list = Array.isArray(raw['Võ hồn']) ? raw['Võ hồn']
+    : Array.isArray(raw.武魂) ? raw.武魂
+    : Array.isArray(raw.entries) ? raw.entries
+    : Array.isArray(raw.items) ? raw.items
+    : null;
+  if (!list || !list.length) throw new PartError(`Gói Võ Hồn "${TênGói}" phải có ít nhất 1 Võ Hồn`);
+  if (list.length > LIMITS.soulItems) throw new PartError(`Gói Võ Hồn "${TênGói}" tối đa ${LIMITS.soulItems} Võ Hồn (hiện ${list.length})`);
+  const seen = new Set();
+  const VõHồn = list.map((item, i) => {
+    const norm = normalizeSoulItem(item, i);
+    if (seen.has(norm['Tên gọi'])) throw new PartError(`Võ Hồn "${norm['Tên gọi']}" bị lặp hai lần trong gói "${TênGói}"`);
+    seen.add(norm['Tên gọi']);
+    return norm;
+  });
+  return { "Tên gói": TênGói, "Võ hồn": VõHồn };
+}
+
 function normalizePart(kind, data, fallbackKey = '') {
   switch (kind) {
     case 'entry':
@@ -893,6 +1065,8 @@ function normalizePart(kind, data, fallbackKey = '') {
       return normalizeSave(data);
     case 'luck':
       return normalizeLuck(data);
+    case 'soul':
+      return normalizeSoul(data);
     default:
       throw new PartError(`Loại thành phần không nhận diện được: ${kind}`);
   }
@@ -908,6 +1082,7 @@ function partName(kind, data, key) {
   }
   if (kind === 'save') return data['Tên'] ?? data.名;
   if (kind === 'luck') return data['Tên gói'] ?? data.包名;
+  if (kind === 'soul') return data['Tên gói'] ?? data.包名;
   return greetingLabel(key);
 }
 
@@ -942,7 +1117,7 @@ function stableStringify(value) {
 function hashInput(kind, data) {
   return `${kind}:${stableStringify(contentOf(kind, data))}`;
 }
-return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, getAvatarFields, translateAvatarMeta, translateAvatarMetaAsync, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeGreeting, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizePart, partName, greetingLabel, contentOf, stableStringify, hashInput };
+return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, getAvatarFields, translateAvatarMeta, translateAvatarMetaAsync, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeGreeting, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizeSoulItem, normalizeSoul, normalizePart, partName, greetingLabel, contentOf, stableStringify, hashInput };
 })();
 
 // shared/codeflags.js
@@ -1013,11 +1188,11 @@ const {
   BUILTIN_CORES, BUILTIN_CORES_CN, BUILTIN_GFS, BUILTIN_GFS_CN, BUILTIN_GF_KEYS, BUILTIN_LUCK_NAMES,
   EXT_ID_RE, RESERVED_CORE_NAMES, RESERVED_GF_NAMES, isManagedExtEntry, parseCoreEntryName, parseGfEntryName,
 } = m_shared_douluo;
-const { PartError, normalizeLuck } = m_shared_parts;
-const EXT_SECTIONS = ['core', 'luck', 'gf'];
-const ALL_SECTIONS = ['core', 'luck', 'gf', 'worldbook', 'regex', 'script', 'avatar', 'save'];
-const EXT_SECTION_LABEL = { core: 'Cốt lõi tự sự', luck: 'Khí vận', gf: 'Bàn tay vàng' };
-const KIND_BASE_SECTION = { entry: 'worldbook', regex: 'regex', script: 'script', avatar: 'avatar', save: 'save', luck: 'luck' };
+const { PartError, normalizeLuck, normalizeSoul } = m_shared_parts;
+const EXT_SECTIONS = ['core', 'luck', 'soul', 'gf'];
+const ALL_SECTIONS = ['core', 'luck', 'soul', 'gf', 'worldbook', 'regex', 'script', 'avatar', 'save'];
+const EXT_SECTION_LABEL = { core: 'Cốt lõi tự sự', luck: 'Khí vận', soul: 'Võ Hồn', gf: 'Bàn tay vàng' };
+const KIND_BASE_SECTION = { entry: 'worldbook', regex: 'regex', script: 'script', avatar: 'avatar', save: 'save', luck: 'luck', soul: 'soul' };
 
 const CORE_SCRIPT_RE = /^(?:Đấu La Cốt Lõi\s*·\s*|斗罗核心·)(.+)$/u;
 const GF_SCRIPT_RE = /^(?:Đấu La Bàn Tay Vàng\s*·\s*|斗罗金手指·)(.+)$/u;
@@ -1515,6 +1690,7 @@ function inspectExtensionPack(parts, requestedSections = []) {
   const coreGroups = new Map();
   const gfGroups = new Map();
   const luckIndices = [];
+  const soulIndices = [];
   let forceMergeWb = false;
 
   const ensureGroup = (map, id) => {
@@ -1625,6 +1801,7 @@ function inspectExtensionPack(parts, requestedSections = []) {
     }
 
     if (p.kind === 'luck') luckIndices.push(idx);
+    if (p.kind === 'soul') soulIndices.push(idx);
   });
 
   const packs = [];
@@ -1667,6 +1844,36 @@ function inspectExtensionPack(parts, requestedSections = []) {
     packs.push({ type: 'luck', label: 'Khí vận', id: packTitle, ok: checks.every(c => c.ok), checks, partIndices: [idx], partIds: p.id != null ? [p.id] : [] });
   }
 
+  const seenSoulPackNames = new Set();
+  for (const idx of soulIndices) {
+    const p = list[idx];
+    const packTitle = getPartName(p) || `Gói Võ Hồn #${idx + 1}`;
+    const checks = [];
+    if (p.data) {
+      try {
+        const norm = normalizeSoul(p.data);
+        const pName = norm['Tên gói'];
+        if (seenSoulPackNames.has(pName)) {
+          checks.push({ key: 'dup-pack', label: `Tên gói Võ Hồn "${pName}" là duy nhất`, ok: false, detail: 'Có hai gói Võ Hồn trùng tên trong cùng tác phẩm' });
+        } else {
+          seenSoulPackNames.add(pName);
+          checks.push({
+            key: 'schema',
+            label: `Gói Võ Hồn "${pName}" (${norm['Võ hồn'].length} Võ Hồn) hợp lệ`,
+            ok: true,
+            detail: 'Tất cả Võ Hồn đạt chuẩn Đồ Giám & Điện Thức Tỉnh (gắn nhãn Workshop và giữ trọn vẹn Giới thiệu)',
+          });
+        }
+      } catch (err) {
+        checks.push({ key: 'schema', label: `Kiểm tra Gói Võ Hồn "${packTitle}"`, ok: false, detail: err instanceof PartError ? err.message : String(err?.message ?? err) });
+      }
+    } else {
+      const cnt = p.brief?.count ?? 0;
+      checks.push({ key: 'schema', label: `Gói Võ Hồn "${packTitle}"${cnt ? ` (${cnt} Võ Hồn)` : ''}`, ok: true, detail: 'Đã đạt chuẩn Đồ Giám Võ Hồn' });
+    }
+    packs.push({ type: 'soul', label: 'Võ Hồn', id: packTitle, ok: checks.every(c => c.ok), checks, partIndices: [idx], partIds: p.id != null ? [p.id] : [] });
+  }
+
   const errors = [...orphanErrors];
   for (const pk of packs) {
     for (const c of pk.checks) if (!c.ok) errors.push(`[${pk.label}·${pk.id}] ${c.label}: ${c.detail}`);
@@ -1679,6 +1886,9 @@ function inspectExtensionPack(parts, requestedSections = []) {
   }
   if (req.has('luck') && !packs.some(p => p.type === 'luck')) {
     errors.push('Đã chọn phân khu Khí vận nhưng thiếu gói từ khóa Khí vận');
+  }
+  if (req.has('soul') && !packs.some(p => p.type === 'soul')) {
+    errors.push('Đã chọn phân khu Võ Hồn nhưng thiếu Gói Võ Hồn Đấu La');
   }
 
   const detectedSections = EXT_SECTIONS.filter(s => packs.some(p => p.type === s && p.ok) || req.has(s));
@@ -2120,6 +2330,72 @@ function luckClashWithInstalled(rows, packName, items, skip) {
 return { LUCK_KEY, LUCK_KEY_CN, LUCK_BACKUP, readLuckRows, writeLuckRows, luckClashWithInstalled };
 })();
 
+// entry/src/soul.js
+const m_entry_src_soul = (() => {
+const SOUL_KEY = 'Võ Hồn Xưởng Đấu La';
+const SOUL_KEY_CN = '斗罗工坊武魂';
+const SOUL_BACKUP = 'dl-workshop-soul:v1';
+
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const rowPack = r => (typeof r?.['Tên gói'] === 'string' ? r['Tên gói'] : typeof r?.包名 === 'string' ? r.包名 : '');
+const rowItems = r => (Array.isArray(r?.['Võ hồn']) ? r['Võ hồn'] : Array.isArray(r?.武魂) ? r.武魂 : null);
+const isValidRow = r => isObj(r) && Boolean(rowPack(r) || typeof r?.['Tên gói'] === 'string' || typeof r?.包名 === 'string') && Array.isArray(rowItems(r));
+
+function readSoulRows(tv) {
+  let raw = null;
+  try {
+    const g = tv.getGlobal();
+    raw = (Array.isArray(g?.[SOUL_KEY]) && g[SOUL_KEY].length) ? g[SOUL_KEY]
+      : (Array.isArray(g?.[SOUL_KEY_CN]) && g[SOUL_KEY_CN].length) ? g[SOUL_KEY_CN]
+      : (g?.[SOUL_KEY] ?? g?.[SOUL_KEY_CN] ?? null);
+  } catch {
+  }
+  if (!Array.isArray(raw) || !raw.length) {
+    try {
+      const ls = tv.win?.localStorage?.getItem(SOUL_BACKUP);
+      const parsed = ls ? JSON.parse(ls) : null;
+      if (Array.isArray(parsed)) raw = parsed;
+    } catch {
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return JSON.parse(JSON.stringify(raw.filter(isValidRow)));
+}
+
+async function writeSoulRows(tv, fn) {
+  let out = [];
+  await tv.updateGlobal(vars => {
+    const srcArr = Array.isArray(vars?.[SOUL_KEY]) ? vars[SOUL_KEY] : Array.isArray(vars?.[SOUL_KEY_CN]) ? vars[SOUL_KEY_CN] : [];
+    const cur = srcArr.filter(isValidRow);
+    out = fn(JSON.parse(JSON.stringify(cur)));
+    return { ...vars, [SOUL_KEY]: out };
+  });
+  await tv.saveSettings();
+  try {
+    tv.win?.localStorage?.setItem(SOUL_BACKUP, JSON.stringify(out));
+  } catch {
+  }
+  return out;
+}
+
+function soulClashWithInstalled(rows, packName, skip) {
+  let samePackOwner = null;
+  for (const r of rows) {
+    if (!isValidRow(r)) continue;
+    const ch = r['Nhân vật'] ?? r.角色;
+    const wk = r['Tác phẩm'] ?? r.作品;
+    if (ch && skip?.charId && ch !== skip.charId) continue;
+    if (skip?.workId && wk === skip.workId) continue;
+    if (!samePackOwner && packName && rowPack(r) === packName) {
+      samePackOwner = r;
+      break;
+    }
+  }
+  return { samePackOwner };
+}
+return { SOUL_KEY, SOUL_KEY_CN, SOUL_BACKUP, readSoulRows, writeSoulRows, soulClashWithInstalled };
+})();
+
 // entry/src/saves.js
 const m_entry_src_saves = (() => {
 const DL_SAVE = Object.freeze({ KEY: 'Lưu trữ Đấu La', BACKUP: 'dl-saves-backup:v1', LIMIT: 30, AUTO: 'Lần mở đầu trước', FORMAT: 'Lưu trữ mở đầu Đấu La', NAME_MAX: 40, DRAFT_MAX: 65536 });
@@ -2393,10 +2669,11 @@ const { KINDS, KIND_OPS, LIMITS, PartError, hashInput, normalizePart, oneLine, g
 const { AVATAR_DIR, avatarOwner, bytesOf, readAvatarRows, writeAvatarRows } = m_entry_src_avatars;
 const { EntryError } = m_entry_src_host;
 const { luckClashWithInstalled, readLuckRows, writeLuckRows } = m_entry_src_luck;
+const { readSoulRows, soulClashWithInstalled, writeSoulRows } = m_entry_src_soul;
 const { sha256Bytes, sha256Hex } = m_entry_src_sha256;
 const { BACKUP_BOOK, KEEP_PREFIX, deleteBackups, readBackups, readState, writeBackups, writeState } = m_entry_src_store;
 const ENTRY_VERSION = '1.1.0';
-const KIND_LABEL = { entry: 'Mục', regex: 'Regex', script: 'Kịch bản', avatar: 'Ảnh đại diện', save: 'Bản lưu', luck: 'Khí vận' };
+const KIND_LABEL = { entry: 'Mục', regex: 'Regex', script: 'Kịch bản', avatar: 'Ảnh đại diện', save: 'Bản lưu', luck: 'Khí vận', soul: 'Gói Võ Hồn' };
 const OP_LABEL = { add: 'Thêm mới', replace: 'Thay thế', disable: 'Vô hiệu hóa' };
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -2504,6 +2781,10 @@ class Local {
 
   luckRows() {
     return (this._lucks ??= readLuckRows(this.tv));
+  }
+
+  soulRows() {
+    return (this._souls ??= readSoulRows(this.tv));
   }
 
   async hash(kind, obj) {
@@ -2620,6 +2901,17 @@ async function avatarState(local, work, p) {
   return { state: 'ready', note: p.op === 'replace' ? 'Thay thế ảnh đại diện có sẵn này (phải bật kịch bản "Ảnh đại diện Đấu La" mới hiển thị)' : 'Ảnh đại diện mới thêm (phải bật kịch bản "Ảnh đại diện Đấu La" mới hiển thị)' };
 }
 
+function soulState(local, work, p) {
+  const { samePackOwner } = soulClashWithInstalled(local.soulRows(), p.name, { workId: work.id, charId: local.charId });
+  if (samePackOwner) {
+    return {
+      state: 'taken',
+      note: `《${samePackOwner['Tên tác phẩm'] || samePackOwner.作品名 || samePackOwner['Tác phẩm'] || samePackOwner.作品}》 cũng đã cài gói Võ Hồn trùng tên, cả hai gói sẽ cùng hiển thị kèm nhãn nguồn`,
+    };
+  }
+  return { state: 'ready', note: 'Sẽ ghim lên đầu vào Đồ Giám Võ Hồn & Điện Thức Tỉnh ở trang khai cuộc (thuần dữ liệu, không chứa mã)' };
+}
+
 function luckState(local, work, p) {
   const items = p.data?.['Từ khóa'] ?? p.data?.词条;
   const { samePackOwner, dupTraits } = luckClashWithInstalled(local.luckRows(), p.name, items, { workId: work.id, charId: local.charId });
@@ -2642,6 +2934,7 @@ function luckState(local, work, p) {
 async function partState(local, state, work, mineKeys, ownScriptId, p) {
   if (p.kind === 'avatar') return await avatarState(local, work, p);
   if (p.kind === 'luck') return luckState(local, work, p);
+  if (p.kind === 'soul') return soulState(local, work, p);
   if (p.op === 'add') {
     if (p.kind === 'entry') {
       if (work.wbMode === 'separate') return { state: 'ready' };
@@ -2784,6 +3077,13 @@ async function removeLucks(tv, rec) {
   return [];
 }
 
+async function removeSouls(tv, rec) {
+  if (!rec.items.some(it => it.kind === 'soul')) return [];
+  const mine = r => (r['Tác phẩm'] ?? r.作品) === rec.workId && (r['Nhân vật'] ?? r.角色) === rec.charId;
+  await writeSoulRows(tv, rows => rows.filter(r => !mine(r)));
+  return [];
+}
+
 const keepSwitch = (data, from) => (from && typeof from.enabled === 'boolean' ? { ...data, enabled: from.enabled } : data);
 
 function mergeRestore(lower, upper) {
@@ -2913,6 +3213,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     const problems = [];
     problems.push(...(await removeAvatars(tv, rec)));
     problems.push(...(await removeLucks(tv, rec)));
+    problems.push(...(await removeSouls(tv, rec)));
     const shared = state.records.some(r => r !== rec && r.workId === rec.workId);
     if (rec.items.some(it => it.kind === 'save') && saves && !shared) {
       const r = await saves.removeByWork(rec.workId);
@@ -2978,6 +3279,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
 
     problems.push(...(await removeAvatars(tv, rec)));
     problems.push(...(await removeLucks(tv, rec)));
+    problems.push(...(await removeSouls(tv, rec)));
     if (rec.items.some(it => it.kind === 'save')) {
       if (!saves) problems.push('Không tìm thấy tính năng bản lưu khai cuộc, bản lưu do tác phẩm này cài chưa xóa được');
       else {
@@ -3368,6 +3670,30 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         );
       }
 
+      const soulSteps = steps.filter(s => s.p.kind === 'soul');
+      if (soulSteps.length) {
+        await guard(soulSteps, () =>
+          writeSoulRows(tv, rows => {
+            const keep = rows.filter(r => !((r['Tác phẩm'] ?? r.作品) === work.id && (r['Nhân vật'] ?? r.角色) === local.charId));
+            const add = soulSteps.map((s, ord) => {
+              const key = `${work.id}:soul:${ord}`;
+              s.it.loc = { key };
+              s.ok = true;
+              return {
+                key,
+                "Tên gói": s.p.data['Tên gói'] ?? s.p.data.包名,
+                "Võ hồn": s.p.data['Võ hồn'] ?? s.p.data.武魂,
+                "Tác phẩm": work.id,
+                "Tên tác phẩm": work.title,
+                "Phiên bản": work.version,
+                "Nhân vật": local.charId,
+              };
+            });
+            return keep.concat(add);
+          }),
+        );
+      }
+
       const saveSteps = steps.filter(s => s.p.kind === 'save');
       if (saveSteps.length) {
         await guard(saveSteps, async () => {
@@ -3416,13 +3742,15 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       const savedIds = saveSteps.length && saves ? new Set(saves.list().filter(x => x['Nguồn gốc']?.['Tác phẩm'] === work.id).map(x => x.id)) : new Set();
       for (const s of steps) {
         if (!s.ok || s.it.fail) continue;
-        if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck') {
+        if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck' || s.p.kind === 'soul') {
           const there =
             s.p.kind === 'avatar'
               ? after.avatarRows().some(r => r.key === s.it.loc.key && r['Tác phẩm'] === work.id && r['Nhân vật'] === local.charId)
               : s.p.kind === 'luck'
                 ? after.luckRows().some(r => r.key === s.it.loc.key && (r['Tác phẩm'] ?? r.作品) === work.id && (r['Nhân vật'] ?? r.角色) === local.charId)
-                : savedIds.has(s.it.loc.id);
+                : s.p.kind === 'soul'
+                  ? after.soulRows().some(r => r.key === s.it.loc.key && (r['Tác phẩm'] ?? r.作品) === work.id && (r['Nhân vật'] ?? r.角色) === local.charId)
+                  : savedIds.has(s.it.loc.id);
           if (there) s.it.done = true;
           else s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
           continue;
@@ -3448,6 +3776,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         if (record.createdBook) await dropEmptyBook(tv, record.book);
         if (avatarSteps.some(s => s.ok)) problems.push(...(await removeAvatars(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'avatar' }] })));
         if (luckSteps.some(s => s.ok)) await removeLucks(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'luck' }] });
+        if (soulSteps.some(s => s.ok)) await removeSouls(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'soul' }] });
         if (saveSteps.some(s => s.ok)) await saves.removeByWork(work.id);
       }
       await writeState(tv, state);
@@ -3532,7 +3861,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       const allKinds = new Set();
       for (const it of rec.items) {
         allKinds.add(it.kind);
-        if (it.kind === 'avatar' || it.kind === 'save' || it.kind === 'luck') kinds[it.kind] = (kinds[it.kind] ?? 0) + 1;
+        if (it.kind === 'avatar' || it.kind === 'save' || it.kind === 'luck' || it.kind === 'soul') kinds[it.kind] = (kinds[it.kind] ?? 0) + 1;
         else counts[it.op] = (counts[it.op] ?? 0) + 1;
       }
       const ok = await confirm({
@@ -3750,6 +4079,7 @@ function importBody(spec) {
   const core = items.filter(i => i.core && live(i));
   const avatars = items.filter(i => i.kind === 'avatar' && live(i)).length;
   const lucks = items.filter(i => i.kind === 'luck' && live(i)).length;
+  const souls = items.filter(i => i.kind === 'soul' && live(i)).length;
   const saves = items.filter(i => i.kind === 'save' && live(i)).length;
   const entries = items.some(i => i.kind === 'entry');
   const book = spec.book.mode === 'separate' ? `Tạo Sổ Thế Giới độc lập mới "${esc(spec.book.name)}" và gắn vào nhân vật` : `Gộp vào Sổ Thế Giới chính "${esc(spec.book.name ?? '(Nhân vật chưa liên kết Sổ Thế Giới chính)')}"`;
@@ -3778,6 +4108,7 @@ function importBody(spec) {
       ${hidden.length ? `<div class="note danger"><b>${hidden.length} mục có chứa ký tự điều khiển hướng chữ ẩn</b>: nội dung hiển thị có thể khác với thực tế, hãy hết sức cẩn thận.</div>` : ''}
       ${avatars ? `<div class="note">${avatars} ảnh đại diện sẽ được lưu vào thư mục hình ảnh của Tửu Quán và hiển thị bởi script "Ảnh Đại Diện Đấu La" (nếu chưa bật script đó sẽ không thấy). Ảnh đại diện tích hợp sẵn của bản gốc sẽ không bị sửa đổi, sau khi gỡ cài đặt sẽ tự động trở về như cũ.</div>` : ''}
       ${lucks ? `<div class="note">${lucks} gói từ khóa Khí vận (thuần dữ liệu, không chứa mã) sẽ được gộp vào kho "Thiên Thư Mệnh Bàn" ở trang khai cuộc; khi gỡ cài đặt tác phẩm sẽ tự động xóa theo.</div>` : ''}
+      ${souls ? `<div class="note">${souls} Gói Võ Hồn (thuần dữ liệu, không chứa mã) sẽ được ghim lên đầu trong "Đồ Giám Võ Hồn" & "Điện Thức Tỉnh" (kèm nhãn Workshop); khi gỡ cài đặt tác phẩm sẽ tự động xóa theo.</div>` : ''}
       ${saves ? `<div class="note">${saves} bản lưu sẽ xuất hiện trong mục "Đọc bản lưu" ở trang mở đầu, có ghi chú đến từ tác phẩm này; khi gỡ cài đặt tác phẩm sẽ bị xóa cùng lúc.</div>` : ''}
       <div class="items">${rows}</div>
       <p class="note">Những thứ đã nhập sẽ được ghi vào "Lịch sử nhập"; khi gỡ cài đặt sẽ thu hồi các mục mới thêm, còn các mục bản gốc đã thay thế hoặc vô hiệu hóa sẽ được khôi phục từ bản sao lưu (Sổ Thế Giới "Công Xưởng Sáng Tạo Đấu La · Sao Lưu (Không Xóa)").</p>
@@ -3796,6 +4127,7 @@ function uninstallBody(spec) {
     c.disable ? `bật lại ${c.disable} mục bản gốc đã bị vô hiệu hóa` : '',
     k.avatar ? `thu hồi ${k.avatar} ảnh đại diện (quay về ảnh tích hợp sẵn)` : '',
     k.luck ? `gỡ bỏ ${k.luck} gói từ khóa Khí vận từ tác phẩm này` : '',
+    k.soul ? `gỡ bỏ ${k.soul} Gói Võ Hồn từ tác phẩm này` : '',
     k.save ? `xóa ${k.save} bản lưu đến từ tác phẩm này` : '',
   ].filter(Boolean);
   return `<header><span class="tag">Gỡ cài đặt · Xác nhận</span>
@@ -4091,7 +4423,20 @@ function createEntry(scriptWindow) {
         console.warn('[Công Xưởng Sáng Tạo Đấu La] Kho Khí vận không thể dựng lại', err);
       }
     }
-    if (kinds.has('save') || kinds.has('luck') || kinds.has('entry') || kinds.has('script')) {
+    if (kinds.has('soul')) {
+      try {
+        tv.win.DLSoulRebuild?.();
+      } catch (err) {
+        console.warn('[Công Xưởng Sáng Tạo Đấu La] Kho Võ Hồn không thể dựng lại', err);
+      }
+      try {
+        const Ev = tv.win.CustomEvent || CustomEvent;
+        tv.win.dispatchEvent(new Ev('dl-soul-changed'));
+      } catch (err) {
+        console.warn('[Công Xưởng Sáng Tạo Đấu La] Phát sự kiện thay đổi Võ Hồn thất bại', err);
+      }
+    }
+    if (kinds.has('save') || kinds.has('luck') || kinds.has('soul') || kinds.has('entry') || kinds.has('script')) {
       try {
         tv.win.DLOpening?.refresh?.();
       } catch (err) {

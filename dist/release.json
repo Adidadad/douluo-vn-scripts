@@ -1,5 +1,5 @@
 {
-  "version": "2.1.4",
+  "version": "2.2.0",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,13 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.0 (Port Raw v3.3.0 → v3.4.0 · Tiền Trần Hồi Hưởng, Cửa Hàng Vạn Giới & Đại tu Chính văn/Khai cuộc):",
+    "  • Thêm Cốt lõi tự sự thứ 8 «Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên» (chọn nhân vật chỉ định, quần tượng hoặc toàn bộ 367 nhân vật 4 phần trọng sinh kiếp trước; riêng nhân vật chính cố định mất ký ức nhất chu mục, kèm bảng nhân quả tiền trần và lọc hộ vệ theo phần).",
+    "  • Nâng cấp Bàn Tay Vàng Quay Thưởng: tích hợp Điểm Vạn Giới & Cửa Hàng Vạn Giới, hỗ trợ bán hàng loạt vật phẩm hành trang (Trắng/Vàng/Tím/Đỏ/Kim/Thải), chuẩn hóa trọng số công pháp (~4,8%), đẩy sạch lô hàng đợi >12 mục trước khi gửi tin và cho phép xóa tay nhiệm vụ (giữ nguyên kho 2.258 kỳ trân Việt hóa, tỉ lệ 38/28/20/9,5/4/0,5% & bảo hiểm 20/60/120).",
+    "  • Mở khóa chế tạo Đấu Khải cho Đấu 1–2 (1–4 chữ) & Đấu 3/Thần Giới (1–6 chữ) kèm nút bật/tắt tính chiến lực trên Thanh trạng thái; cho phép tắt tự động tu luyện và thêm mục Nâng cấp tự sự.",
+    "  • Hiển thị nội dung sự kiện chi tiết của 450 hồi nguyên tác trên Thanh trạng thái; đại tu Tầng Đấu La với 3 bộ giao diện chính văn mới (căn trái lời thoại mặc định, thanh chỉnh phông/cỡ chữ/ảnh đại diện), cầu nối tách rời dl-prose:v1, chống nhấp nháy streaming (ADR 0022) & tương thích Dark Mode / TT SillyTavern.",
+    "  • Đại tu hoàn toàn giao diện Khai cuộc (kèm 4 bộ video/chân dung cho Đấu 1/Đấu 2/Thần Giới/Đấu 3) và liên thông trực tiếp Kho Võ Hồn từ Xưởng sáng tạo vào Điện Thức Tỉnh lúc khai cuộc (giữ nguyên toàn văn Giới thiệu).",
+    "  • Vá 2 lỗi riêng bản Việt: ẩn chip Nguồn gốc rỗng ở Lĩnh vực (kèm bí danh chống lỗi gõ Nguôn gốc) và tối ưu hiệu năng Thanh trạng thái (chặn vòng lặp MutationObserver theo kích thước, xóa cache tầng cục bộ khi sửa dữ liệu và chặn tự phản hồi 1,2s).",
     "v2.1.4 (Sửa lỗi ZOD chém oan Võ Hồn Thần cấp khi Tiến hóa & tối ưu Cập nhật nóng):",
     "  • Hoãn kiểm tra guardGodSoul sang cuối lô lệnh (mag_command_parsed_ended_for_zod) để khi AI ghi Phẩm chất = Thần cấp / Siêu Thần cấp trước trường Tiến hóa {Từ: ...} không còn bị tụt về Đỉnh cấp giữa chừng (vẫn chặn như thường nếu thiếu Tiến hóa).",
     "  • Đổi thứ tự Cập nhật nóng 1 chạm: đồng bộ Regex, Worldbook và dấu phiên bản trước khi cập nhật bộ nạp script, đồng thời tự nhả khóa khi iframe tải lại để không bị kẹt trạng thái chờ đồng bộ.",
@@ -419,13 +426,26 @@
         "buttons": []
       },
       "data": {}
+    },
+    {
+      "name": "Đấu La Cốt Lõi · Tiền Trần Hồi Hưởng",
+      "id": "c8f4a92d-7e31-4b8c-9a56-2d1e0f8b4c73",
+      "remote": true,
+      "file": "core-tien-tran.js",
+      "enabled": true,
+      "info": "",
+      "button": {
+        "enabled": false,
+        "buttons": []
+      },
+      "data": {}
     }
   ],
   "regexes": [
     {
       "id": "9d1f4c2a-6b3e-4e8f-a1c7-2f5d8b0e4a61",
       "scriptName": "Khu vực chính văn Đấu La (giữ chỗ)",
-      "findRegex": "/^[ \\t]*<content>(?:(?!^[ \\t]*<content>)[\\s\\S])*?(?:<\\/content>|(?![\\s\\S]))/gim",
+      "findRegex": "/^<content>[ \\t]*(?:\\r?\\n|$)(?:(?!^<content>[ \\t]*(?:\\r?\\n|$))[\\s\\S])*?(?:<\\/content>[ \\t]*(?=\\r?\\n|$)|(?=^<UpdateVariable>[ \\t]*(?:\\r?\\n|$))|(?![\\s\\S]))/gim",
       "replaceString": "<div data-dl-content=\"1\"></div>",
       "trimStrings": [],
       "placement": [
@@ -493,8 +513,55 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "1bb97fa94c42",
-    "version": "2.1.4",
-    "count": 980
+    "bookHash": "181d2c07a79e",
+    "version": "2.2.0",
+    "count": 983
+  },
+  "openingMedia": {
+    "repo": "1798547983tt/douluo-card-scripts",
+    "branch": "main",
+    "ref": "3.4.0",
+    "prefix": "opening/videos/",
+    "version": "1.0.0",
+    "ready": true,
+    "totalBytes": 3672513,
+    "videos": [
+      {
+        "num": "01",
+        "part": "Đấu 1",
+        "key": "qianrenxue",
+        "name": "Thiên Nhận Tuyết",
+        "file": "qianrenxue.mp4",
+        "bytes": 922469,
+        "hash": "37cfb09e512e7cf0"
+      },
+      {
+        "num": "02",
+        "part": "Đấu 2",
+        "key": "tangwutong",
+        "name": "Đường Vũ Đồng",
+        "file": "tangwutong.mp4",
+        "bytes": 1112565,
+        "hash": "f5ca87fce8a11d12"
+      },
+      {
+        "num": "03",
+        "part": "Thần Giới",
+        "key": "chuangshishen",
+        "name": "Sáng Thế Thần",
+        "file": "chuangshishen.mp4",
+        "bytes": 909255,
+        "hash": "b8c1d69cfc7f793b"
+      },
+      {
+        "num": "04",
+        "part": "Đấu 3",
+        "key": "guyuena",
+        "name": "Cổ Nguyệt Na",
+        "file": "guyuena.mp4",
+        "bytes": 728224,
+        "hash": "9a3e0deaf889abf2"
+      }
+    ]
   }
 }

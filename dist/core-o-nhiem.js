@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-o-nhiem.js 2.1.4
+// DL-VN-REMOTE core-o-nhiem.js 2.2.0
 // Đấu La Cốt Lõi · Thần Giới Ô Nhiễm
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -13,6 +13,7 @@ const CORES = Object.freeze([
   'Chư Thần Vây Xem',
   'Y Quan Tu La',
   'Chư Thiên Liệp Trường',
+  'Tiền Trần Hồi Hưởng',
 ]);
 const NO_CORE = 'Không có cốt lõi';
 const CORE_CN_ALIAS = Object.freeze({
@@ -23,6 +24,7 @@ const CORE_CN_ALIAS = Object.freeze({
   '诸神围观': 'Chư Thần Vây Xem',
   '衣冠修罗': 'Y Quan Tu La',
   '诸天猎场': 'Chư Thiên Liệp Trường',
+  '前尘回响': 'Tiền Trần Hồi Hưởng',
   '无核心': NO_CORE,
 });
 const CORE_ID_RE = /^[^·/\r\n]{1,36}$/u;
@@ -34,6 +36,7 @@ const CORE_INFO = Object.freeze({
   'Chư Thần Vây Xem': Object.freeze({ "Tên đầy đủ": 'Chư Thần Vây Xem · Thần Tọa Tặng Thưởng', "Tiêu đề": 'Thần Tọa Tặng Thưởng', "Dẫn nhập": 'Trên tầng mây ngồi kín những thần minh nhàn rỗi, bi hoan của ngươi là trò tiêu khiển của các Ngài.' }),
   'Y Quan Tu La': Object.freeze({ "Tên đầy đủ": 'Y Quan Tu La · Giai Vi Lợi Vãng', "Tiêu đề": 'Giai Vi Lợi Vãng', "Dẫn nhập": 'Tình nghĩa là vẻ thể diện khi tiền cược chưa đủ, chí thân là hồn hoàn còn chưa nuôi chín.' }),
   'Chư Thiên Liệp Trường': Object.freeze({ "Tên đầy đủ": 'Chư Thiên Liệp Trường · Mê Cục Đoạt Xá', "Tiêu đề": 'Mê Cục Đoạt Xá', "Dẫn nhập": 'Bên dưới lớp da quen thuộc đã đổi mất lõi hồn, mỗi kẻ đều đang mang phương thế giới này đi đổi tiền thưởng.' }),
+  'Tiền Trần Hồi Hưởng': Object.freeze({ "Tên đầy đủ": 'Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên', "Tiêu đề": 'Duy Quân Vong Xuyên', "Dẫn nhập": 'Người xưa mang mộng quay về thời khắc khai cuộc, chỉ riêng ngươi uống cạn nước Vong Xuyên mà chẳng hay tiền trần.' }),
 });
 const CORE_ENTRY = /^(?:\[mvu_update\]\s*)?(?:Cốt lõi tự sự|叙事核心)\s*·\s*([^·/\r\n]{1,36}?)\s*·\s*\S[^\r\n]*$/u;
 
@@ -126,8 +129,2297 @@ function corePlan(entries, core) {
   return { "Thay đổi": changes, "Đang bật": openCount };
 }
 
+const CANON_ROSTER = {
+  "Phần": {
+    "Đấu 1": [
+      {
+        "Tên": "Đường Tam",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tam ca",
+          "Tiểu Tam",
+          "Đường Ngân"
+        ]
+      },
+      {
+        "Tên": "Tiểu Vũ",
+        "Bậc": "S",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Linh hồn Tiểu Vũ"
+        ]
+      },
+      {
+        "Tên": "Ngọc Tiểu Cương",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Đại Sư",
+          "Tiểu Cương"
+        ]
+      },
+      {
+        "Tên": "Ninh Vinh Vinh",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Vinh Vinh"
+        ]
+      },
+      {
+        "Tên": "Mã Hồng Tuấn",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Béo",
+          "Hồng Tuấn"
+        ]
+      },
+      {
+        "Tên": "Áo Tư Tạp",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tiểu Áo"
+        ]
+      },
+      {
+        "Tên": "Đới Mộc Bạch",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Mộc Bạch"
+        ]
+      },
+      {
+        "Tên": "Chu Trúc Thanh",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Trúc Thanh"
+        ]
+      },
+      {
+        "Tên": "Phất Lan Đức",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Viện trưởng"
+        ]
+      },
+      {
+        "Tên": "Đường Hạo",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Hạo Thiên Đấu La"
+        ]
+      },
+      {
+        "Tên": "Liễu Nhị Long",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Nhị Long"
+        ]
+      },
+      {
+        "Tên": "Bỉ Bỉ Đông",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Giáo hoàng"
+        ]
+      },
+      {
+        "Tên": "Thiên Nhận Tuyết",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tuyết Thanh Hà"
+        ]
+      },
+      {
+        "Tên": "Độc Cô Bác",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Độc Đấu La"
+        ]
+      },
+      {
+        "Tên": "Ninh Phong Trí",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Bạch Trầm Hương",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Trầm Hương"
+        ]
+      },
+      {
+        "Tên": "Thiên Đạo Lưu",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Đại Cúng Phụng"
+        ]
+      },
+      {
+        "Tên": "Hồ Liệt Na",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Na Na"
+        ]
+      },
+      {
+        "Tên": "A Ngân",
+        "Bậc": "A",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Lam Ngân Hoàng"
+        ]
+      },
+      {
+        "Tên": "Triệu Vô Cực",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Bất Động Minh Vương"
+        ]
+      },
+      {
+        "Tên": "Ba Tái Tây",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Hải Thần Đấu La"
+        ]
+      },
+      {
+        "Tên": "Đường Thần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Sát Lục Chi Vương"
+        ]
+      },
+      {
+        "Tên": "Trần Tâm",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Kiếm Đấu La",
+          "Kiếm Trần Tâm"
+        ]
+      },
+      {
+        "Tên": "Cổ Dung",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Cốt Đấu La",
+          "Cốt gia gia"
+        ]
+      },
+      {
+        "Tên": "Thái Tản",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Đại Lực Thần"
+        ]
+      },
+      {
+        "Tên": "Tuyết Băng",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tứ hoàng tử"
+        ]
+      },
+      {
+        "Tên": "Dương Vô Địch",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Khiếu",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thái Long",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tiểu Bạch",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Bạch Hạc",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hỏa Vũ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phong Tiếu Thiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngưu Cao",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Cát Tường",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nhị Minh",
+        "Bậc": "B",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Thái Tản Cự Viên"
+        ]
+      },
+      {
+        "Tên": "Đại Minh",
+        "Bậc": "B",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Thiên Thanh Ngưu Mãng"
+        ]
+      },
+      {
+        "Tên": "Lâu Cao",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tuyết Dạ Đại Đế",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tuyết Dạ"
+        ]
+      },
+      {
+        "Tên": "Hỏa Vô Song",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tà Nguyệt",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diễm",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Qua Long",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Kim Ngạc",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Kim Ngạc Đấu La"
+        ]
+      },
+      {
+        "Tên": "Nguyệt Quan",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Cúc Đấu La"
+        ]
+      },
+      {
+        "Tên": "Quỷ Mị",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Quỷ Đấu La"
+        ]
+      },
+      {
+        "Tên": "Thiên Tầm Tật",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thâm Hải Ma Kình Vương",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Hải Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Ba Tái Đông"
+        ]
+      },
+      {
+        "Tên": "Tu La Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Thiên Sứ Thần",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Hoàng Viễn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Độc Lang"
+        ]
+      },
+      {
+        "Tên": "Kinh Linh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Giáng Châu",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tần Minh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tử Trân Châu",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Nguyệt Hoa",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tát Lạp Tư",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lão Kiệt Khắc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hải Mã Đấu La",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hải Nữ Đấu La",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thái Nặc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Đại Lực Vương"
+        ]
+      },
+      {
+        "Tên": "Xa Long",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Xà Mâu Đấu La"
+        ]
+      },
+      {
+        "Tên": "Thích Huyết",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thích Đồn Đấu La"
+        ]
+      },
+      {
+        "Tên": "Tuyết Tinh Thân Vương",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tuyết Tinh"
+        ]
+      },
+      {
+        "Tên": "Vương Thánh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngọc Thiên Hằng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Độc Cô Nhạn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diệp Linh Linh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thủy Băng Nhi",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Triêu Thiên Hương",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Xà Bà"
+        ]
+      },
+      {
+        "Tên": "Mạnh Y Nhiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hô Diên Chấn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ám Ma Tà Thần Hổ",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Nhân Diện Ma Chu",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Tư Long",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Bất Lạc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thời Niên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngọc La Miện",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Duy Tư",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chu Trúc Vân",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tố Vân Đào",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      }
+    ],
+    "Đấu 2": [
+      {
+        "Tên": "Hoắc Vũ Hạo",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Vũ Hạo",
+          "Đới Vũ Hạo",
+          "Đường Ngũ",
+          "Đường Đông"
+        ]
+      },
+      {
+        "Tên": "Vương Đông Nhi",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Vương Đông",
+          "Đông Nhi",
+          "Đường Vũ Đồng",
+          "Vũ Đồng"
+        ]
+      },
+      {
+        "Tên": "Bối Bối",
+        "Bậc": "S",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Từ Tam Thạch",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tam Thạch"
+        ]
+      },
+      {
+        "Tên": "Hòa Thái Đầu",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thái Đầu",
+          "Đường Tứ",
+          "Từ Hòa"
+        ]
+      },
+      {
+        "Tên": "Huyền Lão",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Huyền Tử"
+        ]
+      },
+      {
+        "Tên": "Tiêu Tiêu",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Quất Tử",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Quất"
+        ]
+      },
+      {
+        "Tên": "Vương Thu Nhi",
+        "Bậc": "A",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Thu Nhi",
+          "Tam Nhãn Kim Nghê"
+        ]
+      },
+      {
+        "Tên": "Giang Nam Nam",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Nam Nam"
+        ]
+      },
+      {
+        "Tên": "Vương Ngôn",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thiên Mộng Băng Tàm",
+        "Bậc": "A",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Thiên Mộng"
+        ]
+      },
+      {
+        "Tên": "Tuyết Đế",
+        "Bậc": "A",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Tuyết Nữ",
+          "Tiểu Tuyết Nữ",
+          "Băng Thiên Tuyết Nữ"
+        ]
+      },
+      {
+        "Tên": "Băng Đế",
+        "Bậc": "A",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Băng Bích Đế Hoàng Hạt"
+        ]
+      },
+      {
+        "Tên": "Mã Tiểu Đào",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngôn Thiếu Triết",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nam Thu Thu",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hiên Tử Văn",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Từ Thiên Nhiên",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Quý Tuyệt Trần",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diệp Cốt Y",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Hạo",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mục Ân",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Mục Lão"
+        ]
+      },
+      {
+        "Tên": "Đường Nhã",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trương Nhạc Huyên",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Thược Hành",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phàm Vũ",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đế Thiên",
+        "Bậc": "A",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Hứa Cửu Cửu",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Công chúa Cửu Cửu"
+        ]
+      },
+      {
+        "Tên": "Lăng Lạc Thần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tiên Lâm Nhi",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trịnh Chiến",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Kinh Tử Yên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chu Y",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Tiêu Dao",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Kính Hồng Trần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chung Ly Ô",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Quốc sư"
+        ]
+      },
+      {
+        "Tên": "Đới Hoa Bân",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Hoa Bân"
+        ]
+      },
+      {
+        "Tên": "Tiếu Hồng Trần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diệp Tịch Thủy",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tiểu Bạch",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Tiền Đa Đa",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mộng Hồng Trần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thái Mị Nhi",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hàn Nhược Nhược",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Kha Kha",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Lạc Lê",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Y Lai Khắc Tư",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tử Linh Thánh Pháp Thần",
+          "Lão nhân màu xám"
+        ]
+      },
+      {
+        "Tên": "Tống Lão",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nam Cung Oản",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hứa Gia Vĩ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Hoàng đế Tinh La"
+        ]
+      },
+      {
+        "Tên": "Duy Na",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Na Na",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Độc Bất Tử",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đỗ Duy Luân",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nam Thủy Thủy",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Bích Cơ",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Chu Lộ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lệ Nhã",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tam Trưởng Lão",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hoàng Tân Tự",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thiên Sát Đấu La"
+        ]
+      },
+      {
+        "Tên": "Ngưu Thiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lâm Giai Nghị",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thái Tản",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mặc Hiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mã Như Long",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chung Ly Nhân",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Chung Ly tam huynh đệ"
+        ]
+      },
+      {
+        "Tên": "Hạ Hiên Thần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chung Ly Thiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Chung Ly tam huynh đệ"
+        ]
+      },
+      {
+        "Tên": "Chung Ly Địa",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Chung Ly tam huynh đệ"
+        ]
+      },
+      {
+        "Tên": "Hứa Vân",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Từ Vân Hãn",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Khổng Đức Minh",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hải Công Chúa",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thần An",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vu Phong",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ninh Thiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Cao Đại Lâu",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hoắc Vân Nhi",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Mẹ của Hoắc Vũ Hạo",
+          "Hoắc Vân"
+        ]
+      },
+      {
+        "Tên": "Xích Vương",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Dung Niệm Băng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Tam",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Diệp Vũ Lâm",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phượng Lăng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lệ Tinh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tuyết Linh Huân",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thanh Nhã",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thời Hưng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trần Tử Phong",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hùng Quân",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Đới Mộc Bạch",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trương Bằng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Công Dương Mặc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nhị Bạch",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Vạn Yêu Vương",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Hoàng Kim Đại Mạo",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Tây Tây",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Sở Khuynh Thiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chu Trúc Thanh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trang Lão",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "U U",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diệp Vô Tình",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Ngạo Thiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phong Lăng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vương Dịch Hành",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lý Vĩnh Nguyệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mộc Cẩn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tào Cẩn Hiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Cung Trường Long",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Diêu Hạo Hiên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chu Tư Trần",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngũ Mính",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hoàng Chinh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tà Huyễn Nguyệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lâm Huệ Quần",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Lâm Lão"
+        ]
+      },
+      {
+        "Tên": "Vu Vũ",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thôi Nhã Khiết",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "An Lãnh Dạ",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thượng Quan Tàn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mặc Khắc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mễ Già",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vương Thiếu Kiệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ngọc Thiên Long",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mạn Y",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thẩm Sách",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mộ Tuyết",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Từ Thiên Nguyên",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Dạ Hiểu Thắng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "A Thái",
+        "Bậc": "C",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Thái Thản Tuyết Ma Vương"
+        ]
+      }
+    ],
+    "Thần Giới": [
+      {
+        "Tên": "Đường Tam",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Hải Thần",
+          "Tu La Thần",
+          "Tam ca"
+        ]
+      },
+      {
+        "Tên": "Tiểu Vũ",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tiểu Vũ tỷ"
+        ]
+      },
+      {
+        "Tên": "Hoắc Vũ Hạo",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tình Tự Chi Thần",
+          "Đới Vũ Hạo",
+          "Vũ Hạo"
+        ]
+      },
+      {
+        "Tên": "Đường Vũ Đồng",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Điệp Thần",
+          "Vũ Đồng",
+          "Tiểu Ma Nữ"
+        ]
+      },
+      {
+        "Tên": "Hủy Diệt Chi Thần",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tiểu Tử",
+          "Hủy Diệt"
+        ]
+      },
+      {
+        "Tên": "Sinh Mệnh Nữ Thần",
+        "Bậc": "S",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tiểu Lục"
+        ]
+      },
+      {
+        "Tên": "Dung Niệm Băng",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Băng Hỏa Ma Trù",
+          "Tiền nhiệm Tình Tự Chi Thần",
+          "Niệm Băng"
+        ]
+      },
+      {
+        "Tên": "Thiện Lương Chi Thần",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Thiện Lương Chi Thần đời thứ hai"
+        ]
+      },
+      {
+        "Tên": "Tà Ác Chi Thần",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tà Ác Chi Thần đời thứ hai"
+        ]
+      },
+      {
+        "Tên": "Phá Hoại Thần",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Cánh tay phải của Hủy Diệt"
+        ]
+      },
+      {
+        "Tên": "Kim Long Vương",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Nửa thân Long Thần"
+        ]
+      },
+      {
+        "Tên": "Đới Mộc Bạch",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Chiến Thần",
+          "Mộc Bạch"
+        ]
+      },
+      {
+        "Tên": "Chu Trúc Thanh",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tốc Độ Chi Thần",
+          "Trúc Thanh"
+        ]
+      },
+      {
+        "Tên": "Áo Tư Tạp",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Thực Thần",
+          "Tiểu Áo"
+        ]
+      },
+      {
+        "Tên": "Ninh Vinh Vinh",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Cửu Thải Thần Nữ",
+          "Vinh Vinh"
+        ]
+      },
+      {
+        "Tên": "Mã Hồng Tuấn",
+        "Bậc": "A",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Phượng Hoàng Chi Thần",
+          "Hồng Tuấn"
+        ]
+      },
+      {
+        "Tên": "Tham Lam Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Thủ lĩnh Nguyên Tội"
+        ]
+      },
+      {
+        "Tên": "Ngạo Mạn Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Đố Kỵ Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tật Đố Chi Thần"
+        ]
+      },
+      {
+        "Tên": "Sắc Dục Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Tham Thực Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Lãn Đọa Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Phẫn Nộ Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Hỏa Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Thủy Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Quang Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Quang Minh Chi Thần"
+        ]
+      },
+      {
+        "Tên": "Hắc Ám Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Thổ Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Phong Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Không Gian Chi Thần",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Đới Hạo",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Bạch Hổ Công Tước"
+        ]
+      },
+      {
+        "Tên": "Đường Vũ Lân",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Tiểu Vũ Lân"
+        ]
+      },
+      {
+        "Tên": "Tuyết Đế",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Băng Thiên Tuyết Nữ"
+        ]
+      },
+      {
+        "Tên": "Băng Đế",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Băng Bích Đế Hoàng Hạt"
+        ]
+      },
+      {
+        "Tên": "Nê Đàm Quái",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Lôi Long",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ"
+      },
+      {
+        "Tên": "Ngân Long Vương",
+        "Bậc": "C",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Cổ Nguyệt Na"
+        ]
+      }
+    ],
+    "Đấu 3": [
+      {
+        "Tên": "Đường Vũ Lân",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Vũ Lân",
+          "Ngọc Long Nguyệt"
+        ]
+      },
+      {
+        "Tên": "Cổ Nguyệt Na",
+        "Bậc": "S",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "Cổ Nguyệt",
+          "Na Nhi",
+          "Ngân Long Vương"
+        ]
+      },
+      {
+        "Tên": "Tạ Giải",
+        "Bậc": "S",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hứa Tiểu Ngôn",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tiểu Ngôn"
+        ]
+      },
+      {
+        "Tên": "Vũ Trường Không",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Vũ Đa"
+        ]
+      },
+      {
+        "Tên": "Nguyên Ân Dạ Huy",
+        "Bậc": "S",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Dạ Huy",
+          "Nguyên Ân"
+        ]
+      },
+      {
+        "Tên": "Từ Lạp Trí",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nhã Lị",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thánh Linh Đấu La"
+        ]
+      },
+      {
+        "Tên": "Diệp Tinh Lan",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Tinh Lan"
+        ]
+      },
+      {
+        "Tên": "Nhạc Chính Vũ",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tang Hâm",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "A Như Hằng",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Dạ Nguyệt",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thiên Cổ Đông Phong",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tào Đức Trí",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Huyết Nhất"
+        ]
+      },
+      {
+        "Tên": "Trần Tân Kiệt",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tư Mã Kim Trì",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Vũ Tuyết",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thẩm Dập",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chấn Hoa",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Vân Nhi",
+        "Bậc": "A",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Bạch Thất"
+        ]
+      },
+      {
+        "Tên": "Long Dược",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thái Nguyệt Nhi",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Thiên Linh",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thâm Uyên Thánh Quân",
+        "Bậc": "A",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Ma Hoàng",
+        "Bậc": "A",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Ân Từ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lăng Tử Thần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hồ Kiệt",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thiên Cổ Trượng Đình",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mục Dã",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Nguyên Ân Chấn Thiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mộ Thần",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trương Huyễn Vân",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đới Nguyệt Viêm",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Tam",
+        "Bậc": "B",
+        "Tộc": "Thần chỉ",
+        "Biệt danh": [
+          "Lão Đường"
+        ]
+      },
+      {
+        "Tên": "Nhị Minh",
+        "Bậc": "B",
+        "Tộc": "Hồn thú",
+        "Biệt danh": [
+          "A Thái"
+        ]
+      },
+      {
+        "Tên": "Mặc Lam",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Dư Quán Chí",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Quan Nguyệt",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vân Minh",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Kim Ngữ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Kim Quang"
+        ]
+      },
+      {
+        "Tên": "Vũ Ti Đóa",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Khỉ La Uất Kim Hương",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Khỉ La"
+        ]
+      },
+      {
+        "Tên": "Nguyên Ân Thiên Đãng",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thiên Đãng"
+        ]
+      },
+      {
+        "Tên": "Đồng Vũ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mộ Hi",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lạc Quế Tinh",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vương Kim Tỷ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trọc Thế",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phong Vô Vũ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Tư Nhiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lãnh Dao Thù",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lam Phật Tử",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Giang Ngũ Nguyệt",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trương Dương Tử",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Hằng Húc",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mang Thiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lam Mộc Tử",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lang Nguyệt",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Sinh Mệnh Chi Chủng",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Sinh Mệnh Cổ Thụ"
+        ]
+      },
+      {
+        "Tên": "Dương Niệm Hạ",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đường Âm Mộng",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thiên Cổ Điệt Đình",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Thiên Cổ Điệt Đình"
+        ]
+      },
+      {
+        "Tên": "Quỷ Đế",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Cáp Lạc Tát",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Bá Vương Long",
+        "Bậc": "B",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Bá Vương Long Hồn Linh",
+          "Bá Vương Long Bất Khuất Hồn Linh"
+        ]
+      },
+      {
+        "Tên": "Thẩm Tinh",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đế Thiên",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Trịnh Di Nhiên",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đổng Tử An",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hắc Đế",
+        "Bậc": "B",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Đại Minh",
+        "Bậc": "B",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Từ Du Trình",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lôi Minh Diêm Ngục Đằng",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Thẩm Nguyệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lâm Dục Hàm",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lý Vân Triết",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hắc Nhất",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hứa Mễ Nhi",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Sầm Nhạc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Chu Trường Khê",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thiên Cổ Thanh Phong",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trường Cung Diễn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Huyết Nhị",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phương Nhi",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trương Qua Dương",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lăng Vũ Nguyệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vân Tiểu",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Mã Sơn",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Quách Trấn Phong",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Quách Tiêu Nhứ",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Huyết Tam",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tô Mộc",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Thạch Mộng San",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hùng Quân",
+        "Bậc": "C",
+        "Tộc": "Hồn thú"
+      },
+      {
+        "Tên": "Linh Đế",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lý lão",
+        "Bậc": "C",
+        "Tộc": "Nhân loại",
+        "Biệt danh": [
+          "Lý lão sư"
+        ]
+      },
+      {
+        "Tên": "Ác Mộng Lão Ma",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Y Tử Trần",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Long Thiên Vũ",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "A Nhĩ Ba",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tham Lam Lão Ma",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Huyết Bát",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Huyết Cửu",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Phá Diệt Lão Ma",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trí Đế",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lãnh Vũ Lai",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hoàng Chính Dương",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Trần Trạch Vũ",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Uất Trẫm",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Hùng Hiểu Linh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Giang Thất Nguyệt",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Âu Dương Tử Hinh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Tiểu Hồng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Na Na Lị",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lô Vũ Tinh",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Lăng Vô Tà",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      },
+      {
+        "Tên": "Vân Thiên Hằng",
+        "Bậc": "C",
+        "Tộc": "Nhân loại"
+      }
+    ]
+  }
+};
+
+const PAST_ECHO_SCALES = Object.freeze(['Nhân tuyển chỉ định', 'Quần tượng trọng yếu', 'Toàn bộ trong danh sách']);
+const PAST_ECHO_TAGS = Object.freeze([
+  'Ánh trăng sáng tuẫn đạo',
+  'Ân nặng cứu mạng',
+  'Chí ái phản bội',
+  'Huyết trái túc địch',
+  'Sư đồ trở mặt',
+  'Mắc nợ một chiều',
+  'Kề vai chiến tử',
+  'Vướng mắc kiếp trước',
+]);
+const PAST_ECHO_KARMA_MAX = 64;
+const PAST_ECHO_ROSTER_MAX = 120;
+
+const cleanCanonName = (s) => String(s == null ? '' : s).replace(/[（(][^）)]*[）)]/gu, '').replace(/\s+/gu, ' ').trim();
+
+/** Lấy danh sách phân hạng nhân vật nguyên tác của một phần [{ Tên, Bậc, Tộc, 'Biệt danh' }]; trả về mảng rỗng nếu chưa nạp danh sách */
+function pastEchoRosterFor(part) {
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  return (R && p && Array.isArray(R[p])) ? R[p] : [];
+}
+
+/** Kiểm tra hai tên nhân vật có cùng chỉ một nhân vật nguyên tác không (hỗ trợ biệt danh như Tuyết Thanh Hà/Thiên Nhận Tuyết, Vương Đông/Vương Đông Nhi/Đường Vũ Đồng, v.v.) */
+function isSameCanonPerson(a, b, part) {
+  const ca = cleanCanonName(a).toLowerCase(), cb = cleanCanonName(b).toLowerCase();
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  if (!R) return false;
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  const pools = p && Array.isArray(R[p]) ? [R[p]] : Object.values(R);
+  for (const list of pools) {
+    for (const item of list || []) {
+      if (!item || !item['Tên']) continue;
+      const aliases = Array.isArray(item['Biệt danh']) ? item['Biệt danh'] : [];
+      const names = [cleanCanonName(item['Tên']).toLowerCase()].concat(aliases.map((x) => cleanCanonName(x).toLowerCase()));
+      if (names.includes(ca) && names.includes(cb)) return true;
+    }
+  }
+  return false;
+}
+
+/** Chuẩn hóa cấu hình khế ước khai cuộc của Tiền Trần Hồi Hưởng; không cắt ngắn số chữ của Tổng cương kiếp trước và từng Vướng mắc */
+function normalizePastEcho(raw, opts) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const part = o.part || null;
+  const heroName = o.excludeHero ? String(o.heroName || '').trim() : '';
+  const isHero = (n) => !!(heroName && isSameCanonPerson(n, heroName, part));
+
+  const scale = PAST_ECHO_SCALES.includes(src['Quy mô trọng sinh']) ? src['Quy mô trọng sinh'] : 'Nhân tuyển chỉ định';
+  const summary = typeof src['Tổng cương kiếp trước'] === 'string' ? src['Tổng cương kiếp trước'].trim() : '';
+  const blind = src['Ẩn tình chưa rõ'] === true || src['Ẩn tình chưa rõ'] === 'true';
+
+  const roster = [];
+  const addRoster = (v) => {
+    const nm = typeof v === 'string' ? v.trim().slice(0, 48) : '';
+    if (!nm || isHero(nm)) return;
+    if (!roster.some((x) => isSameCanonPerson(x, nm, part))) roster.push(nm);
+  };
+  if (Array.isArray(src['Danh sách trọng sinh'])) src['Danh sách trọng sinh'].forEach(addRoster);
+
+  const karmas = [];
+  const rawKarmas = Array.isArray(src['Nhân quả kiếp trước']) ? src['Nhân quả kiếp trước'] : [];
+  for (const item of rawKarmas) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const who = typeof item['Nhân vật'] === 'string' ? item['Nhân vật'].trim().slice(0, 48) : '';
+    const tagRaw = typeof item['Tính chất'] === 'string' ? item['Tính chất'].trim().slice(0, 40) : '';
+    const tag = tagRaw || 'Vướng mắc kiếp trước';
+    const text = typeof item['Vướng mắc'] === 'string' ? item['Vướng mắc'].trim() : '';
+    if (o.keepDraftRows) {
+      if (!who && !text && !tagRaw) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+    } else {
+      if (!who || !text || isHero(who)) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+      if (scale === 'Nhân tuyển chỉ định') addRoster(who);
+    }
+    if (karmas.length >= PAST_ECHO_KARMA_MAX) break;
+  }
+
+  return {
+    'Quy mô trọng sinh': scale,
+    'Danh sách trọng sinh': roster.slice(0, PAST_ECHO_ROSTER_MAX),
+    'Tổng cương kiếp trước': summary,
+    'Ẩn tình chưa rõ': blind,
+    'Nhân quả kiếp trước': karmas,
+  };
+}
+
 const isPlainObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-const isEnded = (x) => isPlainObj(x) && (x['Đã kết thúc'] === true || x['Đã kết thúc'] === 'true' || x['已终结'] === true || x['已终结'] === 'true');
+const isEnded = (x) => isPlainObj(x) && (x['Đã kết thúc'] === true || x['Đã kết thúc'] === 'true' || x['Đã chung kết'] === true || x['Đã chung kết'] === 'true' || x['已终结'] === true || x['已终结'] === 'true');
 const CORE_PART_ALIAS = Object.freeze({ '斗1': 'Đấu 1', '斗2': 'Đấu 2', '神界': 'Thần Giới', '斗3': 'Đấu 3' });
 const corePart = (t) => {
   const raw = t && (t['Phần hiện tại'] || t['当前部']);
@@ -213,7 +2505,7 @@ function coreKit(z) {
   const derived = () => pre(() => null, z.any());
   const ending = () => pre((v) => {
     if (!isPlainObj(v)) return null;
-    const said = v['Đã kết thúc'] === true || v['Đã kết thúc'] === 'true' || v['已终结'] === true || v['已终结'] === 'true';
+    const said = v['Đã kết thúc'] === true || v['Đã kết thúc'] === 'true' || v['Đã chung kết'] === true || v['Đã chung kết'] === 'true' || v['已终结'] === true || v['已终结'] === 'true';
     const cause = v['Nguyên nhân tử vong'] !== undefined ? v['Nguyên nhân tử vong'] : v['死因'];
     return said || (cause != null && String(cause).trim()) ? {
       "Đã kết thúc": true,
@@ -272,7 +2564,7 @@ const CORE_DEF = (() => {
   };
 })();
 
-const CORE_PAGE = "function DLC_SHARED(CORE, INFO) {\n  const CORE_CN_ALIAS = {\n    '万年黑幕': 'Vạn Niên Hắc Mạc',\n    '全员嘉豪': 'Toàn Viên Gia Hào',\n    '神界污染': 'Thần Giới Ô Nhiễm',\n    '做减求空': 'Tố Giảm Cầu Không',\n    '诸神围观': 'Chư Thần Vây Xem',\n    '衣冠修罗': 'Y Quan Tu La',\n    '诸天猎场': 'Chư Thiên Liệp Trường',\n  };\n  const PART_CN_ALIAS = { '斗1': 'Đấu 1', '斗2': 'Đấu 2', '神界': 'Thần Giới', '斗3': 'Đấu 3' };\n  const normId = (v) => { const s = String(v == null ? '' : v).trim(); return CORE_CN_ALIAS[s] || s; };\n  const coreOf = (st) => (st && typeof st === 'object' ? (st['Cốt lõi tự sự'] || st['叙事核心'] || null) : null);\n  const mine = (st) => { const c = coreOf(st); return !!c && typeof c === 'object' && normId(c['Cốt lõi'] || c['核心']) === CORE; };\n  const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);\n  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));\n  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);\n  const tierOf = (table, v) => { for (let i = 0; i < table.length; i += 1) if (v >= table[i][0]) return { i: table.length - 1 - i, name: table[i][1] }; return { i: 0, name: table[table.length - 1][1] }; };\n  const metaOf = (meta, keys, def = '') => {\n    if (!meta || typeof meta !== 'object') return def;\n    for (const k of keys) if (meta[k] != null && String(meta[k]).trim() !== '') return String(meta[k]).trim();\n    return def;\n  };\n\n  const META = /^[ \\t]*(Góc nhìn|Nguồn gốc|Nhân vật chính|Lời thoại|Nguyên nhân tử vong|Kẻ ra tay|Thứ đã chém|Loại hình|Cái giá|Thu được|Thu hoạch|Thần chỉ|Người phát|Cảnh tượng|Nội dung|Thời hạn|Phần thưởng|Trừng phạt|Trạng thái|Ban thưởng|Tặng thưởng|Điểm rơi|Nhân vật|Bề ngoài|Mưu đồ|Quân bài|Lợi hại|Tư thế|Kẻ chủ mưu|Mục tiêu|Mặt nạ|Đối tượng|Tiêu đề|Bản nguyên|Bất hòa|Phán định|Mật danh|Chức năng|Lý trí|Bậc|Vật chủ|Nhiệm vụ hiện tại|视角|来源|主角|台词|死因|下手|所斩|类型|代价|所得|神祇|发布者|场面|内容|期限|奖励|惩罚|状态|赏赐|落点|人物|表面|图谋|筹码|利弊|姿态|主谋|目标|面具|对象|标题|本源|违和|判定|代号|职能)[ \\t]*[｜|][ \\t]*(.*)$/u;\n  function parseBlock(inner, inlineTags) {\n    const meta = {}, tags = {};\n    let text = String(inner == null ? '' : inner);\n    for (const t of inlineTags || []) {\n      tags[t] = [];\n      const escT = String(t).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n      text = text.replace(new RegExp(`<${escT}>([\\\\s\\\\S]*?)(?:</${escT}>|$)`, 'giu'), (_, x) => { tags[t].push(x.trim()); return ''; });\n    }\n    const lines = text.replace(/^\\n+/u, '').split('\\n');\n    while (lines.length) {\n      const m = META.exec(lines[0]);\n      if (!m) { if (!lines[0].trim()) { lines.shift(); continue; } break; }\n      if (!(m[1] in meta)) meta[m[1]] = m[2].trim();\n      lines.shift();\n    }\n    return { meta, tags, body: lines.join('\\n').trim() };\n  }\n  function play(kit) {\n    const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n    return t == null ? {} : { 'data-play': true, style: { '--dlc-t': `-${t.toFixed(2)}s` } };\n  }\n  const part = (st) => {\n    const t = st && (st['Thời không'] || st['时空']);\n    const p = t && (t['Phần hiện tại'] || t['当前部']);\n    return PART_CN_ALIAS[p] || p || null;\n  };\n  const date = (st) => {\n    const t = st && (st['Thời không'] || st['时空']);\n    return String((t && (t['Ngày giới ngoại'] || t['外界日期'])) || '').replace(/\\s*Đấu La lịch$/u, '').replace(/^斗罗历/u, '');\n  };\n  const endingOf = (inner) => parseBlock(inner, []);\n  const ended = (c) => !!(c && typeof c === 'object' && ((c['Kết cục'] && (c['Kết cục']['Đã kết thúc'] === true || c['Kết cục']['已终结'] === true)) || (c['结局'] && c['结局']['已终结'] === true)));\n\n  return { CORE, INFO, coreOf, mine, num, clamp, list, tierOf, metaOf, parseBlock, play, part, date, endingOf, ended };\n}\n\n/* Thần Giới Ô Nhiễm · Lừa Bịp Phi Thăng · Mã giao diện trang chính\n * Chính văn: <whisper> (Bài vị viết nguồn gốc bên trái, lời thì thầm lệch sắc bên phải; chia 3 loại: cân mạch tím sẫm Hồn hoàn Hồn cốt, kim bệnh hoạn Thần Giới buông câu, vết nứt trắng bệch Khe nứt & lệch tự ngã), <ending> (Đã vào Thần Khám / Phàm Neo Đứt Gãy).\n * Thanh trạng thái: Tab \"Thần Giới Ô Nhiễm\" (Thai ấn Dưỡng Thần, Ba nén hương Lý trí, Vòng nứt Ô nhiễm, Bốn tầng bức màn, Bùa mảnh chân tướng, Cái giá dị hóa); thanh đáy hiển thị thai ấn & 2 chỉ số.\n * apply: theo Lý trí mới nhất, gắn <html data-dlc-sanity=\"0..4\"> lên trang chính.\n */\nfunction DLC_PAGE_3(CORE, INFO, U) {\n  const lyTriTier = [[80, 'Minh Kính Thủ Tâm'], [60, 'Thoáng Sinh Gai Rối'], [40, 'Chân Vọng Giao Điệp'], [20, 'Lý Tính Điên Cuồng'], [0, 'Phàm Neo Sắp Đứt']];\n  const oNhiemTier = [[100, 'Phi Thăng Thành Lương'], [70, 'Thần Khám Dự Bị'], [45, 'Bán Thân Dị Hóa'], [20, 'Hoàn Cốt Sinh Rễ'], [0, 'Phàm Thai Vị Nhiễm']];\n  const tangNhin = ['Điểm mù phàm trần', 'Khe nứt vi quang', 'Bức màn thấm rỉ', 'Thần khu trực thị'];\n  const tangChu = ['Mọi thứ trông hệt nguyên tác', 'Nơi khóe mắt có khe nứt nhỏ', 'Bức màn đang rỉ thấm', 'Nhìn thẳng Thần Khu'];\n  const STEPS = ['Nghịch lý', 'Mảnh vỡ', 'Suy luận', 'Thấu tỏ'];\n  const sanity = (c) => 4 - U.tierOf(lyTriTier, U.num(c && (c['Lý trí'] ?? c.理智), 100)).i; // 0 tinh tao ... 4 sap dut\n  const taint = (c) => U.tierOf(oNhiemTier, U.num(c && (c['Ô nhiễm'] ?? c.污染), 0)).i; // 0 chua nhiem ... 4 thanh luong\n  const hash = (s) => { let x = 11; for (const ch of String(s)) x = (x * 33 + ch.codePointAt(0)) >>> 0; return x; };\n  /** Nguồn gốc lời thì thầm -> 3 loại: rift khe nứt & lệch lạc tự ngã, holy thần giới buông câu, flesh hoàn cốt cộng sinh */\n  function srcOf(s) {\n    const t = String(s || '');\n    if (/thương khung|khe nứt|vết nứt|thăng linh|thịt vụn|lý trí|lệch|sai vị|tự ngã|thái sơ|thai động|hư hải|lột xác|苍穹|裂隙|裂缝|升灵|碎肉|理性|错位|自我|剖白|太初|胎动|墟海|母蜕/iu.test(t)) return 'rift';\n    if (/hải thần|thần vị|nhục khám|thần khám|thần tọa|thánh trụ|càn khôn|vấn tình|cây hoàng kim|thần chỉ|thần thức|thần giới|thần khảo|thần điện|thần ấn|thượng giới|thiên sứ|tu la|buông câu|tượng thần|海神|神位|肉龛|神龛|神座|圣柱|乾坤|问情|黄金树|神祇|神识|神界|神考|神殿|神印|上界|天使|修罗|垂纶|神像/iu.test(t)) return 'holy';\n    return 'flesh';\n  }\n  const SRC_NAME = { flesh: 'Hoàn Cốt Cộng Sinh', holy: 'Thần Giới Buông Câu', rift: 'Khe Nứt Lệch Vị' };\n\n  /** Gân mạch: những nhánh mọc ra từ một bên bài vị */\n  function veins(sv, seed) {\n    const r = hash(seed), paths = [];\n    for (let i = 0; i < 5; i += 1) {\n      const y = 12 + i * 22 + ((r >> i) % 9), k = (r >> (i * 3)) % 30;\n      paths.push(`M0 ${y} C${60 + k} ${y - 14} ${120 + k} ${y + 18} ${200 + k * 2} ${y + 4} S${330} ${y - 10 + (i % 2) * 20} 400 ${y + 6}`);\n      paths.push(`M${90 + k * 2} ${y + 4} q20 ${i % 2 ? 16 : -16} 46 ${i % 2 ? 22 : -20}`);\n    }\n    return sv('svg', { class: 'dlc-sp-veins', viewBox: '0 0 400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' },\n      paths.map((d, i) => sv('path', { d, 'data-k': i % 2 ? 'b' : 'a', style: { '--i': i } })));\n  }\n  /** Vết nứt trắng bệch */\n  function cracks(sv, seed) {\n    const r = hash(seed);\n    const line = (x0, y0, n, dx) => { let x = x0, y = y0, d = `M${x} ${y}`; for (let i = 0; i < n; i += 1) { x += dx + ((r >> i) % 13) - 6; y += 10 + ((r >> (i + 2)) % 12); d += ` L${x} ${y}`; } return d; };\n    return sv('svg', { class: 'dlc-sp-cracks', viewBox: '0 0 400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' },\n      sv('path', { d: line(250 + (r % 60), 0, 11, 6) }), sv('path', { d: line(330, 0, 6, -9), class: 'thin' }), sv('path', { d: line(150, 130 - 60, 5, 12), class: 'thin' }));\n  }\n\n  // ───────── Chính văn: <whisper> ─────────\n  function whisper(p, kit) {\n    const { h, sv } = kit;\n    const b = U.parseBlock(p.inner, []);\n    const from = U.metaOf(b.meta, ['Nguồn gốc', '来源'], 'Không rõ nơi đâu');\n    const src = srcOf(from);\n    const c = U.coreOf(kit.env && kit.env.stat);\n    const int = c ? Math.max(sanity(c), taint(c)) : 2;\n    const [head, ...tail] = from.split(/[·・]/u);\n    return h('section', { class: 'dlc-sp dlc-sp-whis', 'data-src': src, 'data-int': int, 'data-writing': p.closed ? null : true, ...U.play(kit) },\n      veins(sv, from), src === 'rift' ? cracks(sv, from) : null, h('i', { class: 'dlc-sp-leak', 'aria-hidden': 'true' }),\n      h('aside', { class: 'dlc-sp-tablet', title: from },\n        h('i', { class: 'dlc-sp-tab-cap', 'aria-hidden': 'true' }),\n        h('span', { class: 'dlc-sp-tab-k', text: 'MÊ' }),\n        h('span', { class: 'dlc-sp-tab-src' }, h('b', { text: head }), tail.length ? h('small', { text: tail.join('·') }) : null),\n        h('i', { class: 'dlc-sp-tab-foot', 'aria-hidden': 'true' })),\n      h('div', { class: 'dlc-sp-main' },\n        h('div', { class: 'dlc-sp-kind', text: `${SRC_NAME[src]} · Lời Thì Thầm` }),\n        h('div', { class: 'dlc-sp-text' }, kit.sub(b.body))));\n  }\n\n  // ───────── Chính văn: <ending> ─────────\n  function niche(sv) {\n    return sv('svg', { class: 'dlc-sp-niche', viewBox: '0 0 200 120', 'aria-hidden': 'true' },\n      sv('path', { class: 'dlc-sp-niche-arch', d: 'M30 118V52Q30 8 100 6Q170 8 170 52V118' }),\n      sv('path', { class: 'dlc-sp-niche-in', d: 'M44 118V56Q44 22 100 20Q156 22 156 56V118Z' }),\n      sv('path', { class: 'dlc-sp-niche-door l', d: 'M44 118V56Q44 22 100 20V118Z' }),\n      sv('path', { class: 'dlc-sp-niche-door r', d: 'M156 118V56Q156 22 100 20V118Z' }),\n      sv('g', { class: 'dlc-sp-seal' }, sv('circle', { cx: 100, cy: 74, r: 15 }), sv('path', { d: 'M100 63v22M92 70h16M93 80h14' })));\n  }\n  function stone(sv) {\n    const hex = 'M100 8 162 44V112L100 148 38 112V44Z';\n    return sv('svg', { class: 'dlc-sp-stone', viewBox: '0 0 200 156', 'aria-hidden': 'true' },\n      sv('g', { class: 'dlc-sp-shard a' }, sv('path', { d: 'M100 8 162 44V80L104 70 96 40Z' })),\n      sv('g', { class: 'dlc-sp-shard b' }, sv('path', { d: 'M96 40 104 70 162 80V112L100 148 92 100Z' })),\n      sv('g', { class: 'dlc-sp-shard c' }, sv('path', { d: 'M100 8 96 40 92 100 100 148 38 112V44Z' })),\n      sv('path', { class: 'dlc-sp-stone-edge', d: hex }),\n      sv('path', { class: 'dlc-sp-stone-crack', d: 'M100 8 96 40 104 70 92 100 100 148M104 70 162 80M96 40 70 52' }));\n  }\n  function ending(p, kit) {\n    const { h, sv } = kit;\n    const b = U.endingOf(p.inner);\n    const c = U.coreOf(kit.env && kit.env.stat);\n    const endCause = U.metaOf(b.meta, ['Nguyên nhân tử vong', '死因']);\n    const endKiller = U.metaOf(b.meta, ['Kẻ ra tay', '下手']);\n    const why = `${endCause}${endKiller}`;\n    const broke = /lý trí|phàm neo|sụp đổ|điên|đứt|loạn trí|理智|凡锚|崩|疯|断绝|错乱/iu.test(why) || (!/thần khám|phi thăng|thành lương|đồng hóa|nhục khám|tiêu hóa|vào khám|thần tọa|神龛|飞升|成粮|同化|肉龛|消化|入龛|神座/iu.test(why) && !!c && U.num(c['Lý trí'] ?? c.理智, 100) <= 0);\n    return h('section', { class: 'dlc-sp dlc-sp-end', 'data-kind': broke ? 'break' : 'niche', 'data-writing': p.closed ? null : true, ...U.play(kit) },\n      veins(sv, why || 'end'), h('i', { class: 'dlc-sp-leak', 'aria-hidden': 'true' }),\n      h('div', { class: 'dlc-sp-end-art' }, broke ? stone(sv) : niche(sv)),\n      h('div', { class: 'dlc-sp-end-k', text: broke ? 'Phàm Neo Đứt Gãy' : 'Phi Thăng Thành Lương' }),\n      h('h3', { class: 'dlc-sp-end-t', text: broke ? 'Người Đã Không Còn' : 'Đã Vào Thần Khám' }),\n      (endCause || endKiller) ? h('dl', { class: 'dlc-sp-end-m' },\n        endCause ? [h('dt', { text: 'Nguyên nhân' }), h('dd', { text: endCause })] : null,\n        endKiller ? [h('dt', { text: 'Kẻ ra tay' }), h('dd', { text: endKiller })] : null) : null,\n      h('div', { class: 'dlc-sp-text' }, kit.sub(b.body)),\n      h('footer', { class: 'dlc-sp-end-f', text: broke ? 'Ván này đã khép · Thân xác ấy vẫn bước đi, nhưng bên trong chẳng còn ai nữa' : 'Ván này đã khép · Trên thần tọa có thêm một vị, Ngài rất hài lòng' }));\n  }\n\n  // ───────── Thanh trạng thái ─────────\n  /** Thai ấn Dưỡng Thần: 0 đá đen · 1-2 nứt một khe vàng · 3 đồng tử dọc hé mở · 4 mở hoàn toàn; khi ended đóng sáp niêm phong hoặc đá vỡ */\n  function sigil(sv, lv, end, cls) {\n    const hex = 'M32 4 56 18V46L32 60 8 46V18Z';\n    return sv('svg', { class: cls, viewBox: '0 0 64 64', 'aria-hidden': 'true', 'data-lv': lv, 'data-end': end || null },\n      sv('path', { class: 'dlc-sp-sg-hex', d: hex }),\n      sv('path', { class: 'dlc-sp-sg-hex2', d: 'M32 10 51 21V43L32 54 13 43V21Z' }),\n      lv >= 1 && lv < 3 ? sv('path', { class: 'dlc-sp-sg-slit', d: lv === 1 ? 'M32 18 30 32 33 46' : 'M32 14 28 32 33 50' }) : null,\n      lv >= 3 ? sv('g', { class: 'dlc-sp-sg-eye' },\n        sv('path', { class: 'dlc-sp-sg-lid', d: lv >= 4 ? 'M32 12Q48 32 32 52Q16 32 32 12Z' : 'M32 16Q42 32 32 48Q22 32 32 16Z' }),\n        sv('ellipse', { class: 'dlc-sp-sg-pupil', cx: 32, cy: 32, rx: lv >= 4 ? 3.4 : 2.2, ry: lv >= 4 ? 11 : 8 })) : null,\n      end === 'niche' ? sv('g', { class: 'dlc-sp-sg-wax' }, sv('circle', { cx: 32, cy: 32, r: 12 }), sv('path', { d: 'M32 24v16M26 29h12M27 36h10' })) : null,\n      end === 'break' ? sv('path', { class: 'dlc-sp-sg-break', d: 'M32 4 29 20 36 30 26 42 32 60M36 30 56 34M29 20 14 24' }) : null);\n  }\n  function censer(sv, v) {\n    const H = 92, top = 104 - Math.max(2, U.clamp(v, 0, 100) / 100 * H);\n    const sticks = [[34, top + 5], [50, top], [66, top + 8]].map(([x, y]) => [x, Math.min(102, y)]);\n    return sv('svg', { class: 'dlc-sp-censer', viewBox: '0 0 100 150', 'aria-hidden': 'true' },\n      sticks.map(([x, y], i) => sv('g', { class: 'dlc-sp-stick', style: { '--i': i } },\n        sv('line', { x1: x, y1: 106, x2: x, y2: y, class: 'dlc-sp-stick-body' }),\n        sv('path', { class: 'dlc-sp-smoke', d: `M${x} ${y - 2}c-6 -10 8 -14 2 -24s-9 -12 -1 -22` }),\n        sv('circle', { class: 'dlc-sp-ember', cx: x, cy: y, r: 2.2 }))),\n      sv('path', { class: 'dlc-sp-bowl', d: 'M16 106h68l-6 26q-28 10 -56 0Z' }),\n      sv('path', { class: 'dlc-sp-bowl-rim', d: 'M12 106h76M28 136l-6 10M72 136l6 10M44 140h12' }));\n  }\n  function halo(sv, v, lv) {\n    const r = 46, C = 2 * Math.PI * r, f = U.clamp(v, 0, 100) / 100;\n    // Vết nứt cắt ngang vòng sáng: thêm từng đường theo bậc\n    const CRACK = [-55, 140, 32, 232].map((deg, k) => {\n      const a = deg * Math.PI / 180, t = a + Math.PI / 2;\n      let d = '';\n      for (let j = 0; j < 5; j += 1) {\n        const rr = 37 + j * 4.4, off = (j % 2 ? 2.2 : -1.4) * (k % 2 ? 1 : -1);\n        d += `${j ? ' L' : 'M'}${(50 + Math.cos(a) * rr + Math.cos(t) * off).toFixed(1)} ${(50 + Math.sin(a) * rr + Math.sin(t) * off).toFixed(1)}`;\n      }\n      return d;\n    });\n    return sv('svg', { class: 'dlc-sp-halo', viewBox: '0 0 100 100', 'aria-hidden': 'true' },\n      sv('circle', { cx: 50, cy: 50, r, class: 'dlc-sp-halo-bg' }),\n      sv('circle', { cx: 50, cy: 50, r, class: 'dlc-sp-halo-fg', style: { 'stroke-dasharray': `${(C * f).toFixed(1)} ${C.toFixed(1)}` }, transform: 'rotate(-90 50 50)' }),\n      sv('circle', { cx: 50, cy: 50, r: 38, class: 'dlc-sp-halo-in' }),\n      CRACK.slice(0, lv).map((d) => sv('path', { d, class: 'dlc-sp-halo-crack' })));\n  }\n  function page(st, kit) {\n    const { h, sv } = kit;\n    const c = U.coreOf(st) || {};\n    const lyTri = U.num(c['Lý trí'] ?? c.理智, 100), oNhiem = U.num(c['Ô nhiễm'] ?? c.污染, 0);\n    const endObj = c['Kết cục'] || c.结局 || {};\n    const endC = endObj['Nguyên nhân tử vong'] || endObj.死因 || '', endK = endObj['Kẻ ra tay'] || endObj.下手 || '';\n    const s = sanity(c), t = taint(c);\n    const peekAlias = { '凡尘盲区': 'Điểm mù phàm trần', '裂隙微光': 'Khe nứt vi quang', '帷幕渗漏': 'Bức màn thấm rỉ', '神枢直视': 'Thần khu trực thị' };\n    const peekName = peekAlias[c['Tầng nhìn thấu'] || c.窥见层级] || c['Tầng nhìn thấu'] || c.窥见层级 || 'Điểm mù phàm trần';\n    const peek = Math.max(0, tangNhin.indexOf(peekName));\n    const shards = U.list(c['Mảnh ghép chân tướng'] || c.真相碎片).slice().reverse(), costs = U.list(c['Cái giá dị hóa'] || c.异化代价).slice().reverse();\n    const end = U.ended(c) ? (/lý trí|phàm neo|sụp đổ|điên|đứt|理智|凡锚|崩|疯|断绝/iu.test(endC) || lyTri <= 0 ? 'break' : 'niche') : null;\n    const warn = [];\n    if (oNhiem >= 85 && oNhiem < 100) warn.push('Ô nhiễm đã vượt ngưỡng 85: Ở phía trên đã đang đợi ngươi rồi.');\n    if (lyTri > 0 && lyTri < 20) warn.push('Lý trí dưới 20: Tụt nữa sẽ không phân biệt nổi ai đang dùng thân xác này.');\n    return h('div', { class: 'dlc-spp', 'data-m': kit.motion || 'full', 'data-s': s, 'data-t': t },\n      end ? h('div', { class: 'dlc-spp-end', 'data-kind': end }, h('b', { text: end === 'break' ? 'Phàm Neo Đứt Gãy' : 'Đã Vào Thần Khám' }), h('span', { text: `${endC}${endK ? ' · ' + endK : ''}` })) : null,\n      veins(sv, 'page'),\n      h('header', { class: 'dlc-spp-top' },\n        sigil(sv, t, end, 'dlc-sp-sigil'),\n        h('div', null,\n          h('div', { class: 'dlc-spp-k', text: 'Cốt lõi tự sự · Thai Ấn Dưỡng Thần' }),\n          h('h4', null, 'Thần Giới Ô Nhiễm', h('small', { text: ' · Lừa Bịp Phi Thăng' })),\n          h('p', { class: 'dlc-spp-q', text: INFO['Dẫn nhập'] || '' }))),\n      warn.length ? h('div', { class: 'dlc-spp-warn' }, warn.map((x) => h('p', { text: x }))) : null,\n      h('section', { class: 'dlc-spp-meters' },\n        h('div', { class: 'dlc-spp-m', 'data-k': 'sanity' }, censer(sv, lyTri),\n          h('div', { class: 'dlc-spp-mv' }, h('span', { text: 'Lý trí' }), h('b', { text: String(lyTri) }), h('em', { text: c['Bậc lý trí'] || c.理智档位 || U.tierOf(lyTriTier, lyTri).name }))),\n        h('div', { class: 'dlc-spp-m', 'data-k': 'taint' }, h('div', { class: 'dlc-spp-halo' }, halo(sv, oNhiem, t), h('b', { text: String(oNhiem) })),\n          h('div', { class: 'dlc-spp-mv' }, h('span', { text: 'Ô nhiễm' }), h('em', { text: c['Bậc ô nhiễm'] || c.污染档位 || U.tierOf(oNhiemTier, oNhiem).name })))),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Tầng nhìn thấu'),\n        h('ol', { class: 'dlc-spp-veils' }, tangNhin.map((name, i) => h('li', { 'data-on': i === peek ? true : null, 'data-past': i < peek ? true : null },\n          h('b', { text: name }), h('span', { text: tangChu[i] }))).reverse())),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Mảnh ghép chân tướng', h('span', { text: `${shards.length}/12` })),\n        shards.length ? h('div', { class: 'dlc-spp-shards' }, shards.map((x, i) => {\n          const prog = x['Tiến triển'] || x.进展;\n          const stepAlias = { '违和': 'Nghịch lý', '残片': 'Mảnh vỡ', '推论': 'Suy luận', '洞悉': 'Thấu tỏ' };\n          const k = STEPS.indexOf(stepAlias[prog] || prog), wrong = prog === 'Loạn trí phán sai' || prog === '错乱误判';\n          const shTitle = x['Tiêu đề'] || x.标题 || '';\n          return h('article', { class: 'dlc-spp-shard', 'data-k': wrong ? 'wrong' : k, style: { '--r': `${((hash(shTitle || i) % 5) - 2) * 0.6}deg` } },\n            h('em', { text: stepAlias[prog] || prog || 'Nghịch lý' }),\n            h('b', { text: shTitle || 'Không tiêu đề' }),\n            h('p', { text: x['Tóm tắt'] || x.摘要 || '' }),\n            (x['Nguồn gốc'] || x.来源) ? h('small', { text: x['Nguồn gốc'] || x.来源 }) : null);\n        })) : h('p', { class: 'dlc-spp-none', text: 'Thế giới trông vẫn hoàn toàn bình thường.' })),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Cái giá dị hóa', h('span', { text: `${costs.length}/6` })),\n        costs.length ? h('ul', { class: 'dlc-spp-costs' }, costs.map((x) => h('li', null, h('b', { text: x['Vật chứa'] || x.载体 || '' }), h('span', { text: x['Biểu hiện'] || x.表现 || '' }))))\n          : h('p', { class: 'dlc-spp-none', text: 'Cơ thể này vẫn là của chính ngươi.' })));\n  }\n  function dock(st, kit) {\n    const c = U.coreOf(st) || {};\n    const lyTriD = U.num(c['Lý trí'] ?? c.理智, 100), oNhiemD = U.num(c['Ô nhiễm'] ?? c.污染, 0);\n    const end = U.ended(c) ? (lyTriD <= 0 ? 'break' : 'niche') : null;\n    return kit.h('span', { class: 'dlc-spd', 'data-m': kit.motion || 'full', 'data-s': sanity(c), 'data-t': taint(c), title: `Thần Giới Ô Nhiễm · Lý trí ${lyTriD} · Ô nhiễm ${oNhiemD} · ${c['Tầng nhìn thấu'] || c.窥见层级 || 'Điểm mù phàm trần'}` },\n      sigil(kit.sv, taint(c), end, 'dlc-sp-sigil dlc-spd-sg'),\n      kit.h('b', { 'data-k': 's', text: String(lyTriD) }), kit.h('i', { text: '/' }), kit.h('b', { 'data-k': 't', text: String(oNhiemD) }));\n  }\n  /** Lý trí tầng mới nhất -> <html data-dlc-sanity>; chỉ chính văn tầng cuối chịu hiệu ứng */\n  function apply(st, doc) {\n    const root = doc && doc.documentElement;\n    if (!root) return;\n    if (st && U.mine(st) && !U.ended(U.coreOf(st))) root.setAttribute('data-dlc-sanity', String(sanity(U.coreOf(st))));\n    else root.removeAttribute('data-dlc-sanity');\n  }\n\n  const P = '#chat .last_mes .mes_text[data-dlp-theme]';\n  const css = `\n.dlc-sp,.dlc-spp,.dlc-spd{--sp-ink:#09080D;--sp-p1:#120F18;--sp-p2:#1C1524;--sp-gold:#E2D98A;--sp-gold2:#F7F1CF;--sp-violet:#A98AD6;--sp-violet2:#4E3473;--sp-green:#9FD18F;--sp-green2:#D2F2C2;--sp-bone:#E9E5D8;--sp-flesh:#B5506A;--sp-flesh2:#6A2238;--sp-txt:#E7E2EE;--sp-txt2:#A69EB3;--x1:var(--sp-violet);--x2:var(--sp-green)}\n.dlc-sp{position:relative;isolation:isolate;overflow:hidden;margin:1.15em 0;color:var(--sp-txt);font-family:var(--dlp-serif,serif);--dlp-on:var(--sp-txt);--dlp-on2:var(--sp-txt2);--dlp-on-line:rgba(169,138,214,.3)}\n/* Lời thì thầm */\n.dlc-sp-whis{display:grid;grid-template-columns:52px minmax(0,1fr);border:1px solid rgba(169,138,214,.42);\n  background:radial-gradient(70% 120% at 0 50%,rgba(78,52,115,.55),transparent 70%),radial-gradient(60% 80% at 100% 0,rgba(159,209,143,.10),transparent 60%),linear-gradient(180deg,var(--sp-p2),var(--sp-ink))}\n.dlc-sp-whis[data-src=holy]{--x1:var(--sp-gold);--x2:#F2B9C8;border-color:rgba(226,217,138,.5);\n  background:radial-gradient(80% 90% at 50% -10%,rgba(247,241,207,.24),transparent 60%),radial-gradient(60% 120% at 0 50%,rgba(226,217,138,.16),transparent 70%),linear-gradient(180deg,#221C14,#120D0C 70%,var(--sp-ink))}\n.dlc-sp-whis[data-src=rift]{--x1:var(--sp-bone);--x2:var(--sp-green);border-color:rgba(233,229,216,.38);\n  background:radial-gradient(50% 100% at 70% 0,rgba(233,229,216,.10),transparent 60%),radial-gradient(60% 80% at 100% 100%,rgba(159,209,143,.12),transparent 60%),linear-gradient(180deg,#14161A,var(--sp-ink))}\n.dlc-sp-veins{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;pointer-events:none;opacity:.5}\n.dlc-sp-veins path{stroke:var(--x1);stroke-width:.9;vector-effect:non-scaling-stroke;opacity:.55}\n.dlc-sp-veins path[data-k=b]{stroke:var(--x2);stroke-width:.7;opacity:.45}\n.dlc-sp-whis[data-src=flesh] .dlc-sp-veins path[data-k=a]{stroke:var(--sp-flesh)}\n.dlc-sp-cracks{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;pointer-events:none}\n.dlc-sp-cracks path{stroke:var(--sp-bone);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.6;filter:drop-shadow(0 0 3px rgba(233,229,216,.6))}\n.dlc-sp-cracks path.thin{stroke-width:.6;opacity:.4}\n.dlc-sp-leak{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(40% 60% at 30% 50%,color-mix(in srgb,var(--x1) 30%,transparent),transparent 70%)}\n.dlc-sp-tablet{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 12px;color:var(--sp-ink);\n  background:linear-gradient(180deg,color-mix(in srgb,var(--x1) 92%,#fff),var(--x1) 40%,color-mix(in srgb,var(--x1) 70%,#000));box-shadow:inset -1px 0 0 rgba(0,0,0,.5),1px 0 12px color-mix(in srgb,var(--x1) 40%,transparent)}\n.dlc-sp-whis[data-src=flesh] .dlc-sp-tablet{background:linear-gradient(180deg,#C9B3EA,var(--sp-violet) 35%,#5B3F86);color:#130B1D}\n.dlc-sp-tab-cap{width:34px;height:8px;margin-top:-4px;background:currentColor;opacity:.75;clip-path:polygon(0 100%,12% 0,88% 0,100% 100%)}\n.dlc-sp-tab-k{font-size:18px;font-weight:900;line-height:1}\n.dlc-sp-tab-src{writing-mode:vertical-rl;display:flex;gap:2px;align-items:flex-start;font-family:var(--dlp-serif,serif);letter-spacing:.18em;line-height:1.15}\n.dlc-sp-tab-src b{font-size:13.5px;font-weight:800}\n.dlc-sp-tab-src small{font-size:11px;font-weight:600;opacity:.8}\n.dlc-sp-tab-foot{margin-top:auto;width:30px;height:5px;background:currentColor;opacity:.6}\n.dlc-sp-main{position:relative;padding:10px 14px 12px 16px;min-width:0}\n.dlc-sp-kind{font-family:var(--dlp-sans,sans-serif);font-size:10.5px;letter-spacing:.42em;color:var(--x2);margin-bottom:6px}\n.dlc-sp-whis[data-src=holy] .dlc-sp-kind{color:var(--sp-gold)}\n.dlc-sp-text{position:relative;font-size:1.02em;line-height:1.85;letter-spacing:.04em;color:var(--sp-txt);\n  text-shadow:.6px 0 color-mix(in srgb,var(--x1) 55%,transparent),-.6px 0 color-mix(in srgb,var(--x2) 45%,transparent)}\n.dlc-sp-whis[data-src=holy] .dlc-sp-text{color:var(--sp-gold2)}\n.dlc-sp-whis[data-src=rift] .dlc-sp-text{color:#EEF0E6}\n.dlc-sp-whis[data-int=\"3\"] .dlc-sp-text,.dlc-sp-whis[data-int=\"4\"] .dlc-sp-text{text-shadow:1px 0 color-mix(in srgb,var(--x1) 60%,transparent),-1px 0 color-mix(in srgb,var(--x2) 55%,transparent),0 0 10px color-mix(in srgb,var(--x1) 30%,transparent)}\n.dlc-sp-text>:first-child{margin-top:0}.dlc-sp-text>:last-child{margin-bottom:0}\n.dlc-sp-text>*:nth-child(3n+2){padding-left:.9em}\n.dlc-sp-text>*:nth-child(3n){padding-left:.35em}\n.dlc-sp[data-writing] .dlc-sp-kind::after{content:' ……';letter-spacing:.1em}\n/* Kết cục */\n.dlc-sp-end{padding:18px 18px 14px;text-align:center;border:1px solid rgba(226,217,138,.5);\n  background:radial-gradient(60% 70% at 50% 20%,rgba(247,241,207,.28),transparent 70%),radial-gradient(80% 60% at 50% 100%,rgba(78,52,115,.5),transparent 70%),linear-gradient(180deg,#201A12,var(--sp-ink))}\n.dlc-sp-end[data-kind=break]{--x1:var(--sp-bone);border-color:rgba(233,229,216,.35);background:radial-gradient(50% 60% at 50% 25%,rgba(159,209,143,.14),transparent 70%),linear-gradient(180deg,#15171A,var(--sp-ink))}\n.dlc-sp-end-art{display:grid;place-items:center;margin-bottom:4px}\n.dlc-sp-niche{width:150px;height:90px;overflow:visible}\n.dlc-sp-niche-arch{fill:none;stroke:var(--sp-gold);stroke-width:2.5}\n.dlc-sp-niche-in{fill:rgba(247,241,207,.85)}\n.dlc-sp-niche-door{fill:#2A2014;stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-seal circle{fill:var(--sp-flesh2);stroke:var(--sp-gold);stroke-width:1.2}\n.dlc-sp-seal path{fill:none;stroke:var(--sp-gold2);stroke-width:1.6}\n.dlc-sp-stone{width:120px;height:94px;overflow:visible}\n.dlc-sp-shard path{fill:#2A2C32;stroke:none}.dlc-sp-shard.b path{fill:#202227}.dlc-sp-shard.c path{fill:#34363C}\n.dlc-sp-stone-edge{fill:none;stroke:#6E6A62;stroke-width:2}\n.dlc-sp-stone-crack{fill:none;stroke:var(--sp-green2);stroke-width:1.6;filter:drop-shadow(0 0 4px var(--sp-green))}\n.dlc-sp-end-k{font-family:var(--dlp-sans,sans-serif);font-size:11px;letter-spacing:.6em;color:var(--sp-violet)}\n.dlc-sp-end[data-kind=break] .dlc-sp-end-k{color:var(--sp-green)}\n.dlc-sp-end-t{margin:4px 0 12px;font-size:30px;line-height:1.1;font-weight:900;letter-spacing:.45em;color:var(--sp-gold2);text-shadow:0 0 18px rgba(247,241,207,.5)}\n.dlc-sp-end[data-kind=break] .dlc-sp-end-t{color:var(--sp-bone);text-shadow:2px 0 rgba(159,209,143,.55),-2px 0 rgba(169,138,214,.5)}\n.dlc-sp-end-m{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;max-width:560px;margin:0 auto 12px;text-align:left;font-size:13.5px}\n.dlc-sp-end-m dt{font-family:var(--dlp-sans,sans-serif);letter-spacing:.3em;color:var(--sp-gold)}.dlc-sp-end-m dd{margin:0}\n.dlc-sp-end .dlc-sp-text{text-align:left;padding-left:12px;border-left:1px solid rgba(226,217,138,.35)}\n.dlc-sp-end-f{margin-top:12px;font-family:var(--dlp-sans,sans-serif);font-size:11.5px;letter-spacing:.18em;color:var(--sp-txt2)}\n/* Hiệu ứng động */\n[data-dlp-motion=full] .dlc-sp-veins path{stroke-dasharray:6 10;animation:dlcSpFlow 5s linear infinite;animation-delay:calc(var(--i) * -.6s)}\n[data-dlp-motion=full] .dlc-sp-leak{animation:dlcSpBeat 2.8s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-whis[data-int=\"3\"] .dlc-sp-leak,[data-dlp-motion=full] .dlc-sp-whis[data-int=\"4\"] .dlc-sp-leak{animation-duration:1.6s}\n[data-dlp-motion=full] .dlc-sp-text>*{animation:dlcSpDrift 7s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-text>*:nth-child(even){animation-duration:9s;animation-direction:reverse}\n[data-dlp-motion=full] .dlc-sp-whis[data-int=\"4\"] .dlc-sp-text{animation:dlcSpTear 6s steps(1) infinite}\n[data-dlp-motion=full] .dlc-sp-tab-src{animation:dlcSpSway 6s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-cracks path{stroke-dasharray:400;animation:dlcSpCrack 7s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp[data-play] .dlc-sp-tablet{animation:dlcSpDrop .8s cubic-bezier(.3,.7,.2,1.2) both;animation-delay:var(--dlc-t,0s)}\n[data-dlp-motion=full] .dlc-sp[data-play] .dlc-sp-main{animation:dlcSpSeep 1.2s ease-out both;animation-delay:calc(var(--dlc-t,0s) + .3s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-niche-door.l{animation:dlcSpDoorL 1.6s cubic-bezier(.6,0,.3,1) both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-niche-door.r{animation:dlcSpDoorR 1.6s cubic-bezier(.6,0,.3,1) both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-seal{animation:dlcSpSeal .6s cubic-bezier(.2,.9,.3,1.5) both;animation-delay:calc(var(--dlc-t,0s) + 1.7s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-stone-crack{stroke-dasharray:300;animation:dlcSpCrackIn 1.2s ease-out both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=break] .dlc-sp-shard.a{animation:dlcSpShardA 4s ease-in-out infinite alternate}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=break] .dlc-sp-shard.b{animation:dlcSpShardB 4.6s ease-in-out infinite alternate}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=niche] .dlc-sp-niche-in{animation:dlcSpBeat 2.4s ease-in-out infinite}\n[data-dlp-motion=reduced] .dlc-sp[data-play] .dlc-sp-main{animation:dlcSpSeep .4s ease-out both}\n@keyframes dlcSpFlow{to{stroke-dashoffset:-64}}\n@keyframes dlcSpBeat{0%,100%{opacity:.15}14%{opacity:.7}26%{opacity:.25}38%{opacity:.6}}\n@keyframes dlcSpDrift{0%,100%{transform:none;opacity:1}40%{transform:translateX(1.2px);opacity:.9}70%{transform:translateX(-.8px)}}\n@keyframes dlcSpTear{0%,100%{clip-path:none;transform:none}91%{clip-path:inset(30% 0 52% 0);transform:translateX(3px)}92%{clip-path:inset(62% 0 20% 0);transform:translateX(-2px)}93%{clip-path:none;transform:none}}\n@keyframes dlcSpSway{0%,100%{transform:none}50%{transform:translateY(2px) skewY(-1deg)}}\n@keyframes dlcSpCrack{0%,100%{stroke-dashoffset:0;opacity:.6}50%{stroke-dashoffset:40;opacity:.95}}\n@keyframes dlcSpCrackIn{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}\n@keyframes dlcSpDrop{from{transform:translateY(-40%);opacity:0}to{transform:none;opacity:1}}\n@keyframes dlcSpSeep{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}\n@keyframes dlcSpDoorL{0%{transform:translateX(-56px)}60%{transform:translateX(-56px)}100%{transform:none}}\n@keyframes dlcSpDoorR{0%{transform:translateX(56px)}60%{transform:translateX(56px)}100%{transform:none}}\n@keyframes dlcSpSeal{from{transform:translateY(-30px) scale(1.8);opacity:0}to{transform:none;opacity:1}}\n@keyframes dlcSpShardA{to{transform:translate(4px,-5px) rotate(3deg)}}\n@keyframes dlcSpShardB{to{transform:translate(5px,4px) rotate(-2deg)}}\n.dlc-sp-niche-door,.dlc-sp-seal,.dlc-sp-shard{transform-box:fill-box;transform-origin:center}\n/* Lý trí thấp: chỉ rung nhẹ tầng cuối, chữ luôn rõ ràng */\nhtml[data-dlc-sanity=\"2\"] ${P} p,html[data-dlc-sanity=\"3\"] ${P} p,html[data-dlc-sanity=\"4\"] ${P} p{text-shadow:.4px 0 rgba(181,80,106,.38),-.4px 0 rgba(110,200,190,.38)}\nhtml[data-dlc-sanity=\"2\"] ${P}{background-image:radial-gradient(160px 110px at 0 0,rgba(110,200,190,.12),transparent 70%),radial-gradient(160px 110px at 100% 100%,rgba(110,200,190,.12),transparent 70%)}\nhtml[data-dlc-sanity=\"3\"] ${P},html[data-dlc-sanity=\"4\"] ${P}{background-image:repeating-linear-gradient(180deg,transparent 0 1.55em,rgba(169,138,214,.10) 1.55em calc(1.55em + 1px));box-shadow:inset 0 0 40px -18px rgba(78,52,115,.8)}\nhtml[data-dlc-sanity=\"1\"] ${P}[data-dlp-motion=full] p{animation:dlcSpFade 6s ease-in-out infinite}\nhtml[data-dlc-sanity=\"4\"] ${P}{outline:1px solid rgba(106,34,56,.55);outline-offset:4px}\nhtml[data-dlc-sanity=\"4\"] ${P}[data-dlp-motion=full]{animation:dlcSpDouble 1.7s ease-in-out infinite}\nhtml[data-dlc-sanity=\"3\"] ${P}[data-dlp-motion=full] p:nth-child(4n+1){animation:dlcSpDrift 8s ease-in-out infinite}\n@keyframes dlcSpFade{0%,100%{opacity:1}50%{opacity:.93}}\n@keyframes dlcSpDouble{0%,100%{outline-color:rgba(106,34,56,.35);transform:none}10%{outline-color:rgba(181,80,106,.85);transform:translateX(.3px)}20%{outline-color:rgba(106,34,56,.35)}32%{outline-color:rgba(181,80,106,.7);transform:translateX(-.3px)}44%{outline-color:rgba(106,34,56,.35);transform:none}}\n/* Trang thanh trạng thái */\n.dlc-spp{position:relative;isolation:isolate;overflow:hidden;padding:14px 14px 16px;color:var(--sp-txt);font-family:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",serif;border:1px solid rgba(226,217,138,.3);\n  background:radial-gradient(90% 50% at 50% 0,rgba(226,217,138,.14),transparent 70%),radial-gradient(80% 60% at 0 100%,rgba(78,52,115,.45),transparent 70%),linear-gradient(180deg,var(--sp-p2),var(--sp-ink) 80%)}\n.dlc-spp .dlc-sp-veins{opacity:.28}\n.dlc-spp[data-t=\"3\"],.dlc-spp[data-t=\"4\"]{border-color:rgba(181,80,106,.5)}\n.dlc-spp-end{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:-14px -14px 12px;padding:8px 14px;color:var(--sp-ink);background:linear-gradient(90deg,var(--sp-gold2),var(--sp-gold))}\n.dlc-spp-end[data-kind=break]{background:linear-gradient(90deg,var(--sp-bone),#9C9A90)}\n.dlc-spp-end b{font-size:15px;letter-spacing:.4em}.dlc-spp-end span{font-family:\"Noto Sans SC\",sans-serif;font-size:12px}\n.dlc-spp-top{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}\n.dlc-sp-sigil{width:72px;height:72px;overflow:visible}\n.dlc-sp-sg-hex{fill:#15131A;stroke:#5C566A;stroke-width:1.6}\n.dlc-sp-sg-hex2{fill:none;stroke:rgba(226,217,138,.25);stroke-width:.8}\n.dlc-sp-sg-slit{fill:none;stroke:var(--sp-gold);stroke-width:2;filter:drop-shadow(0 0 4px var(--sp-gold))}\n.dlc-sp-sg-lid{fill:var(--sp-gold2);stroke:var(--sp-gold);stroke-width:1.4;filter:drop-shadow(0 0 6px rgba(247,241,207,.7))}\n.dlc-sp-sg-pupil{fill:var(--sp-flesh2)}\nsvg[data-lv=\"4\"] .dlc-sp-sg-pupil{fill:var(--sp-flesh)}\nsvg[data-lv=\"3\"] .dlc-sp-sg-hex,svg[data-lv=\"4\"] .dlc-sp-sg-hex{stroke:var(--sp-gold)}\n.dlc-sp-sg-wax circle{fill:var(--sp-flesh2);stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-sg-wax path{fill:none;stroke:var(--sp-gold2);stroke-width:1.6}\n.dlc-sp-sg-break{fill:none;stroke:var(--sp-green2);stroke-width:1.8;filter:drop-shadow(0 0 3px var(--sp-green))}\n.dlc-sp-sg-eye,.dlc-sp-sg-slit{transform-box:fill-box;transform-origin:center}\n.dlc-spp-k{font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;letter-spacing:.42em;color:var(--sp-violet)}\n.dlc-spp-top h4{margin:2px 0 4px;font-size:21px;letter-spacing:.2em;color:var(--sp-gold2);font-weight:800}\n.dlc-spp-top h4 small{font-size:13px;letter-spacing:.1em;color:var(--sp-gold);font-weight:500}\n.dlc-spp-q{margin:0;font-size:12.5px;color:var(--sp-txt2)}\n.dlc-spp-warn{margin:10px 0 0;padding:6px 10px;border-left:3px solid var(--sp-flesh);background:rgba(106,34,56,.35)}\n.dlc-spp-warn p{margin:0;font-family:\"Noto Sans SC\",sans-serif;font-size:12px;color:#F3C9D4}\n.dlc-spp-meters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 4px}\n.dlc-spp-m{display:grid;justify-items:center;gap:4px;padding:8px 6px;border:1px solid rgba(169,138,214,.22);background:rgba(9,8,13,.45)}\n.dlc-spp-mv{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:center}\n.dlc-spp-mv span{font-size:13px;letter-spacing:.3em;color:var(--sp-gold)}\n.dlc-spp-mv b{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:20px;color:#fff}\n.dlc-spp-mv em{font-style:normal;font-family:\"Noto Sans SC\",sans-serif;font-size:12px;letter-spacing:.1em;color:var(--sp-green)}\n.dlc-spp[data-s=\"3\"] .dlc-spp-m[data-k=sanity] em,.dlc-spp[data-s=\"4\"] .dlc-spp-m[data-k=sanity] em,.dlc-spp[data-t=\"3\"] .dlc-spp-m[data-k=taint] em,.dlc-spp[data-t=\"4\"] .dlc-spp-m[data-k=taint] em{color:#F29AB0}\n.dlc-sp-censer{width:84px;height:126px;overflow:visible}\n.dlc-sp-stick-body{stroke:#7A5A3A;stroke-width:2.4}\n.dlc-sp-ember{fill:#FFD27A;filter:drop-shadow(0 0 4px #FFB347)}\n.dlc-sp-smoke{fill:none;stroke:rgba(233,229,216,.55);stroke-width:1.4;stroke-linecap:round}\n.dlc-spp[data-s=\"2\"] .dlc-sp-smoke{stroke:rgba(159,209,143,.6)}\n.dlc-spp[data-s=\"3\"] .dlc-sp-smoke,.dlc-spp[data-s=\"4\"] .dlc-sp-smoke{stroke:rgba(169,138,214,.7)}\n.dlc-sp-bowl{fill:#2B2318;stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-bowl-rim{fill:none;stroke:var(--sp-gold);stroke-width:1.6}\n.dlc-spp-halo{position:relative;width:110px;height:110px;margin:8px 0 8px}\n.dlc-spp-halo b{position:absolute;inset:0;display:grid;place-items:center;font-family:\"Cascadia Mono\",Consolas,monospace;font-size:26px;color:var(--sp-gold2);text-shadow:0 0 10px rgba(247,241,207,.5)}\n.dlc-sp-halo{width:110px;height:110px}\n.dlc-sp-halo-bg{fill:none;stroke:rgba(226,217,138,.18);stroke-width:6}\n.dlc-sp-halo-fg{fill:none;stroke:var(--sp-gold);stroke-width:6;filter:drop-shadow(0 0 5px rgba(226,217,138,.6))}\n.dlc-spp[data-t=\"2\"] .dlc-sp-halo-fg{stroke:var(--sp-violet)}\n.dlc-spp[data-t=\"3\"] .dlc-sp-halo-fg,.dlc-spp[data-t=\"4\"] .dlc-sp-halo-fg{stroke:var(--sp-flesh)}\n.dlc-sp-halo-in{fill:rgba(247,241,207,.05);stroke:rgba(169,138,214,.35);stroke-width:.8;stroke-dasharray:2 3}\n.dlc-sp-halo-crack{fill:none;stroke:var(--sp-bone);stroke-width:1.3}\n.dlc-spp-sec{margin-top:14px}\n.dlc-spp-sec h5{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;padding-bottom:4px;font-size:14px;letter-spacing:.35em;color:var(--sp-gold2);font-weight:700;border-bottom:1px solid rgba(169,138,214,.3)}\n.dlc-spp-sec h5 span{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:11px;letter-spacing:0;color:var(--sp-txt2);font-weight:400}\n.dlc-spp-none{margin:0;font-size:12.5px;color:var(--sp-txt2)}\n.dlc-spp-veils{list-style:none;margin:0;padding:0;display:grid;gap:3px}\n.dlc-spp-veils li{position:relative;display:flex;align-items:baseline;gap:10px;padding:6px 10px;color:rgba(231,226,238,.5);\n  background:repeating-linear-gradient(100deg,rgba(231,226,238,.06) 0 2px,transparent 2px 6px),rgba(28,21,36,.8)}\n.dlc-spp-veils li b{font-size:13px;letter-spacing:.2em;font-weight:700}\n.dlc-spp-veils li span{font-family:\"Noto Sans SC\",sans-serif;font-size:11.5px}\n.dlc-spp-veils li[data-past]{color:var(--sp-txt2);background:rgba(28,21,36,.35);clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,80% 60%,64% 100%,48% 65%,30% 100%,14% 60%,0 100%)}\n.dlc-spp-veils li[data-on]{color:var(--sp-ink);background:linear-gradient(90deg,var(--sp-gold2),var(--sp-gold) 60%,var(--sp-violet))}\n.dlc-spp-veils li[data-on]::after{content:'◉';margin-left:auto;font-size:12px}\n.dlc-spp-shards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}\n.dlc-spp-shard{position:relative;padding:12px 10px 9px;transform:rotate(var(--r));color:#2A2016;background:linear-gradient(180deg,#EFE6C4,#D8CB98);\n  clip-path:polygon(0 6px,8% 0,19% 5px,31% 1px,45% 6px,58% 0,72% 4px,86% 0,100% 5px,100% 100%,0 100%)}\n.dlc-spp-shard em{position:absolute;right:8px;top:9px;font-style:normal;font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;font-weight:700;padding:0 5px;color:#F7F1CF;background:#7C6A3A}\n.dlc-spp-shard[data-k=\"1\"] em{background:#6B5A8F}.dlc-spp-shard[data-k=\"2\"] em{background:#4E3473}.dlc-spp-shard[data-k=\"3\"] em{background:var(--sp-flesh2)}\n.dlc-spp-shard b{display:block;padding-right:40px;font-size:13.5px;font-weight:900}\n.dlc-spp-shard p{margin:4px 0 0;font-size:12.5px;line-height:1.55}\n.dlc-spp-shard small{display:block;margin-top:4px;font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;color:#6E604A}\n.dlc-spp-shard[data-k=wrong]{background:linear-gradient(180deg,#D8EBCC,#AFCB9C);color:#1C2A18}\n.dlc-spp-shard[data-k=wrong] em{background:#3E6B33}\n.dlc-spp-shard[data-k=wrong] b{text-decoration:line-through;text-decoration-color:rgba(181,80,106,.8)}\n.dlc-spp-costs{list-style:none;margin:0;padding:0;display:grid;gap:6px}\n.dlc-spp-costs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 10px;border-left:3px solid var(--sp-flesh);background:linear-gradient(90deg,rgba(106,34,56,.4),rgba(9,8,13,.4) 70%)}\n.dlc-spp-costs b{font-size:12.5px;letter-spacing:.12em;color:#F2B9C8;white-space:nowrap}\n.dlc-spp-costs span{font-size:12.5px;color:var(--sp-txt)}\n.dlc-spp[data-m=full] .dlc-sp-veins path{stroke-dasharray:6 10;animation:dlcSpFlow 6s linear infinite;animation-delay:calc(var(--i) * -.6s)}\n.dlc-spp[data-m=full] .dlc-sp-smoke{stroke-dasharray:60;animation:dlcSpSmoke 3.6s ease-in-out infinite;animation-delay:calc(var(--i) * -1.1s)}\n.dlc-spp[data-m=full] .dlc-sp-ember{animation:dlcSpEmber 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.7s)}\n.dlc-spp[data-m=full] .dlc-sp-sg-slit{animation:dlcSpGlitch 4s steps(1) infinite}\n.dlc-spp[data-m=full] .dlc-sp-sg-eye,.dlc-spd[data-m=full] .dlc-sp-sg-eye{animation:dlcSpPulse 1.9s ease-in-out infinite}\n.dlc-spp[data-m=full] .dlc-spp-veils li[data-on]{animation:dlcSpVeil 3.2s ease-in-out infinite}\n.dlc-spp[data-m=full][data-t=\"3\"] .dlc-sp-halo-fg,.dlc-spp[data-m=full][data-t=\"4\"] .dlc-sp-halo-fg{animation:dlcSpBeat 1.9s ease-in-out infinite}\n@keyframes dlcSpSmoke{0%{stroke-dashoffset:60;opacity:0}30%{opacity:.9}100%{stroke-dashoffset:-60;opacity:0}}\n@keyframes dlcSpEmber{0%,100%{opacity:1}50%{opacity:.55}}\n@keyframes dlcSpGlitch{0%,100%{transform:none;opacity:1}90%{transform:translateX(1.5px);opacity:.6}92%{transform:translateX(-1px)}94%{transform:none;opacity:1}}\n@keyframes dlcSpPulse{0%,100%{transform:scale(1)}12%{transform:scale(1.08)}24%{transform:scale(1)}36%{transform:scale(1.05)}}\n@keyframes dlcSpVeil{0%,100%{filter:none}50%{filter:brightness(1.12)}}\n@media (max-width:480px){.dlc-sp-whis{grid-template-columns:42px minmax(0,1fr)}.dlc-sp-tab-src b{font-size:12.5px}.dlc-sp-end-t{font-size:24px;letter-spacing:.35em}.dlc-spp-meters{gap:8px}}\n/* Thanh đáy */\n.dlc-spd{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px 0 2px;color:var(--sp-txt);background:var(--sp-ink);border:1px solid rgba(169,138,214,.5);font:700 11px/1 \"Cascadia Mono\",Consolas,monospace}\n.dlc-spd-sg{width:20px;height:20px}\n.dlc-spd b[data-k=s]{color:var(--sp-green)}.dlc-spd b[data-k=t]{color:var(--sp-gold)}.dlc-spd i{font-style:normal;opacity:.45}\n.dlc-spd[data-s=\"3\"] b[data-k=s],.dlc-spd[data-s=\"4\"] b[data-k=s],.dlc-spd[data-t=\"3\"] b[data-k=t],.dlc-spd[data-t=\"4\"] b[data-k=t]{color:#F29AB0}\n.dlc-spd[data-t=\"3\"],.dlc-spd[data-t=\"4\"]{border-color:var(--sp-flesh)}\n@media (prefers-reduced-motion:reduce){.dlc-sp *,.dlc-sp,.dlc-spp *,.dlc-spd *,html[data-dlc-sanity] ${P},html[data-dlc-sanity] ${P} p{animation:none !important}}\n`;\n\n  return {\n    css,\n    tiers: { \"Lý trí\": lyTriTier, \"Ô nhiễm\": oNhiemTier },\n    blocks: { whisper: { render: whisper }, \"呓语\": { render: whisper }, ending: { render: ending }, \"kết_cục\": { render: ending }, \"结局\": { render: ending } },\n    bar: { tab: CORE, when: U.mine, page, dock, iconPath: 'M12 2 20.5 7V17L12 22 3.5 17V7ZM12 7Q15.5 12 12 17Q8.5 12 12 7Z' },\n    apply,\n  };\n}\n\nreturn DLC_PAGE_3(CORE, INFO, DLC_SHARED(CORE, INFO));";
+const CORE_PAGE = "function DLC_SHARED(CORE, INFO) {\n  const CORE_CN_ALIAS = {\n    '万年黑幕': 'Vạn Niên Hắc Mạc',\n    '全员嘉豪': 'Toàn Viên Gia Hào',\n    '神界污染': 'Thần Giới Ô Nhiễm',\n    '做减求空': 'Tố Giảm Cầu Không',\n    '诸神围观': 'Chư Thần Vây Xem',\n    '衣冠修罗': 'Y Quan Tu La',\n    '诸天猎场': 'Chư Thiên Liệp Trường',\n    '前尘回响': 'Tiền Trần Hồi Hưởng',\n  };\n  const PART_CN_ALIAS = { '斗1': 'Đấu 1', '斗2': 'Đấu 2', '神界': 'Thần Giới', '斗3': 'Đấu 3' };\n  const normId = (v) => { const s = String(v == null ? '' : v).trim(); return CORE_CN_ALIAS[s] || s; };\n  const coreOf = (st) => (st && typeof st === 'object' ? (st['Cốt lõi tự sự'] || st['叙事核心'] || null) : null);\n  const mine = (st) => { const c = coreOf(st); return !!c && typeof c === 'object' && normId(c['Cốt lõi'] || c['核心']) === CORE; };\n  const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);\n  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));\n  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);\n  const tierOf = (table, v) => { for (let i = 0; i < table.length; i += 1) if (v >= table[i][0]) return { i: table.length - 1 - i, name: table[i][1] }; return { i: 0, name: table[table.length - 1][1] }; };\n  const metaOf = (meta, keys, def = '') => {\n    if (!meta || typeof meta !== 'object') return def;\n    for (const k of keys) if (meta[k] != null && String(meta[k]).trim() !== '') return String(meta[k]).trim();\n    return def;\n  };\n\n  const META = /^[ \\t]*(Góc nhìn|Nguồn gốc|Nhân vật chính|Lời thoại|Nguyên nhân tử vong|Kẻ ra tay|Thứ đã chém|Loại hình|Cái giá|Thu được|Thu hoạch|Thần chỉ|Người phát|Cảnh tượng|Nội dung|Thời hạn|Phần thưởng|Trừng phạt|Trạng thái|Ban thưởng|Tặng thưởng|Điểm rơi|Nhân vật|Bề ngoài|Mưu đồ|Quân bài|Lợi hại|Tư thế|Kẻ chủ mưu|Mục tiêu|Mặt nạ|Đối tượng|Tiêu đề|Bản nguyên|Bất hòa|Phán định|Mật danh|Chức năng|Lý trí|Bậc|Vật chủ|Nhiệm vụ hiện tại|Tàn ảnh kiếp trước|Chấp niệm kiếp này|Sơ hở|Nợ cũ kiếp trước|Hành động kiếp này|Viết lại|视角|来源|主角|台词|死因|下手|所斩|类型|代价|所得|神祇|发布者|场面|内容|期限|奖励|惩罚|状态|赏赐|落点|人物|表面|图谋|筹码|利弊|姿态|主谋|目标|面具|对象|标题|本源|违和|判定|代号|职能|前世残影|今生执念|破绽|前世旧账|今生之举|改写)[ \\t]*[｜|][ \\t]*(.*)$/u;\n  function parseBlock(inner, inlineTags) {\n    const meta = {}, tags = {};\n    let text = String(inner == null ? '' : inner);\n    for (const t of inlineTags || []) {\n      tags[t] = [];\n      const escT = String(t).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n      text = text.replace(new RegExp(`<${escT}>([\\\\s\\\\S]*?)(?:</${escT}>|$)`, 'giu'), (_, x) => { tags[t].push(x.trim()); return ''; });\n    }\n    const lines = text.replace(/^\\n+/u, '').split('\\n');\n    while (lines.length) {\n      const m = META.exec(lines[0]);\n      if (!m) { if (!lines[0].trim()) { lines.shift(); continue; } break; }\n      if (!(m[1] in meta)) meta[m[1]] = m[2].trim();\n      lines.shift();\n    }\n    return { meta, tags, body: lines.join('\\n').trim() };\n  }\n  function play(kit) {\n    const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n    return t == null ? {} : { 'data-play': true, style: { '--dlc-t': `-${t.toFixed(2)}s` } };\n  }\n  const part = (st) => {\n    const t = st && (st['Thời không'] || st['时空']);\n    const p = t && (t['Phần hiện tại'] || t['当前部']);\n    return PART_CN_ALIAS[p] || p || null;\n  };\n  const date = (st) => {\n    const t = st && (st['Thời không'] || st['时空']);\n    return String((t && (t['Ngày giới ngoại'] || t['外界日期'])) || '').replace(/\\s*Đấu La lịch$/u, '').replace(/^斗罗历/u, '');\n  };\n  const endingOf = (inner) => parseBlock(inner, []);\n  const ended = (c) => !!(c && typeof c === 'object' && ((c['Kết cục'] && (c['Kết cục']['Đã kết thúc'] === true || c['Kết cục']['Đã chung kết'] === true || c['Kết cục']['已终结'] === true)) || (c['结局'] && c['结局']['已终结'] === true)));\n\n  return { CORE, INFO, coreOf, mine, num, clamp, list, tierOf, metaOf, parseBlock, play, part, date, endingOf, ended };\n}\n\n/* Thần Giới Ô Nhiễm · Lừa Bịp Phi Thăng · Mã giao diện trang chính\n * Chính văn: <whisper> (Bài vị viết nguồn gốc bên trái, lời thì thầm lệch sắc bên phải; chia 3 loại: cân mạch tím sẫm Hồn hoàn Hồn cốt, kim bệnh hoạn Thần Giới buông câu, vết nứt trắng bệch Khe nứt & lệch tự ngã), <ending> (Đã vào Thần Khám / Phàm Neo Đứt Gãy).\n * Thanh trạng thái: Tab \"Thần Giới Ô Nhiễm\" (Thai ấn Dưỡng Thần, Ba nén hương Lý trí, Vòng nứt Ô nhiễm, Bốn tầng bức màn, Bùa mảnh chân tướng, Cái giá dị hóa); thanh đáy hiển thị thai ấn & 2 chỉ số.\n * apply: theo Lý trí mới nhất, gắn <html data-dlc-sanity=\"0..4\"> lên trang chính.\n */\nfunction DLC_PAGE_3(CORE, INFO, U) {\n  const lyTriTier = [[80, 'Minh Kính Thủ Tâm'], [60, 'Thoáng Sinh Gai Rối'], [40, 'Chân Vọng Giao Điệp'], [20, 'Lý Tính Điên Cuồng'], [0, 'Phàm Neo Sắp Đứt']];\n  const oNhiemTier = [[100, 'Phi Thăng Thành Lương'], [70, 'Thần Khám Dự Bị'], [45, 'Bán Thân Dị Hóa'], [20, 'Hoàn Cốt Sinh Rễ'], [0, 'Phàm Thai Vị Nhiễm']];\n  const tangNhin = ['Điểm mù phàm trần', 'Khe nứt vi quang', 'Bức màn thấm rỉ', 'Thần khu trực thị'];\n  const tangChu = ['Mọi thứ trông hệt nguyên tác', 'Nơi khóe mắt có khe nứt nhỏ', 'Bức màn đang rỉ thấm', 'Nhìn thẳng Thần Khu'];\n  const STEPS = ['Nghịch lý', 'Mảnh vỡ', 'Suy luận', 'Thấu tỏ'];\n  const sanity = (c) => 4 - U.tierOf(lyTriTier, U.num(c && (c['Lý trí'] ?? c.理智), 100)).i; // 0 tinh tao ... 4 sap dut\n  const taint = (c) => U.tierOf(oNhiemTier, U.num(c && (c['Ô nhiễm'] ?? c.污染), 0)).i; // 0 chua nhiem ... 4 thanh luong\n  const hash = (s) => { let x = 11; for (const ch of String(s)) x = (x * 33 + ch.codePointAt(0)) >>> 0; return x; };\n  /** Nguồn gốc lời thì thầm -> 3 loại: rift khe nứt & lệch lạc tự ngã, holy thần giới buông câu, flesh hoàn cốt cộng sinh */\n  function srcOf(s) {\n    const t = String(s || '');\n    if (/thương khung|khe nứt|vết nứt|thăng linh|thịt vụn|lý trí|lệch|sai vị|tự ngã|thái sơ|thai động|hư hải|lột xác|苍穹|裂隙|裂缝|升灵|碎肉|理性|错位|自我|剖白|太初|胎动|墟海|母蜕/iu.test(t)) return 'rift';\n    if (/hải thần|thần vị|nhục khám|thần khám|thần tọa|thánh trụ|càn khôn|vấn tình|cây hoàng kim|thần chỉ|thần thức|thần giới|thần khảo|thần điện|thần ấn|thượng giới|thiên sứ|tu la|buông câu|tượng thần|海神|神位|肉龛|神龛|神座|圣柱|乾坤|问情|黄金树|神祇|神识|神界|神考|神殿|神印|上界|天使|修罗|垂纶|神像/iu.test(t)) return 'holy';\n    return 'flesh';\n  }\n  const SRC_NAME = { flesh: 'Hoàn Cốt Cộng Sinh', holy: 'Thần Giới Buông Câu', rift: 'Khe Nứt Lệch Vị' };\n\n  /** Gân mạch: những nhánh mọc ra từ một bên bài vị */\n  function veins(sv, seed) {\n    const r = hash(seed), paths = [];\n    for (let i = 0; i < 5; i += 1) {\n      const y = 12 + i * 22 + ((r >> i) % 9), k = (r >> (i * 3)) % 30;\n      paths.push(`M0 ${y} C${60 + k} ${y - 14} ${120 + k} ${y + 18} ${200 + k * 2} ${y + 4} S${330} ${y - 10 + (i % 2) * 20} 400 ${y + 6}`);\n      paths.push(`M${90 + k * 2} ${y + 4} q20 ${i % 2 ? 16 : -16} 46 ${i % 2 ? 22 : -20}`);\n    }\n    return sv('svg', { class: 'dlc-sp-veins', viewBox: '0 0 400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' },\n      paths.map((d, i) => sv('path', { d, 'data-k': i % 2 ? 'b' : 'a', style: { '--i': i } })));\n  }\n  /** Vết nứt trắng bệch */\n  function cracks(sv, seed) {\n    const r = hash(seed);\n    const line = (x0, y0, n, dx) => { let x = x0, y = y0, d = `M${x} ${y}`; for (let i = 0; i < n; i += 1) { x += dx + ((r >> i) % 13) - 6; y += 10 + ((r >> (i + 2)) % 12); d += ` L${x} ${y}`; } return d; };\n    return sv('svg', { class: 'dlc-sp-cracks', viewBox: '0 0 400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' },\n      sv('path', { d: line(250 + (r % 60), 0, 11, 6) }), sv('path', { d: line(330, 0, 6, -9), class: 'thin' }), sv('path', { d: line(150, 130 - 60, 5, 12), class: 'thin' }));\n  }\n\n  // ───────── Chính văn: <whisper> ─────────\n  function whisper(p, kit) {\n    const { h, sv } = kit;\n    const b = U.parseBlock(p.inner, []);\n    const from = U.metaOf(b.meta, ['Nguồn gốc', '来源'], 'Không rõ nơi đâu');\n    const src = srcOf(from);\n    const c = U.coreOf(kit.env && kit.env.stat);\n    const int = c ? Math.max(sanity(c), taint(c)) : 2;\n    const [head, ...tail] = from.split(/[·・]/u);\n    return h('section', { class: 'dlc-sp dlc-sp-whis', 'data-src': src, 'data-int': int, 'data-writing': p.closed ? null : true, ...U.play(kit) },\n      veins(sv, from), src === 'rift' ? cracks(sv, from) : null, h('i', { class: 'dlc-sp-leak', 'aria-hidden': 'true' }),\n      h('aside', { class: 'dlc-sp-tablet', title: from },\n        h('i', { class: 'dlc-sp-tab-cap', 'aria-hidden': 'true' }),\n        h('span', { class: 'dlc-sp-tab-k', text: 'MÊ' }),\n        h('span', { class: 'dlc-sp-tab-src' }, h('b', { text: head }), tail.length ? h('small', { text: tail.join('·') }) : null),\n        h('i', { class: 'dlc-sp-tab-foot', 'aria-hidden': 'true' })),\n      h('div', { class: 'dlc-sp-main' },\n        h('div', { class: 'dlc-sp-kind', text: `${SRC_NAME[src]} · Lời Thì Thầm` }),\n        h('div', { class: 'dlc-sp-text' }, kit.sub(b.body))));\n  }\n\n  // ───────── Chính văn: <ending> ─────────\n  function niche(sv) {\n    return sv('svg', { class: 'dlc-sp-niche', viewBox: '0 0 200 120', 'aria-hidden': 'true' },\n      sv('path', { class: 'dlc-sp-niche-arch', d: 'M30 118V52Q30 8 100 6Q170 8 170 52V118' }),\n      sv('path', { class: 'dlc-sp-niche-in', d: 'M44 118V56Q44 22 100 20Q156 22 156 56V118Z' }),\n      sv('path', { class: 'dlc-sp-niche-door l', d: 'M44 118V56Q44 22 100 20V118Z' }),\n      sv('path', { class: 'dlc-sp-niche-door r', d: 'M156 118V56Q156 22 100 20V118Z' }),\n      sv('g', { class: 'dlc-sp-seal' }, sv('circle', { cx: 100, cy: 74, r: 15 }), sv('path', { d: 'M100 63v22M92 70h16M93 80h14' })));\n  }\n  function stone(sv) {\n    const hex = 'M100 8 162 44V112L100 148 38 112V44Z';\n    return sv('svg', { class: 'dlc-sp-stone', viewBox: '0 0 200 156', 'aria-hidden': 'true' },\n      sv('g', { class: 'dlc-sp-shard a' }, sv('path', { d: 'M100 8 162 44V80L104 70 96 40Z' })),\n      sv('g', { class: 'dlc-sp-shard b' }, sv('path', { d: 'M96 40 104 70 162 80V112L100 148 92 100Z' })),\n      sv('g', { class: 'dlc-sp-shard c' }, sv('path', { d: 'M100 8 96 40 92 100 100 148 38 112V44Z' })),\n      sv('path', { class: 'dlc-sp-stone-edge', d: hex }),\n      sv('path', { class: 'dlc-sp-stone-crack', d: 'M100 8 96 40 104 70 92 100 100 148M104 70 162 80M96 40 70 52' }));\n  }\n  function ending(p, kit) {\n    const { h, sv } = kit;\n    const b = U.endingOf(p.inner);\n    const c = U.coreOf(kit.env && kit.env.stat);\n    const endCause = U.metaOf(b.meta, ['Nguyên nhân tử vong', '死因']);\n    const endKiller = U.metaOf(b.meta, ['Kẻ ra tay', '下手']);\n    const why = `${endCause}${endKiller}`;\n    const broke = /lý trí|phàm neo|sụp đổ|điên|đứt|loạn trí|理智|凡锚|崩|疯|断绝|错乱/iu.test(why) || (!/thần khám|phi thăng|thành lương|đồng hóa|nhục khám|tiêu hóa|vào khám|thần tọa|神龛|飞升|成粮|同化|肉龛|消化|入龛|神座/iu.test(why) && !!c && U.num(c['Lý trí'] ?? c.理智, 100) <= 0);\n    return h('section', { class: 'dlc-sp dlc-sp-end', 'data-kind': broke ? 'break' : 'niche', 'data-writing': p.closed ? null : true, ...U.play(kit) },\n      veins(sv, why || 'end'), h('i', { class: 'dlc-sp-leak', 'aria-hidden': 'true' }),\n      h('div', { class: 'dlc-sp-end-art' }, broke ? stone(sv) : niche(sv)),\n      h('div', { class: 'dlc-sp-end-k', text: broke ? 'Phàm Neo Đứt Gãy' : 'Phi Thăng Thành Lương' }),\n      h('h3', { class: 'dlc-sp-end-t', text: broke ? 'Người Đã Không Còn' : 'Đã Vào Thần Khám' }),\n      (endCause || endKiller) ? h('dl', { class: 'dlc-sp-end-m' },\n        endCause ? [h('dt', { text: 'Nguyên nhân' }), h('dd', { text: endCause })] : null,\n        endKiller ? [h('dt', { text: 'Kẻ ra tay' }), h('dd', { text: endKiller })] : null) : null,\n      h('div', { class: 'dlc-sp-text' }, kit.sub(b.body)),\n      h('footer', { class: 'dlc-sp-end-f', text: broke ? 'Ván này đã khép · Thân xác ấy vẫn bước đi, nhưng bên trong chẳng còn ai nữa' : 'Ván này đã khép · Trên thần tọa có thêm một vị, Ngài rất hài lòng' }));\n  }\n\n  // ───────── Thanh trạng thái ─────────\n  /** Thai ấn Dưỡng Thần: 0 đá đen · 1-2 nứt một khe vàng · 3 đồng tử dọc hé mở · 4 mở hoàn toàn; khi ended đóng sáp niêm phong hoặc đá vỡ */\n  function sigil(sv, lv, end, cls) {\n    const hex = 'M32 4 56 18V46L32 60 8 46V18Z';\n    return sv('svg', { class: cls, viewBox: '0 0 64 64', 'aria-hidden': 'true', 'data-lv': lv, 'data-end': end || null },\n      sv('path', { class: 'dlc-sp-sg-hex', d: hex }),\n      sv('path', { class: 'dlc-sp-sg-hex2', d: 'M32 10 51 21V43L32 54 13 43V21Z' }),\n      lv >= 1 && lv < 3 ? sv('path', { class: 'dlc-sp-sg-slit', d: lv === 1 ? 'M32 18 30 32 33 46' : 'M32 14 28 32 33 50' }) : null,\n      lv >= 3 ? sv('g', { class: 'dlc-sp-sg-eye' },\n        sv('path', { class: 'dlc-sp-sg-lid', d: lv >= 4 ? 'M32 12Q48 32 32 52Q16 32 32 12Z' : 'M32 16Q42 32 32 48Q22 32 32 16Z' }),\n        sv('ellipse', { class: 'dlc-sp-sg-pupil', cx: 32, cy: 32, rx: lv >= 4 ? 3.4 : 2.2, ry: lv >= 4 ? 11 : 8 })) : null,\n      end === 'niche' ? sv('g', { class: 'dlc-sp-sg-wax' }, sv('circle', { cx: 32, cy: 32, r: 12 }), sv('path', { d: 'M32 24v16M26 29h12M27 36h10' })) : null,\n      end === 'break' ? sv('path', { class: 'dlc-sp-sg-break', d: 'M32 4 29 20 36 30 26 42 32 60M36 30 56 34M29 20 14 24' }) : null);\n  }\n  function censer(sv, v) {\n    const H = 92, top = 104 - Math.max(2, U.clamp(v, 0, 100) / 100 * H);\n    const sticks = [[34, top + 5], [50, top], [66, top + 8]].map(([x, y]) => [x, Math.min(102, y)]);\n    return sv('svg', { class: 'dlc-sp-censer', viewBox: '0 0 100 150', 'aria-hidden': 'true' },\n      sticks.map(([x, y], i) => sv('g', { class: 'dlc-sp-stick', style: { '--i': i } },\n        sv('line', { x1: x, y1: 106, x2: x, y2: y, class: 'dlc-sp-stick-body' }),\n        sv('path', { class: 'dlc-sp-smoke', d: `M${x} ${y - 2}c-6 -10 8 -14 2 -24s-9 -12 -1 -22` }),\n        sv('circle', { class: 'dlc-sp-ember', cx: x, cy: y, r: 2.2 }))),\n      sv('path', { class: 'dlc-sp-bowl', d: 'M16 106h68l-6 26q-28 10 -56 0Z' }),\n      sv('path', { class: 'dlc-sp-bowl-rim', d: 'M12 106h76M28 136l-6 10M72 136l6 10M44 140h12' }));\n  }\n  function halo(sv, v, lv) {\n    const r = 46, C = 2 * Math.PI * r, f = U.clamp(v, 0, 100) / 100;\n    // Vết nứt cắt ngang vòng sáng: thêm từng đường theo bậc\n    const CRACK = [-55, 140, 32, 232].map((deg, k) => {\n      const a = deg * Math.PI / 180, t = a + Math.PI / 2;\n      let d = '';\n      for (let j = 0; j < 5; j += 1) {\n        const rr = 37 + j * 4.4, off = (j % 2 ? 2.2 : -1.4) * (k % 2 ? 1 : -1);\n        d += `${j ? ' L' : 'M'}${(50 + Math.cos(a) * rr + Math.cos(t) * off).toFixed(1)} ${(50 + Math.sin(a) * rr + Math.sin(t) * off).toFixed(1)}`;\n      }\n      return d;\n    });\n    return sv('svg', { class: 'dlc-sp-halo', viewBox: '0 0 100 100', 'aria-hidden': 'true' },\n      sv('circle', { cx: 50, cy: 50, r, class: 'dlc-sp-halo-bg' }),\n      sv('circle', { cx: 50, cy: 50, r, class: 'dlc-sp-halo-fg', style: { 'stroke-dasharray': `${(C * f).toFixed(1)} ${C.toFixed(1)}` }, transform: 'rotate(-90 50 50)' }),\n      sv('circle', { cx: 50, cy: 50, r: 38, class: 'dlc-sp-halo-in' }),\n      CRACK.slice(0, lv).map((d) => sv('path', { d, class: 'dlc-sp-halo-crack' })));\n  }\n  function page(st, kit) {\n    const { h, sv } = kit;\n    const c = U.coreOf(st) || {};\n    const lyTri = U.num(c['Lý trí'] ?? c.理智, 100), oNhiem = U.num(c['Ô nhiễm'] ?? c.污染, 0);\n    const endObj = c['Kết cục'] || c.结局 || {};\n    const endC = endObj['Nguyên nhân tử vong'] || endObj.死因 || '', endK = endObj['Kẻ ra tay'] || endObj.下手 || '';\n    const s = sanity(c), t = taint(c);\n    const peekAlias = { '凡尘盲区': 'Điểm mù phàm trần', '裂隙微光': 'Khe nứt vi quang', '帷幕渗漏': 'Bức màn thấm rỉ', '神枢直视': 'Thần khu trực thị' };\n    const peekName = peekAlias[c['Tầng nhìn thấu'] || c.窥见层级] || c['Tầng nhìn thấu'] || c.窥见层级 || 'Điểm mù phàm trần';\n    const peek = Math.max(0, tangNhin.indexOf(peekName));\n    const shards = U.list(c['Mảnh ghép chân tướng'] || c.真相碎片).slice().reverse(), costs = U.list(c['Cái giá dị hóa'] || c.异化代价).slice().reverse();\n    const end = U.ended(c) ? (/lý trí|phàm neo|sụp đổ|điên|đứt|理智|凡锚|崩|疯|断绝/iu.test(endC) || lyTri <= 0 ? 'break' : 'niche') : null;\n    const warn = [];\n    if (oNhiem >= 85 && oNhiem < 100) warn.push('Ô nhiễm đã vượt ngưỡng 85: Ở phía trên đã đang đợi ngươi rồi.');\n    if (lyTri > 0 && lyTri < 20) warn.push('Lý trí dưới 20: Tụt nữa sẽ không phân biệt nổi ai đang dùng thân xác này.');\n    return h('div', { class: 'dlc-spp', 'data-m': kit.motion || 'full', 'data-s': s, 'data-t': t },\n      end ? h('div', { class: 'dlc-spp-end', 'data-kind': end }, h('b', { text: end === 'break' ? 'Phàm Neo Đứt Gãy' : 'Đã Vào Thần Khám' }), h('span', { text: `${endC}${endK ? ' · ' + endK : ''}` })) : null,\n      veins(sv, 'page'),\n      h('header', { class: 'dlc-spp-top' },\n        sigil(sv, t, end, 'dlc-sp-sigil'),\n        h('div', null,\n          h('div', { class: 'dlc-spp-k', text: 'Cốt lõi tự sự · Thai Ấn Dưỡng Thần' }),\n          h('h4', null, 'Thần Giới Ô Nhiễm', h('small', { text: ' · Lừa Bịp Phi Thăng' })),\n          h('p', { class: 'dlc-spp-q', text: INFO['Dẫn nhập'] || '' }))),\n      warn.length ? h('div', { class: 'dlc-spp-warn' }, warn.map((x) => h('p', { text: x }))) : null,\n      h('section', { class: 'dlc-spp-meters' },\n        h('div', { class: 'dlc-spp-m', 'data-k': 'sanity' }, censer(sv, lyTri),\n          h('div', { class: 'dlc-spp-mv' }, h('span', { text: 'Lý trí' }), h('b', { text: String(lyTri) }), h('em', { text: c['Bậc lý trí'] || c.理智档位 || U.tierOf(lyTriTier, lyTri).name }))),\n        h('div', { class: 'dlc-spp-m', 'data-k': 'taint' }, h('div', { class: 'dlc-spp-halo' }, halo(sv, oNhiem, t), h('b', { text: String(oNhiem) })),\n          h('div', { class: 'dlc-spp-mv' }, h('span', { text: 'Ô nhiễm' }), h('em', { text: c['Bậc ô nhiễm'] || c.污染档位 || U.tierOf(oNhiemTier, oNhiem).name })))),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Tầng nhìn thấu'),\n        h('ol', { class: 'dlc-spp-veils' }, tangNhin.map((name, i) => h('li', { 'data-on': i === peek ? true : null, 'data-past': i < peek ? true : null },\n          h('b', { text: name }), h('span', { text: tangChu[i] }))).reverse())),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Mảnh ghép chân tướng', h('span', { text: `${shards.length}/12` })),\n        shards.length ? h('div', { class: 'dlc-spp-shards' }, shards.map((x, i) => {\n          const prog = x['Tiến triển'] || x.进展;\n          const stepAlias = { '违和': 'Nghịch lý', '残片': 'Mảnh vỡ', '推论': 'Suy luận', '洞悉': 'Thấu tỏ' };\n          const k = STEPS.indexOf(stepAlias[prog] || prog), wrong = prog === 'Loạn trí phán sai' || prog === '错乱误判';\n          const shTitle = x['Tiêu đề'] || x.标题 || '';\n          return h('article', { class: 'dlc-spp-shard', 'data-k': wrong ? 'wrong' : k, style: { '--r': `${((hash(shTitle || i) % 5) - 2) * 0.6}deg` } },\n            h('em', { text: stepAlias[prog] || prog || 'Nghịch lý' }),\n            h('b', { text: shTitle || 'Không tiêu đề' }),\n            h('p', { text: x['Tóm tắt'] || x.摘要 || '' }),\n            (x['Nguồn gốc'] || x.来源) ? h('small', { text: x['Nguồn gốc'] || x.来源 }) : null);\n        })) : h('p', { class: 'dlc-spp-none', text: 'Thế giới trông vẫn hoàn toàn bình thường.' })),\n      h('section', { class: 'dlc-spp-sec' },\n        h('h5', null, 'Cái giá dị hóa', h('span', { text: `${costs.length}/6` })),\n        costs.length ? h('ul', { class: 'dlc-spp-costs' }, costs.map((x) => h('li', null, h('b', { text: x['Vật chứa'] || x.载体 || '' }), h('span', { text: x['Biểu hiện'] || x.表现 || '' }))))\n          : h('p', { class: 'dlc-spp-none', text: 'Cơ thể này vẫn là của chính ngươi.' })));\n  }\n  function dock(st, kit) {\n    const c = U.coreOf(st) || {};\n    const lyTriD = U.num(c['Lý trí'] ?? c.理智, 100), oNhiemD = U.num(c['Ô nhiễm'] ?? c.污染, 0);\n    const end = U.ended(c) ? (lyTriD <= 0 ? 'break' : 'niche') : null;\n    return kit.h('span', { class: 'dlc-spd', 'data-m': kit.motion || 'full', 'data-s': sanity(c), 'data-t': taint(c), title: `Thần Giới Ô Nhiễm · Lý trí ${lyTriD} · Ô nhiễm ${oNhiemD} · ${c['Tầng nhìn thấu'] || c.窥见层级 || 'Điểm mù phàm trần'}` },\n      sigil(kit.sv, taint(c), end, 'dlc-sp-sigil dlc-spd-sg'),\n      kit.h('b', { 'data-k': 's', text: String(lyTriD) }), kit.h('i', { text: '/' }), kit.h('b', { 'data-k': 't', text: String(oNhiemD) }));\n  }\n  /** Lý trí tầng mới nhất -> <html data-dlc-sanity>; chỉ chính văn tầng cuối chịu hiệu ứng */\n  function apply(st, doc) {\n    const root = doc && doc.documentElement;\n    if (!root) return;\n    if (st && U.mine(st) && !U.ended(U.coreOf(st))) root.setAttribute('data-dlc-sanity', String(sanity(U.coreOf(st))));\n    else root.removeAttribute('data-dlc-sanity');\n  }\n\n  const P = '#chat .last_mes .mes_text[data-dlp-theme]';\n  const css = `\n.dlc-sp,.dlc-spp,.dlc-spd{--sp-ink:#09080D;--sp-p1:#120F18;--sp-p2:#1C1524;--sp-gold:#E2D98A;--sp-gold2:#F7F1CF;--sp-violet:#A98AD6;--sp-violet2:#4E3473;--sp-green:#9FD18F;--sp-green2:#D2F2C2;--sp-bone:#E9E5D8;--sp-flesh:#B5506A;--sp-flesh2:#6A2238;--sp-txt:#E7E2EE;--sp-txt2:#A69EB3;--x1:var(--sp-violet);--x2:var(--sp-green)}\n.dlc-sp{position:relative;isolation:isolate;overflow:hidden;margin:1.15em 0;color:var(--sp-txt);font-family:var(--dlp-serif,serif);--dlp-on:var(--sp-txt);--dlp-on2:var(--sp-txt2);--dlp-on-line:rgba(169,138,214,.3)}\n/* Lời thì thầm */\n.dlc-sp-whis{display:grid;grid-template-columns:52px minmax(0,1fr);border:1px solid rgba(169,138,214,.42);\n  background:radial-gradient(70% 120% at 0 50%,rgba(78,52,115,.55),transparent 70%),radial-gradient(60% 80% at 100% 0,rgba(159,209,143,.10),transparent 60%),linear-gradient(180deg,var(--sp-p2),var(--sp-ink))}\n.dlc-sp-whis[data-src=holy]{--x1:var(--sp-gold);--x2:#F2B9C8;border-color:rgba(226,217,138,.5);\n  background:radial-gradient(80% 90% at 50% -10%,rgba(247,241,207,.24),transparent 60%),radial-gradient(60% 120% at 0 50%,rgba(226,217,138,.16),transparent 70%),linear-gradient(180deg,#221C14,#120D0C 70%,var(--sp-ink))}\n.dlc-sp-whis[data-src=rift]{--x1:var(--sp-bone);--x2:var(--sp-green);border-color:rgba(233,229,216,.38);\n  background:radial-gradient(50% 100% at 70% 0,rgba(233,229,216,.10),transparent 60%),radial-gradient(60% 80% at 100% 100%,rgba(159,209,143,.12),transparent 60%),linear-gradient(180deg,#14161A,var(--sp-ink))}\n.dlc-sp-veins{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;pointer-events:none;opacity:.5}\n.dlc-sp-veins path{stroke:var(--x1);stroke-width:.9;vector-effect:non-scaling-stroke;opacity:.55}\n.dlc-sp-veins path[data-k=b]{stroke:var(--x2);stroke-width:.7;opacity:.45}\n.dlc-sp-whis[data-src=flesh] .dlc-sp-veins path[data-k=a]{stroke:var(--sp-flesh)}\n.dlc-sp-cracks{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;pointer-events:none}\n.dlc-sp-cracks path{stroke:var(--sp-bone);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.6;filter:drop-shadow(0 0 3px rgba(233,229,216,.6))}\n.dlc-sp-cracks path.thin{stroke-width:.6;opacity:.4}\n.dlc-sp-leak{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(40% 60% at 30% 50%,color-mix(in srgb,var(--x1) 30%,transparent),transparent 70%)}\n.dlc-sp-tablet{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 12px;color:var(--sp-ink);\n  background:linear-gradient(180deg,color-mix(in srgb,var(--x1) 92%,#fff),var(--x1) 40%,color-mix(in srgb,var(--x1) 70%,#000));box-shadow:inset -1px 0 0 rgba(0,0,0,.5),1px 0 12px color-mix(in srgb,var(--x1) 40%,transparent)}\n.dlc-sp-whis[data-src=flesh] .dlc-sp-tablet{background:linear-gradient(180deg,#C9B3EA,var(--sp-violet) 35%,#5B3F86);color:#130B1D}\n.dlc-sp-tab-cap{width:34px;height:8px;margin-top:-4px;background:currentColor;opacity:.75;clip-path:polygon(0 100%,12% 0,88% 0,100% 100%)}\n.dlc-sp-tab-k{font-size:18px;font-weight:900;line-height:1}\n.dlc-sp-tab-src{writing-mode:vertical-rl;display:flex;gap:2px;align-items:flex-start;font-family:var(--dlp-serif,serif);letter-spacing:.18em;line-height:1.15}\n.dlc-sp-tab-src b{font-size:13.5px;font-weight:800}\n.dlc-sp-tab-src small{font-size:11px;font-weight:600;opacity:.8}\n.dlc-sp-tab-foot{margin-top:auto;width:30px;height:5px;background:currentColor;opacity:.6}\n.dlc-sp-main{position:relative;padding:10px 14px 12px 16px;min-width:0}\n.dlc-sp-kind{font-family:var(--dlp-sans,sans-serif);font-size:10.5px;letter-spacing:.42em;color:var(--x2);margin-bottom:6px}\n.dlc-sp-whis[data-src=holy] .dlc-sp-kind{color:var(--sp-gold)}\n.dlc-sp-text{position:relative;font-size:1.02em;line-height:1.85;letter-spacing:.04em;color:var(--sp-txt);\n  text-shadow:.6px 0 color-mix(in srgb,var(--x1) 55%,transparent),-.6px 0 color-mix(in srgb,var(--x2) 45%,transparent)}\n.dlc-sp-whis[data-src=holy] .dlc-sp-text{color:var(--sp-gold2)}\n.dlc-sp-whis[data-src=rift] .dlc-sp-text{color:#EEF0E6}\n.dlc-sp-whis[data-int=\"3\"] .dlc-sp-text,.dlc-sp-whis[data-int=\"4\"] .dlc-sp-text{text-shadow:1px 0 color-mix(in srgb,var(--x1) 60%,transparent),-1px 0 color-mix(in srgb,var(--x2) 55%,transparent),0 0 10px color-mix(in srgb,var(--x1) 30%,transparent)}\n.dlc-sp-text>:first-child{margin-top:0}.dlc-sp-text>:last-child{margin-bottom:0}\n.dlc-sp-text>*:nth-child(3n+2){padding-left:.9em}\n.dlc-sp-text>*:nth-child(3n){padding-left:.35em}\n.dlc-sp[data-writing] .dlc-sp-kind::after{content:' ……';letter-spacing:.1em}\n/* Kết cục */\n.dlc-sp-end{padding:18px 18px 14px;text-align:center;border:1px solid rgba(226,217,138,.5);\n  background:radial-gradient(60% 70% at 50% 20%,rgba(247,241,207,.28),transparent 70%),radial-gradient(80% 60% at 50% 100%,rgba(78,52,115,.5),transparent 70%),linear-gradient(180deg,#201A12,var(--sp-ink))}\n.dlc-sp-end[data-kind=break]{--x1:var(--sp-bone);border-color:rgba(233,229,216,.35);background:radial-gradient(50% 60% at 50% 25%,rgba(159,209,143,.14),transparent 70%),linear-gradient(180deg,#15171A,var(--sp-ink))}\n.dlc-sp-end-art{display:grid;place-items:center;margin-bottom:4px}\n.dlc-sp-niche{width:150px;height:90px;overflow:visible}\n.dlc-sp-niche-arch{fill:none;stroke:var(--sp-gold);stroke-width:2.5}\n.dlc-sp-niche-in{fill:rgba(247,241,207,.85)}\n.dlc-sp-niche-door{fill:#2A2014;stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-seal circle{fill:var(--sp-flesh2);stroke:var(--sp-gold);stroke-width:1.2}\n.dlc-sp-seal path{fill:none;stroke:var(--sp-gold2);stroke-width:1.6}\n.dlc-sp-stone{width:120px;height:94px;overflow:visible}\n.dlc-sp-shard path{fill:#2A2C32;stroke:none}.dlc-sp-shard.b path{fill:#202227}.dlc-sp-shard.c path{fill:#34363C}\n.dlc-sp-stone-edge{fill:none;stroke:#6E6A62;stroke-width:2}\n.dlc-sp-stone-crack{fill:none;stroke:var(--sp-green2);stroke-width:1.6;filter:drop-shadow(0 0 4px var(--sp-green))}\n.dlc-sp-end-k{font-family:var(--dlp-sans,sans-serif);font-size:11px;letter-spacing:.6em;color:var(--sp-violet)}\n.dlc-sp-end[data-kind=break] .dlc-sp-end-k{color:var(--sp-green)}\n.dlc-sp-end-t{margin:4px 0 12px;font-size:30px;line-height:1.1;font-weight:900;letter-spacing:.45em;color:var(--sp-gold2);text-shadow:0 0 18px rgba(247,241,207,.5)}\n.dlc-sp-end[data-kind=break] .dlc-sp-end-t{color:var(--sp-bone);text-shadow:2px 0 rgba(159,209,143,.55),-2px 0 rgba(169,138,214,.5)}\n.dlc-sp-end-m{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;max-width:560px;margin:0 auto 12px;text-align:left;font-size:13.5px}\n.dlc-sp-end-m dt{font-family:var(--dlp-sans,sans-serif);letter-spacing:.3em;color:var(--sp-gold)}.dlc-sp-end-m dd{margin:0}\n.dlc-sp-end .dlc-sp-text{text-align:left;padding-left:12px;border-left:1px solid rgba(226,217,138,.35)}\n.dlc-sp-end-f{margin-top:12px;font-family:var(--dlp-sans,sans-serif);font-size:11.5px;letter-spacing:.18em;color:var(--sp-txt2)}\n/* Hiệu ứng động */\n[data-dlp-motion=full] .dlc-sp-veins path{stroke-dasharray:6 10;animation:dlcSpFlow 5s linear infinite;animation-delay:calc(var(--i) * -.6s)}\n[data-dlp-motion=full] .dlc-sp-leak{animation:dlcSpBeat 2.8s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-whis[data-int=\"3\"] .dlc-sp-leak,[data-dlp-motion=full] .dlc-sp-whis[data-int=\"4\"] .dlc-sp-leak{animation-duration:1.6s}\n[data-dlp-motion=full] .dlc-sp-text>*{animation:dlcSpDrift 7s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-text>*:nth-child(even){animation-duration:9s;animation-direction:reverse}\n[data-dlp-motion=full] .dlc-sp-whis[data-int=\"4\"] .dlc-sp-text{animation:dlcSpTear 6s steps(1) infinite}\n[data-dlp-motion=full] .dlc-sp-tab-src{animation:dlcSpSway 6s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp-cracks path{stroke-dasharray:400;animation:dlcSpCrack 7s ease-in-out infinite}\n[data-dlp-motion=full] .dlc-sp[data-play] .dlc-sp-tablet{animation:dlcSpDrop .8s cubic-bezier(.3,.7,.2,1.2) both;animation-delay:var(--dlc-t,0s)}\n[data-dlp-motion=full] .dlc-sp[data-play] .dlc-sp-main{animation:dlcSpSeep 1.2s ease-out both;animation-delay:calc(var(--dlc-t,0s) + .3s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-niche-door.l{animation:dlcSpDoorL 1.6s cubic-bezier(.6,0,.3,1) both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-niche-door.r{animation:dlcSpDoorR 1.6s cubic-bezier(.6,0,.3,1) both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-seal{animation:dlcSpSeal .6s cubic-bezier(.2,.9,.3,1.5) both;animation-delay:calc(var(--dlc-t,0s) + 1.7s)}\n[data-dlp-motion=full] .dlc-sp-end[data-play] .dlc-sp-stone-crack{stroke-dasharray:300;animation:dlcSpCrackIn 1.2s ease-out both;animation-delay:calc(var(--dlc-t,0s) + .2s)}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=break] .dlc-sp-shard.a{animation:dlcSpShardA 4s ease-in-out infinite alternate}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=break] .dlc-sp-shard.b{animation:dlcSpShardB 4.6s ease-in-out infinite alternate}\n[data-dlp-motion=full] .dlc-sp-end[data-kind=niche] .dlc-sp-niche-in{animation:dlcSpBeat 2.4s ease-in-out infinite}\n[data-dlp-motion=reduced] .dlc-sp[data-play] .dlc-sp-main{animation:dlcSpSeep .4s ease-out both}\n@keyframes dlcSpFlow{to{stroke-dashoffset:-64}}\n@keyframes dlcSpBeat{0%,100%{opacity:.15}14%{opacity:.7}26%{opacity:.25}38%{opacity:.6}}\n@keyframes dlcSpDrift{0%,100%{transform:none;opacity:1}40%{transform:translateX(1.2px);opacity:.9}70%{transform:translateX(-.8px)}}\n@keyframes dlcSpTear{0%,100%{clip-path:none;transform:none}91%{clip-path:inset(30% 0 52% 0);transform:translateX(3px)}92%{clip-path:inset(62% 0 20% 0);transform:translateX(-2px)}93%{clip-path:none;transform:none}}\n@keyframes dlcSpSway{0%,100%{transform:none}50%{transform:translateY(2px) skewY(-1deg)}}\n@keyframes dlcSpCrack{0%,100%{stroke-dashoffset:0;opacity:.6}50%{stroke-dashoffset:40;opacity:.95}}\n@keyframes dlcSpCrackIn{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}\n@keyframes dlcSpDrop{from{transform:translateY(-40%);opacity:0}to{transform:none;opacity:1}}\n@keyframes dlcSpSeep{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}\n@keyframes dlcSpDoorL{0%{transform:translateX(-56px)}60%{transform:translateX(-56px)}100%{transform:none}}\n@keyframes dlcSpDoorR{0%{transform:translateX(56px)}60%{transform:translateX(56px)}100%{transform:none}}\n@keyframes dlcSpSeal{from{transform:translateY(-30px) scale(1.8);opacity:0}to{transform:none;opacity:1}}\n@keyframes dlcSpShardA{to{transform:translate(4px,-5px) rotate(3deg)}}\n@keyframes dlcSpShardB{to{transform:translate(5px,4px) rotate(-2deg)}}\n.dlc-sp-niche-door,.dlc-sp-seal,.dlc-sp-shard{transform-box:fill-box;transform-origin:center}\n/* Lý trí thấp: chỉ rung nhẹ tầng cuối, chữ luôn rõ ràng */\nhtml[data-dlc-sanity=\"2\"] ${P} p,html[data-dlc-sanity=\"3\"] ${P} p,html[data-dlc-sanity=\"4\"] ${P} p{text-shadow:.4px 0 rgba(181,80,106,.38),-.4px 0 rgba(110,200,190,.38)}\nhtml[data-dlc-sanity=\"2\"] ${P}{background-image:radial-gradient(160px 110px at 0 0,rgba(110,200,190,.12),transparent 70%),radial-gradient(160px 110px at 100% 100%,rgba(110,200,190,.12),transparent 70%)}\nhtml[data-dlc-sanity=\"3\"] ${P},html[data-dlc-sanity=\"4\"] ${P}{background-image:repeating-linear-gradient(180deg,transparent 0 1.55em,rgba(169,138,214,.10) 1.55em calc(1.55em + 1px));box-shadow:inset 0 0 40px -18px rgba(78,52,115,.8)}\nhtml[data-dlc-sanity=\"1\"] ${P}[data-dlp-motion=full] p{animation:dlcSpFade 6s ease-in-out infinite}\nhtml[data-dlc-sanity=\"4\"] ${P}{outline:1px solid rgba(106,34,56,.55);outline-offset:4px}\nhtml[data-dlc-sanity=\"4\"] ${P}[data-dlp-motion=full]{animation:dlcSpDouble 1.7s ease-in-out infinite}\nhtml[data-dlc-sanity=\"3\"] ${P}[data-dlp-motion=full] p:nth-child(4n+1){animation:dlcSpDrift 8s ease-in-out infinite}\n@keyframes dlcSpFade{0%,100%{opacity:1}50%{opacity:.93}}\n@keyframes dlcSpDouble{0%,100%{outline-color:rgba(106,34,56,.35);transform:none}10%{outline-color:rgba(181,80,106,.85);transform:translateX(.3px)}20%{outline-color:rgba(106,34,56,.35)}32%{outline-color:rgba(181,80,106,.7);transform:translateX(-.3px)}44%{outline-color:rgba(106,34,56,.35);transform:none}}\n/* Trang thanh trạng thái */\n.dlc-spp{position:relative;isolation:isolate;overflow:hidden;padding:14px 14px 16px;color:var(--sp-txt);font-family:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",serif;border:1px solid rgba(226,217,138,.3);\n  background:radial-gradient(90% 50% at 50% 0,rgba(226,217,138,.14),transparent 70%),radial-gradient(80% 60% at 0 100%,rgba(78,52,115,.45),transparent 70%),linear-gradient(180deg,var(--sp-p2),var(--sp-ink) 80%)}\n.dlc-spp .dlc-sp-veins{opacity:.28}\n.dlc-spp[data-t=\"3\"],.dlc-spp[data-t=\"4\"]{border-color:rgba(181,80,106,.5)}\n.dlc-spp-end{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:-14px -14px 12px;padding:8px 14px;color:var(--sp-ink);background:linear-gradient(90deg,var(--sp-gold2),var(--sp-gold))}\n.dlc-spp-end[data-kind=break]{background:linear-gradient(90deg,var(--sp-bone),#9C9A90)}\n.dlc-spp-end b{font-size:15px;letter-spacing:.4em}.dlc-spp-end span{font-family:\"Noto Sans SC\",sans-serif;font-size:12px}\n.dlc-spp-top{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}\n.dlc-sp-sigil{width:72px;height:72px;overflow:visible}\n.dlc-sp-sg-hex{fill:#15131A;stroke:#5C566A;stroke-width:1.6}\n.dlc-sp-sg-hex2{fill:none;stroke:rgba(226,217,138,.25);stroke-width:.8}\n.dlc-sp-sg-slit{fill:none;stroke:var(--sp-gold);stroke-width:2;filter:drop-shadow(0 0 4px var(--sp-gold))}\n.dlc-sp-sg-lid{fill:var(--sp-gold2);stroke:var(--sp-gold);stroke-width:1.4;filter:drop-shadow(0 0 6px rgba(247,241,207,.7))}\n.dlc-sp-sg-pupil{fill:var(--sp-flesh2)}\nsvg[data-lv=\"4\"] .dlc-sp-sg-pupil{fill:var(--sp-flesh)}\nsvg[data-lv=\"3\"] .dlc-sp-sg-hex,svg[data-lv=\"4\"] .dlc-sp-sg-hex{stroke:var(--sp-gold)}\n.dlc-sp-sg-wax circle{fill:var(--sp-flesh2);stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-sg-wax path{fill:none;stroke:var(--sp-gold2);stroke-width:1.6}\n.dlc-sp-sg-break{fill:none;stroke:var(--sp-green2);stroke-width:1.8;filter:drop-shadow(0 0 3px var(--sp-green))}\n.dlc-sp-sg-eye,.dlc-sp-sg-slit{transform-box:fill-box;transform-origin:center}\n.dlc-spp-k{font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;letter-spacing:.42em;color:var(--sp-violet)}\n.dlc-spp-top h4{margin:2px 0 4px;font-size:21px;letter-spacing:.2em;color:var(--sp-gold2);font-weight:800}\n.dlc-spp-top h4 small{font-size:13px;letter-spacing:.1em;color:var(--sp-gold);font-weight:500}\n.dlc-spp-q{margin:0;font-size:12.5px;color:var(--sp-txt2)}\n.dlc-spp-warn{margin:10px 0 0;padding:6px 10px;border-left:3px solid var(--sp-flesh);background:rgba(106,34,56,.35)}\n.dlc-spp-warn p{margin:0;font-family:\"Noto Sans SC\",sans-serif;font-size:12px;color:#F3C9D4}\n.dlc-spp-meters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 4px}\n.dlc-spp-m{display:grid;justify-items:center;gap:4px;padding:8px 6px;border:1px solid rgba(169,138,214,.22);background:rgba(9,8,13,.45)}\n.dlc-spp-mv{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:center}\n.dlc-spp-mv span{font-size:13px;letter-spacing:.3em;color:var(--sp-gold)}\n.dlc-spp-mv b{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:20px;color:#fff}\n.dlc-spp-mv em{font-style:normal;font-family:\"Noto Sans SC\",sans-serif;font-size:12px;letter-spacing:.1em;color:var(--sp-green)}\n.dlc-spp[data-s=\"3\"] .dlc-spp-m[data-k=sanity] em,.dlc-spp[data-s=\"4\"] .dlc-spp-m[data-k=sanity] em,.dlc-spp[data-t=\"3\"] .dlc-spp-m[data-k=taint] em,.dlc-spp[data-t=\"4\"] .dlc-spp-m[data-k=taint] em{color:#F29AB0}\n.dlc-sp-censer{width:84px;height:126px;overflow:visible}\n.dlc-sp-stick-body{stroke:#7A5A3A;stroke-width:2.4}\n.dlc-sp-ember{fill:#FFD27A;filter:drop-shadow(0 0 4px #FFB347)}\n.dlc-sp-smoke{fill:none;stroke:rgba(233,229,216,.55);stroke-width:1.4;stroke-linecap:round}\n.dlc-spp[data-s=\"2\"] .dlc-sp-smoke{stroke:rgba(159,209,143,.6)}\n.dlc-spp[data-s=\"3\"] .dlc-sp-smoke,.dlc-spp[data-s=\"4\"] .dlc-sp-smoke{stroke:rgba(169,138,214,.7)}\n.dlc-sp-bowl{fill:#2B2318;stroke:var(--sp-gold);stroke-width:1.4}\n.dlc-sp-bowl-rim{fill:none;stroke:var(--sp-gold);stroke-width:1.6}\n.dlc-spp-halo{position:relative;width:110px;height:110px;margin:8px 0 8px}\n.dlc-spp-halo b{position:absolute;inset:0;display:grid;place-items:center;font-family:\"Cascadia Mono\",Consolas,monospace;font-size:26px;color:var(--sp-gold2);text-shadow:0 0 10px rgba(247,241,207,.5)}\n.dlc-sp-halo{width:110px;height:110px}\n.dlc-sp-halo-bg{fill:none;stroke:rgba(226,217,138,.18);stroke-width:6}\n.dlc-sp-halo-fg{fill:none;stroke:var(--sp-gold);stroke-width:6;filter:drop-shadow(0 0 5px rgba(226,217,138,.6))}\n.dlc-spp[data-t=\"2\"] .dlc-sp-halo-fg{stroke:var(--sp-violet)}\n.dlc-spp[data-t=\"3\"] .dlc-sp-halo-fg,.dlc-spp[data-t=\"4\"] .dlc-sp-halo-fg{stroke:var(--sp-flesh)}\n.dlc-sp-halo-in{fill:rgba(247,241,207,.05);stroke:rgba(169,138,214,.35);stroke-width:.8;stroke-dasharray:2 3}\n.dlc-sp-halo-crack{fill:none;stroke:var(--sp-bone);stroke-width:1.3}\n.dlc-spp-sec{margin-top:14px}\n.dlc-spp-sec h5{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;padding-bottom:4px;font-size:14px;letter-spacing:.35em;color:var(--sp-gold2);font-weight:700;border-bottom:1px solid rgba(169,138,214,.3)}\n.dlc-spp-sec h5 span{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:11px;letter-spacing:0;color:var(--sp-txt2);font-weight:400}\n.dlc-spp-none{margin:0;font-size:12.5px;color:var(--sp-txt2)}\n.dlc-spp-veils{list-style:none;margin:0;padding:0;display:grid;gap:3px}\n.dlc-spp-veils li{position:relative;display:flex;align-items:baseline;gap:10px;padding:6px 10px;color:rgba(231,226,238,.5);\n  background:repeating-linear-gradient(100deg,rgba(231,226,238,.06) 0 2px,transparent 2px 6px),rgba(28,21,36,.8)}\n.dlc-spp-veils li b{font-size:13px;letter-spacing:.2em;font-weight:700}\n.dlc-spp-veils li span{font-family:\"Noto Sans SC\",sans-serif;font-size:11.5px}\n.dlc-spp-veils li[data-past]{color:var(--sp-txt2);background:rgba(28,21,36,.35);clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,80% 60%,64% 100%,48% 65%,30% 100%,14% 60%,0 100%)}\n.dlc-spp-veils li[data-on]{color:var(--sp-ink);background:linear-gradient(90deg,var(--sp-gold2),var(--sp-gold) 60%,var(--sp-violet))}\n.dlc-spp-veils li[data-on]::after{content:'◉';margin-left:auto;font-size:12px}\n.dlc-spp-shards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}\n.dlc-spp-shard{position:relative;padding:12px 10px 9px;transform:rotate(var(--r));color:#2A2016;background:linear-gradient(180deg,#EFE6C4,#D8CB98);\n  clip-path:polygon(0 6px,8% 0,19% 5px,31% 1px,45% 6px,58% 0,72% 4px,86% 0,100% 5px,100% 100%,0 100%)}\n.dlc-spp-shard em{position:absolute;right:8px;top:9px;font-style:normal;font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;font-weight:700;padding:0 5px;color:#F7F1CF;background:#7C6A3A}\n.dlc-spp-shard[data-k=\"1\"] em{background:#6B5A8F}.dlc-spp-shard[data-k=\"2\"] em{background:#4E3473}.dlc-spp-shard[data-k=\"3\"] em{background:var(--sp-flesh2)}\n.dlc-spp-shard b{display:block;padding-right:40px;font-size:13.5px;font-weight:900}\n.dlc-spp-shard p{margin:4px 0 0;font-size:12.5px;line-height:1.55}\n.dlc-spp-shard small{display:block;margin-top:4px;font-family:\"Noto Sans SC\",sans-serif;font-size:10.5px;color:#6E604A}\n.dlc-spp-shard[data-k=wrong]{background:linear-gradient(180deg,#D8EBCC,#AFCB9C);color:#1C2A18}\n.dlc-spp-shard[data-k=wrong] em{background:#3E6B33}\n.dlc-spp-shard[data-k=wrong] b{text-decoration:line-through;text-decoration-color:rgba(181,80,106,.8)}\n.dlc-spp-costs{list-style:none;margin:0;padding:0;display:grid;gap:6px}\n.dlc-spp-costs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 10px;border-left:3px solid var(--sp-flesh);background:linear-gradient(90deg,rgba(106,34,56,.4),rgba(9,8,13,.4) 70%)}\n.dlc-spp-costs b{font-size:12.5px;letter-spacing:.12em;color:#F2B9C8;white-space:nowrap}\n.dlc-spp-costs span{font-size:12.5px;color:var(--sp-txt)}\n.dlc-spp[data-m=full] .dlc-sp-veins path{stroke-dasharray:6 10;animation:dlcSpFlow 6s linear infinite;animation-delay:calc(var(--i) * -.6s)}\n.dlc-spp[data-m=full] .dlc-sp-smoke{stroke-dasharray:60;animation:dlcSpSmoke 3.6s ease-in-out infinite;animation-delay:calc(var(--i) * -1.1s)}\n.dlc-spp[data-m=full] .dlc-sp-ember{animation:dlcSpEmber 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.7s)}\n.dlc-spp[data-m=full] .dlc-sp-sg-slit{animation:dlcSpGlitch 4s steps(1) infinite}\n.dlc-spp[data-m=full] .dlc-sp-sg-eye,.dlc-spd[data-m=full] .dlc-sp-sg-eye{animation:dlcSpPulse 1.9s ease-in-out infinite}\n.dlc-spp[data-m=full] .dlc-spp-veils li[data-on]{animation:dlcSpVeil 3.2s ease-in-out infinite}\n.dlc-spp[data-m=full][data-t=\"3\"] .dlc-sp-halo-fg,.dlc-spp[data-m=full][data-t=\"4\"] .dlc-sp-halo-fg{animation:dlcSpBeat 1.9s ease-in-out infinite}\n@keyframes dlcSpSmoke{0%{stroke-dashoffset:60;opacity:0}30%{opacity:.9}100%{stroke-dashoffset:-60;opacity:0}}\n@keyframes dlcSpEmber{0%,100%{opacity:1}50%{opacity:.55}}\n@keyframes dlcSpGlitch{0%,100%{transform:none;opacity:1}90%{transform:translateX(1.5px);opacity:.6}92%{transform:translateX(-1px)}94%{transform:none;opacity:1}}\n@keyframes dlcSpPulse{0%,100%{transform:scale(1)}12%{transform:scale(1.08)}24%{transform:scale(1)}36%{transform:scale(1.05)}}\n@keyframes dlcSpVeil{0%,100%{filter:none}50%{filter:brightness(1.12)}}\n@media (max-width:480px){.dlc-sp-whis{grid-template-columns:42px minmax(0,1fr)}.dlc-sp-tab-src b{font-size:12.5px}.dlc-sp-end-t{font-size:24px;letter-spacing:.35em}.dlc-spp-meters{gap:8px}}\n/* Thanh đáy */\n.dlc-spd{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px 0 2px;color:var(--sp-txt);background:var(--sp-ink);border:1px solid rgba(169,138,214,.5);font:700 11px/1 \"Cascadia Mono\",Consolas,monospace}\n.dlc-spd-sg{width:20px;height:20px}\n.dlc-spd b[data-k=s]{color:var(--sp-green)}.dlc-spd b[data-k=t]{color:var(--sp-gold)}.dlc-spd i{font-style:normal;opacity:.45}\n.dlc-spd[data-s=\"3\"] b[data-k=s],.dlc-spd[data-s=\"4\"] b[data-k=s],.dlc-spd[data-t=\"3\"] b[data-k=t],.dlc-spd[data-t=\"4\"] b[data-k=t]{color:#F29AB0}\n.dlc-spd[data-t=\"3\"],.dlc-spd[data-t=\"4\"]{border-color:var(--sp-flesh)}\n@media (prefers-reduced-motion:reduce){.dlc-sp *,.dlc-sp,.dlc-spp *,.dlc-spd *,html[data-dlc-sanity] ${P},html[data-dlc-sanity] ${P} p{animation:none !important}}\n`;\n\n  return {\n    css,\n    tiers: { \"Lý trí\": lyTriTier, \"Ô nhiễm\": oNhiemTier },\n    blocks: { whisper: { render: whisper }, \"呓语\": { render: whisper }, ending: { render: ending }, \"kết_cục\": { render: ending }, \"结局\": { render: ending } },\n    bar: { tab: CORE, when: U.mine, page, dock, iconPath: 'M12 2 20.5 7V17L12 22 3.5 17V7ZM12 7Q15.5 12 12 17Q8.5 12 12 7Z' },\n    apply,\n  };\n}\n\nreturn DLC_PAGE_3(CORE, INFO, DLC_SHARED(CORE, INFO));";
 
 const LOCK_ATTR = 'data-dlc-ended';
 const LOCK_BTNS = ['#send_but', '#mes_continue', '#mes_impersonate', '#option_regenerate', '#option_continue', '#option_impersonate', '#chat .last_mes .swipe_right'];

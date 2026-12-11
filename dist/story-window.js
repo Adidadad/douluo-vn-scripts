@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.1.4
+// DL-VN-REMOTE story-window.js 2.2.0
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -59,7 +59,7 @@ function parseAmount(v) {
   if (isNum(v)) return v;
   if (typeof v !== 'string') return null;
   const s = v.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '').replace(/\s+/g, ' ').trim()
-    .replace(/\s*(?:cấp|điểm|%|％)$/iu, '').replace(/(?<=\d)\s*năm$/iu, '').replace(/\s+năm$/iu, (m, off, str) => (/(?:^|\s)(?:linh|lẻ)$/iu.test(str.slice(0, off)) ? m : '')).replace(/^(?:khoảng|gần|hơn|xấp xỉ|ước chừng)\s+/iu, '');
+    .replace(/\s*(?:chữ\s*đấu\s*khải|chữ|字斗铠|字|cấp|điểm|%|％)$/iu, '').replace(/(?<=\d)\s*năm$/iu, '').replace(/\s+năm$/iu, (m, off, str) => (/(?:^|\s)(?:linh|lẻ)$/iu.test(str.slice(0, off)) ? m : '')).replace(/^(?:khoảng|gần|hơn|xấp xỉ|ước chừng)\s+/iu, '');
   if (!s) return null;
   let m = s.match(/^(-?\d+(?:\.\d+)?)\s*(vạn|ức)?$/iu);
   if (m) return Number(m[1]) * (/^vạn$/i.test(m[2] || '') ? 1e4 : /^ức$/i.test(m[2] || '') ? 1e8 : 1);
@@ -1985,7 +1985,7 @@ function parseActText(text) {
 }
 
 // ── Cốt lõi tự sự · Quy tắc dùng chung ──
-const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường']);
+const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường', 'Tiền Trần Hồi Hưởng']);
 const NO_CORE = 'Không có cốt lõi';
 const CORE_CN_ALIAS = Object.freeze({
   '万年黑幕': 'Vạn Niên Hắc Mạc',
@@ -1995,6 +1995,7 @@ const CORE_CN_ALIAS = Object.freeze({
   '诸神围观': 'Chư Thần Vây Xem',
   '衣冠修罗': 'Y Quan Tu La',
   '诸天猎场': 'Chư Thiên Liệp Trường',
+  '前尘回响': 'Tiền Trần Hồi Hưởng',
   '无核心': 'Không có cốt lõi',
 });
 const CORE_ID_RE = /^[^·/\r\n]{1,36}$/u;
@@ -2006,6 +2007,7 @@ const CORE_INFO = Object.freeze({
   'Chư Thần Vây Xem': Object.freeze({ "Tên đầy đủ": 'Chư Thần Vây Xem · Thần Tọa Tặng Thưởng', "Tiêu đề": 'Thần Tọa Tặng Thưởng', "Dẫn nhập": 'Trên tầng mây ngồi kín những thần minh nhàn rỗi, bi hoan của ngươi là trò tiêu khiển của các Ngài.' }),
   'Y Quan Tu La': Object.freeze({ "Tên đầy đủ": 'Y Quan Tu La · Giai Vi Lợi Vãng', "Tiêu đề": 'Giai Vi Lợi Vãng', "Dẫn nhập": 'Tình nghĩa là vẻ thể diện khi tiền cược chưa đủ, chí thân là hồn hoàn còn chưa nuôi chín.' }),
   'Chư Thiên Liệp Trường': Object.freeze({ "Tên đầy đủ": 'Chư Thiên Liệp Trường · Mê Cục Đoạt Xá', "Tiêu đề": 'Mê Cục Đoạt Xá', "Dẫn nhập": 'Bên dưới lớp da quen thuộc đã đổi mất lõi hồn, mỗi kẻ đều đang mang phương thế giới này đi đổi tiền thưởng.' }),
+  'Tiền Trần Hồi Hưởng': Object.freeze({ "Tên đầy đủ": 'Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên', "Tiêu đề": 'Duy Quân Vong Xuyên', "Dẫn nhập": 'Người xưa mang mộng quay về thời khắc khai cuộc, chỉ riêng ngươi uống cạn nước Vong Xuyên mà chẳng hay tiền trần.' }),
 });
 const CORE_ENTRY = /^(?:\[mvu_update\]\s*)?(?:Cốt lõi tự sự|叙事核心)\s*·\s*([^·/\r\n]{1,36}?)\s*·\s*\S[^\r\n]*$/u;
 
@@ -2108,6 +2110,97 @@ function corePlan(entries, core) {
   return { "Thay đổi": changes, "Đang bật": openCount };
 }
 
+const PAST_ECHO_SCALES = Object.freeze(['Nhân tuyển chỉ định', 'Quần tượng trọng yếu', 'Toàn bộ trong danh sách']);
+const PAST_ECHO_TAGS = Object.freeze([
+  'Ánh trăng sáng tuẫn đạo',
+  'Ân nặng cứu mạng',
+  'Chí ái phản bội',
+  'Huyết trái túc địch',
+  'Sư đồ trở mặt',
+  'Mắc nợ một chiều',
+  'Kề vai chiến tử',
+  'Vướng mắc kiếp trước',
+]);
+const PAST_ECHO_KARMA_MAX = 64;
+const PAST_ECHO_ROSTER_MAX = 120;
+
+const cleanCanonName = (s) => String(s == null ? '' : s).replace(/[（(][^）)]*[）)]/gu, '').replace(/\s+/gu, ' ').trim();
+
+/** Lấy danh sách phân hạng nhân vật nguyên tác của một phần [{ Tên, Bậc, Tộc, 'Biệt danh' }]; trả về mảng rỗng nếu chưa nạp danh sách */
+function pastEchoRosterFor(part) {
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  return (R && p && Array.isArray(R[p])) ? R[p] : [];
+}
+
+/** Kiểm tra hai tên nhân vật có cùng chỉ một nhân vật nguyên tác không (hỗ trợ biệt danh như Tuyết Thanh Hà/Thiên Nhận Tuyết, Vương Đông/Vương Đông Nhi/Đường Vũ Đồng, v.v.) */
+function isSameCanonPerson(a, b, part) {
+  const ca = cleanCanonName(a).toLowerCase(), cb = cleanCanonName(b).toLowerCase();
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER['Phần'];
+  if (!R) return false;
+  const p = part && typeof CORE_PART_ALIAS !== 'undefined' && CORE_PART_ALIAS[part] ? CORE_PART_ALIAS[part] : part;
+  const pools = p && Array.isArray(R[p]) ? [R[p]] : Object.values(R);
+  for (const list of pools) {
+    for (const item of list || []) {
+      if (!item || !item['Tên']) continue;
+      const aliases = Array.isArray(item['Biệt danh']) ? item['Biệt danh'] : [];
+      const names = [cleanCanonName(item['Tên']).toLowerCase()].concat(aliases.map((x) => cleanCanonName(x).toLowerCase()));
+      if (names.includes(ca) && names.includes(cb)) return true;
+    }
+  }
+  return false;
+}
+
+/** Chuẩn hóa cấu hình khế ước khai cuộc của Tiền Trần Hồi Hưởng; không cắt ngắn số chữ của Tổng cương kiếp trước và từng Vướng mắc */
+function normalizePastEcho(raw, opts) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const part = o.part || null;
+  const heroName = o.excludeHero ? String(o.heroName || '').trim() : '';
+  const isHero = (n) => !!(heroName && isSameCanonPerson(n, heroName, part));
+
+  const scale = PAST_ECHO_SCALES.includes(src['Quy mô trọng sinh']) ? src['Quy mô trọng sinh'] : 'Nhân tuyển chỉ định';
+  const summary = typeof src['Tổng cương kiếp trước'] === 'string' ? src['Tổng cương kiếp trước'].trim() : '';
+  const blind = src['Ẩn tình chưa rõ'] === true || src['Ẩn tình chưa rõ'] === 'true';
+
+  const roster = [];
+  const addRoster = (v) => {
+    const nm = typeof v === 'string' ? v.trim().slice(0, 48) : '';
+    if (!nm || isHero(nm)) return;
+    if (!roster.some((x) => isSameCanonPerson(x, nm, part))) roster.push(nm);
+  };
+  if (Array.isArray(src['Danh sách trọng sinh'])) src['Danh sách trọng sinh'].forEach(addRoster);
+
+  const karmas = [];
+  const rawKarmas = Array.isArray(src['Nhân quả kiếp trước']) ? src['Nhân quả kiếp trước'] : [];
+  for (const item of rawKarmas) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const who = typeof item['Nhân vật'] === 'string' ? item['Nhân vật'].trim().slice(0, 48) : '';
+    const tagRaw = typeof item['Tính chất'] === 'string' ? item['Tính chất'].trim().slice(0, 40) : '';
+    const tag = tagRaw || 'Vướng mắc kiếp trước';
+    const text = typeof item['Vướng mắc'] === 'string' ? item['Vướng mắc'].trim() : '';
+    if (o.keepDraftRows) {
+      if (!who && !text && !tagRaw) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+    } else {
+      if (!who || !text || isHero(who)) continue;
+      karmas.push({ 'Nhân vật': who, 'Tính chất': tag, 'Vướng mắc': text });
+      if (scale === 'Nhân tuyển chỉ định') addRoster(who);
+    }
+    if (karmas.length >= PAST_ECHO_KARMA_MAX) break;
+  }
+
+  return {
+    'Quy mô trọng sinh': scale,
+    'Danh sách trọng sinh': roster.slice(0, PAST_ECHO_ROSTER_MAX),
+    'Tổng cương kiếp trước': summary,
+    'Ẩn tình chưa rõ': blind,
+    'Nhân quả kiếp trước': karmas,
+  };
+}
+
 // ── Bàn tay vàng · Quy tắc dùng chung ──
 const GFS = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Check-in', 'Quay Thưởng', 'Nhóm Chat Xuyên Thời Đại', 'Nhóm Chat Chư Thiên']);
 const NO_GF = 'Không có bàn tay vàng';
@@ -2172,10 +2265,10 @@ const GF_DROP_ALIAS = Object.freeze({
   '精神力': 'Tinh thần lực', '魂力等级': 'Cấp bậc Hồn lực', '辅助职业': 'Nghề phụ trợ', '气运': 'Khí vận',
   '面板': 'Bảng', '其他': 'Khác',
 });
-const GF_REWARD_SOURCES = Object.freeze(['Điểm danh', 'Quay thưởng', 'Cộng điểm', 'Nhiệm vụ', 'Lì xì', 'Đánh thuê', 'Suy diễn']);
+const GF_REWARD_SOURCES = Object.freeze(['Điểm danh', 'Quay thưởng', 'Cộng điểm', 'Nhiệm vụ', 'Lì xì', 'Đánh thuê', 'Suy diễn', 'Cửa hàng']);
 const GF_SOURCE_ALIAS = Object.freeze({
   '签到': 'Điểm danh', '抽奖': 'Quay thưởng', '加点': 'Cộng điểm', '任务': 'Nhiệm vụ',
-  '红包': 'Lì xì', '代打': 'Đánh thuê', '推演': 'Suy diễn',
+  '红包': 'Lì xì', '代打': 'Đánh thuê', '推演': 'Suy diễn', '商店': 'Cửa hàng',
 });
 const GF_REWARD_TIERS = Object.freeze(['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng']);
 const GF_TIER_UP = Object.freeze(['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải']);
