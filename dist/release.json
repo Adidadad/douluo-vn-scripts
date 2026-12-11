@@ -1,5 +1,5 @@
 {
-  "version": "2.2.6",
+  "version": "2.2.7",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.7 (Sửa ánh xạ Tinh Khung về Đầu Cuối Liên Bang & sửa rớt dòng nút A-/A+):",
+    "  • Đưa ánh xạ chế độ «Cổ điển» của theme Tinh Khung Vạn Tượng (xingqiong) về đúng bộ khung Thiết Bị Đầu Cuối Liên Bang (zhongduan) y hệt bản v2.1.4.",
+    "  • Sửa nút A- / A+ trong bảng Aa giữ trên 1 dòng không bị rớt chữ dọc.",
     "v2.2.6 (Mở rộng hồ sơ full chiều ngang cho theme Tinh Khung & Ngọc Ca):",
     "  • Nâng cấp giao diện mở rộng hồ sơ nhân vật ở tab «Có mặt» cho theme Tinh Khung Vạn Tượng và Ngọc Ca: khi bấm «Mở rộng hồ sơ», thẻ tự trải rộng hết chiều ngang khung Thanh trạng thái (Chiến lực và Khí huyết/Hồn lực/Tinh thần tự chia 2 cột thoáng y hệt theme Nguyệt Hiên), đồng thời giữ các thẻ bên cạnh không bị kéo dãn chiều cao.",
     "v2.2.5 (Chế độ Chính văn Cổ điển 17 chủ đề v2.1.4 & Vá tối ưu stream):",
@@ -531,7 +534,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.6",
+    "version": "2.2.7",
     "count": 983
   },
   "openingMedia": {
