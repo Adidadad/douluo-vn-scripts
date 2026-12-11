@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-liep-truong.js 2.2.8
+// DL-VN-REMOTE core-liep-truong.js 2.2.9
 // Đấu La Cốt Lõi · Chư Thiên Liệp Trường
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

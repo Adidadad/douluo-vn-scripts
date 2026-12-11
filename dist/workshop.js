@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 2.2.8
+// DL-VN-REMOTE workshop.js 2.2.9
 (() => {
 'use strict';
 // shared/douluo.js
