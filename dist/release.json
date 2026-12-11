@@ -1,5 +1,5 @@
 {
-  "version": "2.2.10",
+  "version": "2.2.11",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.11 (Mở rộng bể Quay Thưởng +1.346 kỳ trân Bậc A & B · 49 bộ mới):",
+    "  • Bổ sung trọn bộ 1.346 kỳ trân Việt hóa (838 Bậc A + 508 Bậc B từ 49 tác phẩm Fantasy, Anime/Manga & Game), nâng tổng kho Quay Thưởng từ 2.573 lên 3.919 món (122 bộ): Dungeons & Dragons (111), Pokémon (110), Elden Ring (76), Dragon Ball (45), Genshin Impact (44), Harry Potter (43), Toriko (41), World of Warcraft (41), Katekyo Hitman Reborn (39), The Legend of Zelda (39), D.Gray-man (38), Gintama (37), JoJo (36), Monster Hunter (35), Liên Minh Huyền Thoại (35), Toaru Index (34), The Witcher (33), Dark Souls (31), Re:Zero (30), Terraria (30), Skyrim (26), Sword Art Online (25), Bloodborne (21), God of War (21), Devil May Cry (21), Touhou (21), Kara no Kyoukai (21), Strike the Blood (21), Campione! (21), Akame ga Kill! (23), No Game No Life (23), High School DxD (23), Chainsaw Man (20), Mob Psycho 100 (20), Dota 2 (18), Chúa Nhẫn & Hobbit (16), DNF (12), Diablo II (10), Heroes III (9), Hollow Knight (9), KonoSuba (9), Mistborn (9), Avatar (6), Địa Hải (4), Narnia (4), Assassin’s Creed (2), Diệt Slime 300 Năm (1), Sweet Home (1) và Doctor Strange (1).",
+    "  • Giữ nguyên tỉ lệ gốc 38/28/20/9,5/4/0,5%, bảo hiểm 20/60/120, chống tràn công pháp, Cửa Hàng Vạn Giới và tương thích tự động với script Định Quỹ.",
     "v2.2.10 (Sửa lỗi kẹt ảnh đại diện chữ cái khi cập nhật/tải lại trang):",
     "  • Đưa chữ ký ảnh đại diện đã phân giải, Xưng hô, màu viền và tông màu vào khóa đối chiếu nút đối thoại (__dlSayKey / __dlKey) cho cả hộp thoại và thẻ Tâm thanh, nâng RENDER_REV lên p8 và ép quét đầy đủ trong restyle().",
     "  • Khắc phục triệt để tình trạng khi floor.js tải xong trước avatars.js sau lúc cập nhật/tải lại, tầng chat giữ nguyên chữ cái viết tắt (như chữ H) dù thư viện ảnh đại diện đã nạp xong ngay sau đó; đồng thời cập nhật tức thì khi đổi ảnh đại diện, bật Nữ hóa hoặc đổi Xưng hô.",
@@ -542,7 +545,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.10",
+    "version": "2.2.11",
     "count": 983
   },
   "openingMedia": {
