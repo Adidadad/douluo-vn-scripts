@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.1 (Vá lỗi font chữ tiếng Việt Chính văn & Tiêu đề ảnh bìa Khai cuộc):",
+    "  • Sửa tiêu đề 4 phần trên ảnh bìa Khai cuộc từ xếp dọc từng chữ sang căn ngang gọn dưới chân dải ảnh (không che mặt nhân vật), khóa nhãn phiên bản trên 1 dòng và thu gọn khoảng cách chữ tiếng Việt.",
+    "  • Bổ sung bộ font tiếng Việt đầy đủ (Noto Serif, Be Vietnam Pro, Lora, JetBrains Mono) cho Tầng Đấu La, khắc phục triệt để lỗi rơi về font SimSun (dãn chữ) trên Windows.",
     "v2.2.0 (Port Raw v3.3.0 → v3.4.0 · Tiền Trần Hồi Hưởng, Cửa Hàng Vạn Giới & Đại tu Chính văn/Khai cuộc):",
     "  • Thêm Cốt lõi tự sự thứ 8 «Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên» (chọn nhân vật chỉ định, quần tượng hoặc toàn bộ 367 nhân vật 4 phần trọng sinh kiếp trước; riêng nhân vật chính cố định mất ký ức nhất chu mục, kèm bảng nhân quả tiền trần và lọc hộ vệ theo phần).",
     "  • Nâng cấp Bàn Tay Vàng Quay Thưởng: tích hợp Điểm Vạn Giới & Cửa Hàng Vạn Giới, hỗ trợ bán hàng loạt vật phẩm hành trang (Trắng/Vàng/Tím/Đỏ/Kim/Thải), chuẩn hóa trọng số công pháp (~4,8%), đẩy sạch lô hàng đợi >12 mục trước khi gửi tin và cho phép xóa tay nhiệm vụ (giữ nguyên kho 2.258 kỳ trân Việt hóa, tỉ lệ 38/28/20/9,5/4/0,5% & bảo hiểm 20/60/120).",
@@ -514,7 +517,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "count": 983
   },
   "openingMedia": {
