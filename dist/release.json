@@ -1,5 +1,5 @@
 {
-  "version": "2.2.4",
+  "version": "2.2.5",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.5 (Chế độ Chính văn Cổ điển 17 chủ đề v2.1.4 & Vá tối ưu stream):",
+    "  • Thêm lựa chọn thứ 4 «Cổ điển» trong bảng Aa (Chủ đề chính văn) của Tầng Đấu La: mang trọn bộ thiết kế 17 chủ đề kiểu v2.1.4 quay lại (bong bóng thoại tô nền/cắt góc, avatar tròn hoặc lục giác theo chủ đề, thẻ màn/chuyển cảnh/thẻ kỹ năng biến hóa khớp 100% với Thanh trạng thái, hòa thẳng vào nền Tửu Quán và dùng bộ font tiếng Việt). Đổi theme Thanh trạng thái là khung truyện tự đổi tức thì trong 1ms không dựng lại DOM, đồng thời vẫn giữ nguyên 3 kiểu mới (Giấy Ngà, Tối Giản, Lăng Kính) để chuyển qua lại tùy thích.",
+    "  • Vá lỗi rò tham số tailOnly trong bộ bọc rescan() của Tầng Đấu La (trước đó vô tình quét toàn bộ lịch sử chat ở mỗi nhịp AI stream thay vì chỉ 2 tầng cuối), giúp lúc AI đang viết chữ mượt ngang bản gốc.",
     "v2.2.4 (Sửa cắt xén trang bìa Khai cuộc, tự khởi tạo [initvar] tầng 0 & tối ưu mượt như bản gốc):",
     "  • Sửa cắt xén trang bìa Khai cuộc (bỏ giới hạn max-height/aspect-ratio cứng để nút Cập nhật và 4 tên phần hiển thị trọn vẹn, đồng thời sửa đúng mã bước «Tu vi» / «Hạ bút» và nới khoảng trống con dấu đỏ).",
     "  • Tự động bổ sung biến [initvar] vào tầng #0 nếu cuộc trò chuyện chưa có biến khởi tạo — Thanh trạng thái hiện ngay dưới tầng #0 giống bản gốc và không còn báo lỗi thiếu [initvar] khi bấm Hạ bút khai cuộc.",
@@ -526,7 +529,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.4",
+    "version": "2.2.5",
     "count": 983
   },
   "openingMedia": {
