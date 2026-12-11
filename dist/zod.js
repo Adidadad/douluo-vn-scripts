@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 2.1.3
+// DL-VN-REMOTE zod.js 2.1.4
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -8248,7 +8248,7 @@ $(() => {
   eventOn('mag_command_parsed_for_zod', () => {
     DL_PARSE_CTX.lockAct = true;
     batchExtRepair = isSameFloorExternalRepair();
-    DL_PARSE_CTX.skipGodGuard = batchExtRepair;
+    DL_PARSE_CTX.skipGodGuard = true;
   });
   registerMvuSchema(Schema);
   eventOn('mag_command_parsed_for_zod', () => {

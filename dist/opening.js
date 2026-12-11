@@ -1,6 +1,6 @@
-// DL-VN-REMOTE opening.js 2.1.3
+// DL-VN-REMOTE opening.js 2.1.4
 ;(function () {
-  const CFG = {"repo":"Adidadad/douluo-vn-scripts","major":2,"fallbackVersion":"2.1.3","wbName":"【Mira】Vũ Trụ Đấu La - V1.6","cdns":["https://cdn.jsdelivr.net/gh/","https://fastly.jsdelivr.net/gh/","https://raw.githubusercontent.com/","https://testingcf.jsdelivr.net/gh/"]};
+  const CFG = {"repo":"Adidadad/douluo-vn-scripts","major":2,"fallbackVersion":"2.1.4","wbName":"【Mira】Vũ Trụ Đấu La - V1.6","cdns":["https://cdn.jsdelivr.net/gh/","https://fastly.jsdelivr.net/gh/","https://raw.githubusercontent.com/","https://testingcf.jsdelivr.net/gh/"]};
   let W;
   try {
     W = window.parent && window.parent !== window && window.parent.document ? window.parent : window;
@@ -1082,10 +1082,21 @@ function buildStubFromRelease(rel, item, fallbackCfg) {
       return mergedDisk;
     }
   
+    let ownHotLock = false;
+    try {
+      window.addEventListener('pagehide', () => {
+        if (ownHotLock) {
+          ownHotLock = false;
+          try { W[HOT_BUSY] = false; } catch (_) {}
+        }
+      });
+    } catch (_) {}
+
     async function apply(onProgress = () => {}, opts = {}) {
       if (deps.generating && deps.generating()) throw new Error('AI đang tạo phản hồi, vui lòng chờ lượt này xong rồi bấm cập nhật.');
       if (W[HOT_BUSY]) throw new Error('Đang chạy cập nhật nóng, vui lòng không bấm nhiều lần.');
       W[HOT_BUSY] = true;
+      ownHotLock = true;
       try {
         onProgress('Đang kiểm tra bản phát hành mới nhất…');
         const local = await gatherLocalState();
@@ -1093,47 +1104,6 @@ function buildStubFromRelease(rel, item, fallbackCfg) {
         if (!rel || !isHotSemver(rel.version)) throw new Error('Danh sách phát hành không hợp lệ');
         syncRemoteResolverCache(rel.version, rel.repo || cfg.repo, rel.major || cfg.major);
         const summary = [];
-  
-        const updScripts = api('updateScriptTreesWith');
-        if (updScripts && Array.isArray(rel.scripts) && rel.scripts.length) {
-          onProgress('Đang đồng bộ bộ nạp script từ xa…');
-          let updatedCnt = 0, addedCnt = 0;
-          await updScripts((trees) => {
-            const list = Array.isArray(trees) ? trees.map((t) => (t && t.type === 'folder' && Array.isArray(t.scripts) ? { ...t, scripts: t.scripts.slice() } : t)) : [];
-            for (const item of rel.scripts) {
-              const wantContent = (item.remote && rel.loaderTemplate && rel.resolverCode) ? buildStubFromRelease(rel, item, cfg) : null;
-              const slot = findScriptSlotByName(list, item.name);
-              if (slot) {
-                const cur = { ...slot.list[slot.idx] };
-                let touched = false;
-                if (wantContent != null && cur.content !== wantContent) { cur.content = wantContent; touched = true; }
-                if (item.info && cur.info !== item.info) { cur.info = item.info; touched = true; }
-                if (item.data && typeof item.data === 'object') {
-                  const nextData = { ...(cur.data || {}) };
-                  for (const [dk, dv] of Object.entries(item.data)) {
-                    if (!(dk in nextData)) { nextData[dk] = dv; touched = true; }
-                  }
-                  cur.data = nextData;
-                }
-                if (touched) { slot.list[slot.idx] = cur; updatedCnt += 1; }
-              } else if (wantContent != null && (CORE_REQUIRED_SCRIPTS.has(item.name) || opts.restoreOptional)) {
-                list.push({
-                  type: 'script',
-                  enabled: item.enabled !== false,
-                  name: item.name,
-                  id: item.id,
-                  content: wantContent,
-                  info: item.info || '',
-                  button: item.button || { enabled: false, buttons: [] },
-                  data: item.data || {},
-                });
-                addedCnt += 1;
-              }
-            }
-            return list;
-          }, { type: 'character' });
-          if (updatedCnt || addedCnt) summary.push(`Đồng bộ ${updatedCnt} script${addedCnt ? `, thêm mới ${addedCnt}` : ''}`);
-        }
   
         const updRegex = api('updateTavernRegexesWith');
         if (updRegex && Array.isArray(rel.regexes) && rel.regexes.length) {
@@ -1179,6 +1149,48 @@ function buildStubFromRelease(rel, item, fallbackCfg) {
         } catch (_) {}
   
         if (W[CACHE_KEY]) { W[CACHE_KEY].res = null; W[CACHE_KEY].at = 0; }
+  
+        const updScripts = api('updateScriptTreesWith');
+        if (updScripts && Array.isArray(rel.scripts) && rel.scripts.length) {
+          onProgress('Đang đồng bộ bộ nạp script từ xa…');
+          let updatedCnt = 0, addedCnt = 0;
+          await updScripts((trees) => {
+            const list = Array.isArray(trees) ? trees.map((t) => (t && t.type === 'folder' && Array.isArray(t.scripts) ? { ...t, scripts: t.scripts.slice() } : t)) : [];
+            for (const item of rel.scripts) {
+              const wantContent = (item.remote && rel.loaderTemplate && rel.resolverCode) ? buildStubFromRelease(rel, item, cfg) : null;
+              const slot = findScriptSlotByName(list, item.name);
+              if (slot) {
+                const cur = { ...slot.list[slot.idx] };
+                let touched = false;
+                if (wantContent != null && cur.content !== wantContent) { cur.content = wantContent; touched = true; }
+                if (item.info && cur.info !== item.info) { cur.info = item.info; touched = true; }
+                if (item.data && typeof item.data === 'object') {
+                  const nextData = { ...(cur.data || {}) };
+                  for (const [dk, dv] of Object.entries(item.data)) {
+                    if (!(dk in nextData)) { nextData[dk] = dv; touched = true; }
+                  }
+                  cur.data = nextData;
+                }
+                if (touched) { slot.list[slot.idx] = cur; updatedCnt += 1; }
+              } else if (wantContent != null && (CORE_REQUIRED_SCRIPTS.has(item.name) || opts.restoreOptional)) {
+                list.push({
+                  type: 'script',
+                  enabled: item.enabled !== false,
+                  name: item.name,
+                  id: item.id,
+                  content: wantContent,
+                  info: item.info || '',
+                  button: item.button || { enabled: false, buttons: [] },
+                  data: item.data || {},
+                });
+                addedCnt += 1;
+              }
+            }
+            return list;
+          }, { type: 'character' });
+          if (updatedCnt || addedCnt) summary.push(`Đồng bộ ${updatedCnt} script${addedCnt ? `, thêm mới ${addedCnt}` : ''}`);
+        }
+  
         const doneRes = {
           ok: true,
           version: rel.version,
@@ -1187,6 +1199,7 @@ function buildStubFromRelease(rel, item, fallbackCfg) {
         try { W.dispatchEvent(new W.CustomEvent('dl-hot-applied', { detail: doneRes })); } catch (_) {}
         return doneRes;
       } finally {
+        ownHotLock = false;
         W[HOT_BUSY] = false;
       }
     }
