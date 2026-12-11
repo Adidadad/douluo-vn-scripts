@@ -1,5 +1,5 @@
 {
-  "version": "2.2.2",
+  "version": "2.2.3",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.3 (Sửa bố cục Bước 12 Khai cuộc & Đồng bộ Nền gốc theo 17 chủ đề Thanh trạng thái):",
+    "  • Sửa Bảng đối chiếu hồ sơ ở Bước 12 (Hạ bút): mở rộng cột nhãn, khóa nút «Sửa» không rớt chữ dọc giúp khung xác nhận gọn đúng chiều cao; sửa con dấu đỏ thành «Hạ bút / thành thư» và rút gọn nhãn 12 bước dưới thanh tiến trình.",
+    "  • Nâng cấp chế độ «Nền gốc» của Chính văn (Tầng Đấu La): khi bật Nền gốc, màu viền, đường kẻ, gạch chân lời thoại, thẻ kỹ năng/tâm thanh và nút Aa sẽ tự động đổi theo đúng 17 chủ đề đang chọn trong Cài đặt Thanh trạng thái.",
     "v2.2.2 (Sửa lỗi tự đổi tên nhân vật trong nội dung chính văn/lời thoại):",
     "  • Đồng bộ cơ chế tô màu tên trong chính văn (decorateNames) đúng như bản gốc v3.4.0: chỉ tên người nói ở đầu hộp thoại theo Xưng hô cải trang, còn tên viết trong lời thoại và đoạn văn (như [Hoắc Vũ Đồng]) giữ nguyên đúng chữ gốc, không bị đổi theo Xưng hô nữa.",
     "v2.2.1 (Vá lỗi font chữ tiếng Việt Chính văn & Tiêu đề ảnh bìa Khai cuộc):",
@@ -519,7 +522,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.2",
+    "version": "2.2.3",
     "count": 983
   },
   "openingMedia": {
