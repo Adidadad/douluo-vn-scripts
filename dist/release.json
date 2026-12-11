@@ -1,5 +1,5 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.2 (Sửa lỗi tự đổi tên nhân vật trong nội dung chính văn/lời thoại):",
+    "  • Đồng bộ cơ chế tô màu tên trong chính văn (decorateNames) đúng như bản gốc v3.4.0: chỉ tên người nói ở đầu hộp thoại theo Xưng hô cải trang, còn tên viết trong lời thoại và đoạn văn (như [Hoắc Vũ Đồng]) giữ nguyên đúng chữ gốc, không bị đổi theo Xưng hô nữa.",
     "v2.2.1 (Vá lỗi font chữ tiếng Việt Chính văn & Tiêu đề ảnh bìa Khai cuộc):",
     "  • Sửa tiêu đề 4 phần trên ảnh bìa Khai cuộc từ xếp dọc từng chữ sang căn ngang gọn dưới chân dải ảnh (không che mặt nhân vật), khóa nhãn phiên bản trên 1 dòng và thu gọn khoảng cách chữ tiếng Việt.",
     "  • Bổ sung bộ font tiếng Việt đầy đủ (Noto Serif, Be Vietnam Pro, Lora, JetBrains Mono) cho Tầng Đấu La, khắc phục triệt để lỗi rơi về font SimSun (dãn chữ) trên Windows.",
@@ -517,7 +519,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.1",
+    "version": "2.2.2",
     "count": 983
   },
   "openingMedia": {
