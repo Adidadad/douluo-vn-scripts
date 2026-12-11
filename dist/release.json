@@ -1,5 +1,5 @@
 {
-  "version": "2.2.9",
+  "version": "2.2.10",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.10 (Sửa lỗi kẹt ảnh đại diện chữ cái khi cập nhật/tải lại trang):",
+    "  • Đưa chữ ký ảnh đại diện đã phân giải, Xưng hô, màu viền và tông màu vào khóa đối chiếu nút đối thoại (__dlSayKey / __dlKey) cho cả hộp thoại và thẻ Tâm thanh, nâng RENDER_REV lên p8 và ép quét đầy đủ trong restyle().",
+    "  • Khắc phục triệt để tình trạng khi floor.js tải xong trước avatars.js sau lúc cập nhật/tải lại, tầng chat giữ nguyên chữ cái viết tắt (như chữ H) dù thư viện ảnh đại diện đã nạp xong ngay sau đó; đồng thời cập nhật tức thì khi đổi ảnh đại diện, bật Nữ hóa hoặc đổi Xưng hô.",
     "v2.2.9 (Thêm phông chữ «Mặc định» kế thừa nguyên bản phông của SillyTavern):",
     "  • Bổ sung tùy chọn «Mặc định» (font-family: inherit, kế thừa đúng 100% phông chữ gốc đang dùng của SillyTavern) vào mục Phông chữ trong bảng Aa và đặt làm mặc định ban đầu; vẫn giữ nguyên 3 phông Có chân, Không chân, Thư pháp (xếp lưới 2×2).",
     "v2.2.8 (Mở rộng bể Quay Thưởng +315 kỳ trân Bậc S · 15 bộ hợp Đấu La nhất):",
@@ -539,7 +542,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.9",
+    "version": "2.2.10",
     "count": 983
   },
   "openingMedia": {
