@@ -1,5 +1,5 @@
 {
-  "version": "2.2.17",
+  "version": "2.2.18",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.18 (Tối ưu độ mượt khi AI đang viết chữ & sửa mất tự cuộn xuống đáy lúc stream):",
+    "  • Chặn các mảnh câu đang gõ dở ở cuối bài ghi đè làm tràn bộ đệm textPartCache (250 mục) và fmtCache: các đoạn văn đã viết xong phía trên luôn được giữ nguyên trong cache ở mức O(1) suốt lượt viết dài mà không phải chạy lại Showdown/DOMPurify.",
+    "  • Gom nhịp MutationObserver trong lúc AI đang stream vào khung hình (~28ms / rAF), thêm đường tắt O(1) cho Prose.look() và cache getPrefs() / prefers-reduced-motion trong RAM, bỏ gọi syncBattleWidgets() và đo chiều cao thừa ở từng chữ.",
+    "  • Sửa cơ chế theo dõi cuộn chat (scrollTrack / snapBottom): phân biệt rõ cuộn lên đọc lại bài cũ với cuộn xuống cuối khung — khi bong bóng thoại/avatar mở rộng làm khung dài thêm trong lúc đang theo dõi cuối trang, khung chat tự bám đáy mượt mà để không bị đứng cuộn hay ngắt tự cuộn của SillyTavern.",
     "v2.2.17 (Sửa lỗi kẹt con trỏ stream màu xanh sau đoạn văn đã viết xong):",
     "  • Gắn hậu tố :caret (và :lead cho đoạn mở đầu) vào khóa __dlKey khi DLProse.build() chèn con trỏ .dlp-caret lúc AI đang stream. Khi câu chuyện viết tiếp sang hộp thoại hoặc kết thúc stream, patchFlow() và syncStreamingMirror() sẽ nhận ra đoạn <p> cũ đã hết stream và thay đúng bản sạch không còn vạch xanh dính lại giữa bài.",
     "v2.2.16 (Sửa lỗi giật về đầu danh sách khi chọn/bỏ chọn mục quy đổi Quay Thưởng):",
@@ -564,7 +568,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.17",
+    "version": "2.2.18",
     "count": 983
   },
   "openingMedia": {

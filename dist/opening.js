@@ -1,6 +1,6 @@
-// DL-VN-REMOTE opening.js 2.2.17
+// DL-VN-REMOTE opening.js 2.2.18
 ;(function () {
-  const CFG = {"repo":"Adidadad/douluo-vn-scripts","major":2,"fallbackVersion":"2.2.17","wbName":"【Mira】Vũ Trụ Đấu La - V1.6","cdns":["https://cdn.jsdelivr.net/gh/","https://fastly.jsdelivr.net/gh/","https://raw.githubusercontent.com/","https://testingcf.jsdelivr.net/gh/"]};
+  const CFG = {"repo":"Adidadad/douluo-vn-scripts","major":2,"fallbackVersion":"2.2.18","wbName":"【Mira】Vũ Trụ Đấu La - V1.6","cdns":["https://cdn.jsdelivr.net/gh/","https://fastly.jsdelivr.net/gh/","https://raw.githubusercontent.com/","https://testingcf.jsdelivr.net/gh/"]};
   let W;
   try {
     W = window.parent && window.parent !== window && window.parent.document ? window.parent : window;
