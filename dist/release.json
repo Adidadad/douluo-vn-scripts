@@ -1,5 +1,5 @@
 {
-  "version": "2.2.13",
+  "version": "2.2.14",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.14 (Tối ưu triệt để độ mượt Quay Thưởng khi vừa quay ra):",
+    "  • Gỡ toàn bộ hiệu ứng GPU nặng gây khựng khung hình trên bảng Quay Thưởng (filter:blur(5px) ở 15 cột sáng kéo dài theo 50 thẻ, bộ lọc SVG drop-shadow + đổi màu @property conic-gradient quay 60fps, filter:brightness ở thẻ mới và animation background-position của qyShine — chuyển sang transform composite & ẩn cột sáng sau khi lộ bài).",
+    "  • Tối ưu nhịp lật kết quả draw(): bỏ hoàn toàn ép reflow đồng bộ (void offsetWidth), gom quay 50 lần thành 10 đợt theo hàng và tối đa 1 đợt pháo sáng rAF, chuyển chế độ quay 50 thẻ sang lộ bài 2D siêu nhẹ và phân trang mặc định 30 mục ở Chờ nhập sổ (kèm nút Xem thêm / Hiện tất cả).",
+    "  • Chặn bão vẽ lại liên hoàn giữa các script khi bấm Quay thưởng: thêm bộ chỉ mục WeakMap O(1) cho 3.919 kỳ trân (kèm cache bộ lọc Cửa Hàng Vạn Giới), đồng bộ êm thanh đáy (syncQuiet) thay cho dựng lại toàn trang lần thứ hai và tạm hoãn Tầng Đấu La quét lại lịch sử chat trong lúc thẻ vừa bật ra.",
     "v2.2.13 (Tối ưu triệt để độ mượt khi AI đang viết chữ / streaming):",
     "  • Gỡ bỏ hoàn toàn bộ đệm chụp DOM cũ (streamCache, restoreStreamSnapshot, streamInterval 75–400ms) và cơ chế nhân bản toàn bộ ảnh đại diện base64 mỗi nhịp stream; đưa vòng lặp MutationObserver về xử lý tức thì ngang bản gốc v3.4.0 dựa trên slotFlowCache.",
     "  • Thêm nhánh tái sử dụng O(1) cho toàn bộ bong bóng thoại & thẻ Tâm thanh đã đóng câu phía trên khi đang stream (giữ nguyên node DOM và thẻ <img> cũ thay vì dựng lại hàng chục hộp thoại ở mỗi chữ AI nhả ra), kèm bộ đệm avatar theo lượt và diff trực tiếp trong syncStreamingMirror.",
@@ -553,7 +557,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.13",
+    "version": "2.2.14",
     "count": 983
   },
   "openingMedia": {
