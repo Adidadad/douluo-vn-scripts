@@ -1,5 +1,5 @@
 {
-  "version": "2.2.14",
+  "version": "2.2.15",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.15 (Giữ nguyên bộ đệm fmtCache trong Tầng Đấu La như bản gốc):",
+    "  • Sửa later() trong Tầng Đấu La không còn gọi clearFmt() xóa trắng toàn bộ bộ đệm Showdown/Regex/DOMPurify mỗi khi sửa biến MVU hay sửa/lướt tin nhắn (giữ giống hệt bản gốc v3.4.0, chỉ dọn fmtCache khi đổi phòng chat hoặc xóa tin nhắn).",
+    "  • Giữ nguyên các tối ưu Quay Thưởng từ v2.2.14 để vừa quay thưởng, vừa xóa đồ/công pháp trên Thanh trạng thái đều mượt ngay cả trên save dài.",
     "v2.2.14 (Tối ưu triệt để độ mượt Quay Thưởng khi vừa quay ra):",
     "  • Gỡ toàn bộ hiệu ứng GPU nặng gây khựng khung hình trên bảng Quay Thưởng (filter:blur(5px) ở 15 cột sáng kéo dài theo 50 thẻ, bộ lọc SVG drop-shadow + đổi màu @property conic-gradient quay 60fps, filter:brightness ở thẻ mới và animation background-position của qyShine — chuyển sang transform composite & ẩn cột sáng sau khi lộ bài).",
     "  • Tối ưu nhịp lật kết quả draw(): bỏ hoàn toàn ép reflow đồng bộ (void offsetWidth), gom quay 50 lần thành 10 đợt theo hàng và tối đa 1 đợt pháo sáng rAF, chuyển chế độ quay 50 thẻ sang lộ bài 2D siêu nhẹ và phân trang mặc định 30 mục ở Chờ nhập sổ (kèm nút Xem thêm / Hiện tất cả).",
@@ -557,7 +560,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.14",
+    "version": "2.2.15",
     "count": 983
   },
   "openingMedia": {

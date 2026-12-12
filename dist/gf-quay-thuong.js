@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-quay-thuong.js 2.2.14
+// DL-VN-REMOTE gf-quay-thuong.js 2.2.15
 // Đấu La Bàn Tay Vàng · Quay Thưởng
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
