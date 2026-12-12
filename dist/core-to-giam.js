@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-to-giam.js 2.2.12
+// DL-VN-REMOTE core-to-giam.js 2.2.13
 // Đấu La Cốt Lõi · Tố Giảm Cầu Không
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

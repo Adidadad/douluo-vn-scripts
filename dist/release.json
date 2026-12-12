@@ -1,5 +1,5 @@
 {
-  "version": "2.2.12",
+  "version": "2.2.13",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.13 (Tối ưu triệt để độ mượt khi AI đang viết chữ / streaming):",
+    "  • Gỡ bỏ hoàn toàn bộ đệm chụp DOM cũ (streamCache, restoreStreamSnapshot, streamInterval 75–400ms) và cơ chế nhân bản toàn bộ ảnh đại diện base64 mỗi nhịp stream; đưa vòng lặp MutationObserver về xử lý tức thì ngang bản gốc v3.4.0 dựa trên slotFlowCache.",
+    "  • Thêm nhánh tái sử dụng O(1) cho toàn bộ bong bóng thoại & thẻ Tâm thanh đã đóng câu phía trên khi đang stream (giữ nguyên node DOM và thẻ <img> cũ thay vì dựng lại hàng chục hộp thoại ở mỗi chữ AI nhả ra), kèm bộ đệm avatar theo lượt và diff trực tiếp trong syncStreamingMirror.",
     "v2.2.12 (Sửa tô màu tên ngoài lời thoại, đồng nhất màu Nữ hóa & sửa chữ nhảy dòng/tràn khung tiếng Việt):",
     "  • Đưa chữ ký bộ dò tên (finderSig) cùng các Xưng hô hợp lệ (như Hoắc Vũ Hạo) vào formatTextPart() và nâng RENDER_REV lên p9: khi thư viện ảnh đại diện tải xong hoặc đổi Xưng hô, tên nhân vật trong đoạn văn dẫn chuyện bên ngoài hộp thoại sẽ tự cập nhật tô màu đầy đủ, không còn bị kẹt màu trắng như trước.",
     "  • Sửa identity() trong Ảnh đại diện Đấu La đọc toàn bộ bảng bí danh gốc để đồng nhất tông màu tên (ví dụ Hoắc Vũ Hạo và bản nữ hóa Hoắc Vũ Đồng luôn cùng tông xanh lá #74D196 ngay cả khi có gói ảnh nữ Workshop, giữ nguyên tách biệt với Vương Đông Nhi / Đường Vũ Đồng tông cam).",
@@ -550,7 +553,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.12",
+    "version": "2.2.13",
     "count": 983
   },
   "openingMedia": {
