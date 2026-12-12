@@ -1,5 +1,5 @@
 {
-  "version": "2.2.16",
+  "version": "2.2.17",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.17 (Sửa lỗi kẹt con trỏ stream màu xanh sau đoạn văn đã viết xong):",
+    "  • Gắn hậu tố :caret (và :lead cho đoạn mở đầu) vào khóa __dlKey khi DLProse.build() chèn con trỏ .dlp-caret lúc AI đang stream. Khi câu chuyện viết tiếp sang hộp thoại hoặc kết thúc stream, patchFlow() và syncStreamingMirror() sẽ nhận ra đoạn <p> cũ đã hết stream và thay đúng bản sạch không còn vạch xanh dính lại giữa bài.",
     "v2.2.16 (Sửa lỗi giật về đầu danh sách khi chọn/bỏ chọn mục quy đổi Quay Thưởng):",
     "  • Lưu và khôi phục lại vị trí cuộn của danh sách Quy đổi chờ nhập sổ (.ga-cv-list), lưới Đổi kỳ trân (.ga-sh-grid) và khung Thanh trạng thái (.dl-body) trong rerenderShop(), đồng thời gỡ content-visibility trên từng dòng quy đổi để click chọn, bỏ chọn hay tăng/giảm số lượng không còn bị giật ngược về đầu danh sách.",
     "v2.2.15 (Giữ nguyên bộ đệm fmtCache trong Tầng Đấu La như bản gốc):",
@@ -562,7 +564,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "181d2c07a79e",
-    "version": "2.2.16",
+    "version": "2.2.17",
     "count": 983
   },
   "openingMedia": {

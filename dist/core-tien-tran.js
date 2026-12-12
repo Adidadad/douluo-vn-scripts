@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-tien-tran.js 2.2.16
+// DL-VN-REMOTE core-tien-tran.js 2.2.17
 // Đấu La Cốt Lõi · Tiền Trần Hồi Hưởng
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
