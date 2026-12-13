@@ -1,5 +1,5 @@
 {
-  "version": "2.2.19",
+  "version": "2.2.20",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.20 (Tự cứu bảng <system> thiếu thẻ mở/đóng, bọc khung mã hoặc thiếu dấu |):",
+    "  + Tầng Đấu La (Chính văn): tự mở khóa khung mã ``` bao ngoài thẻ <system> / <group_msg> / <proxy> trước khi mask code; tự nhận diện và bọc thành bảng <system> ngay cả khi AI viết trần \"Hạng mục ...\" (hoặc kèm Tiêu đề / thẻ đóng </system> mồ côi) mà quên thẻ mở <system>, không bắt nhầm văn dẫn thông thường.",
+    "  + 7 kịch bản Bàn Tay Vàng (Quay Thưởng, Nhóm Chat, Điểm Danh, Mô Phỏng, Thâm Lam, Đánh Thuê): parseBlock hỗ trợ thêm dòng thiếu dấu | (khoảng trắng sau Hạng mục / Tiêu đề), dòng chỉ ghi thẳng tên hạng mục (\"Nhập sổ phần thưởng\"), tách trường gộp cùng một dòng (...｜Tiêu đề｜...), đồng thời đăng ký thêm bí danh thẻ <sys>, <he_thong>, <thong_bao>, <thông_báo>, <system_msg>.",
+    "  + Worldbook Quay Thưởng (UID 2089): bổ sung quy tắc bắt buộc mở/đóng <system> trên dòng riêng, không bọc khung mã và bắt buộc dùng dấu gạch đứng | giữa Hạng mục / Tiêu đề.",
     "v2.2.19 (Sửa vỡ định dạng bảng <group_msg> Nhóm Chat & bảng <system> Bàn Tay Vàng):",
     "  • Nâng cấp bộ tách tin nhắn groupMsgBlock ở Nhóm Chat Chư Thiên & Nhóm Chat Xuyên Thời Đại: tự nhận cả Tên|Nội dung, 【Tên】「Nội dung」, [Tên] \"...\", Tên: Nội dung, nhận luôn tên thật nhân vật chính để căn lề phải (.me), không còn nhét nhầm cả đoạn chữ vào ô tên người gửi hay sinh ra ô bong bóng vuông rỗng bên dưới.",
     "  • Mở rộng khung chat nhóm lên 680px và tăng kích thước chữ (.who 12.5px, .bb 14.5px / line-height 1.65) cho dễ đọc hơn.",
@@ -572,8 +576,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "0ce54bbfa62b",
-    "version": "2.2.19",
+    "bookHash": "1d491bcf8832",
+    "version": "2.2.20",
     "count": 983
   },
   "openingMedia": {
