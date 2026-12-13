@@ -1,4 +1,4 @@
-// DL-VN-REMOTE core-gia-hao.js 2.2.21
+// DL-VN-REMOTE core-gia-hao.js 2.3.0
 // Đấu La Cốt Lõi · Toàn Viên Gia Hào
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";

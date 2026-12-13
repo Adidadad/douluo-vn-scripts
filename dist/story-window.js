@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.2.21
+// DL-VN-REMOTE story-window.js 2.3.0
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -150,9 +150,40 @@ function prehistoryLoc(book, key) {
  * @param key    Khóa ngày bên ngoài
  * @param prev   { Màn: Tên chỉ dẫn lần trước, "Sự kiện": {id: {"Trạng thái"}} }, dùng để tiến dần từng màn bắt đầu cùng ngày
  */
-function locateAct(index, key, prev, opts) {
+function explicitDou3Track(index, hint) {
+  if (!hint) return false;
+  if (hint === 'Đấu 3' || hint === '斗3') return true;
+  if (!isObj(hint)) return false;
+  const layer = hint['Thời tầng'] || hint['Tầng thời gian'] || hint['时层'];
+  if (layer === 'Thần Giới' || layer === '神界') return false;
+  const curP = hint['Phần hiện tại'] || hint['当前部'];
+  if (curP === 'Đấu 3' || curP === '斗3') return true;
+  const actName = hint['Màn'] || hint['Màn hiện tại'] || hint['幕'] || hint['当前幕'];
+  if (typeof actName === 'string' && actName) {
+    const d3 = ((index && index['Phần']) || []).find((b) => b['Tên'] === 'Đấu 3');
+    if (d3) {
+      if (d3['Thiên Tiền Sử'] && actName.startsWith(d3['Thiên Tiền Sử'])) return true;
+      if ((d3['Tiền sử'] || []).some((a) => a[0] === actName) || (d3['Chính truyện'] || []).some((a) => a[0] === actName)) return true;
+    }
+  }
+  return false;
+}
+function inDou3MortalSpan(index, key) {
+  const d3End = partEnd(index, 'Đấu 3');
+  if (d3End == null) return false;
+  const d2End = partEnd(index, 'Đấu 2');
+  const lo = d2End != null ? d2End : PART_START['Đấu 2'];
+  return key > lo && key <= d3End;
+}
+function locateAct(index, key, prev, hintOrOpts, maybeOpts) {
+  let hint = hintOrOpts, opts = maybeOpts;
+  if (opts === undefined && isObj(hintOrOpts) && ('lockAct' in hintOrOpts)) { opts = hintOrOpts; hint = null; }
   if (!index || !isNum(key)) return { ...EMPTY_LOC };
-  const part = partOf(key), books = index['Phần'] || [];
+  const layerHint = isObj(hint) ? (hint['Thời tầng'] || hint['Tầng thời gian'] || hint['时层']) : null;
+  const curPHint = isObj(hint) ? (hint['Phần hiện tại'] || hint['当前部']) : null;
+  const hintBlocksDou3 = hint === 'Thần Giới' || hint === '神界' || layerHint === 'Thần Giới' || layerHint === '神界' || (curPHint && curPHint !== 'Đấu 3' && curPHint !== '斗3');
+  const useDou3 = !hintBlocksDou3 && (explicitDou3Track(index, hint) || explicitDou3Track(index, prev)) && inDou3MortalSpan(index, key);
+  const part = useDou3 ? 'Đấu 3' : partOf(key), books = index['Phần'] || [];
   const book = books.find((b) => b['Tên'] === part);
   const nextBook = books.find((b) => b['Tên'] === PARTS[partNo(part) + 1]);
   if (!book || !book['Chính truyện'].length) return { ...EMPTY_LOC };
@@ -1646,7 +1677,9 @@ function partEnd(index, part) {
 }
 
 /** Cốt truyện của một ngày thuộc phần nào quản lý: nhất quán với ZOD locateAct — qua kết thúc chính truyện của phần này thì thuộc tiền sử phần sau */
-function contentPart(index, key) {
+function contentPart(index, key, hint) {
+  if (!isNum(key)) return null;
+  if (explicitDou3Track(index, hint) && inDou3MortalSpan(index, key)) return 'Đấu 3';
   const p = partOf(key);
   if (!p) return null;
   const end = partEnd(index, p);
@@ -1723,7 +1756,7 @@ function locateAnchor(index, stat, storyText) {
   }
   const key = typeof curDate === 'string' && (() => { const p = parseViDate(curDate); return !!(p && p.m && p.d); })() ? dateKey(curDate) : null;
   if (key != null) {
-    const part = contentPart(index, key) || (curPart && PARTS.includes(curPart) ? curPart : null);
+    const part = contentPart(index, key, T) || (curPart && PARTS.includes(curPart) ? curPart : null);
     const a = anchorByDate(index, part, key);
     if (a) return { "Phần": part, "Điểm neo": a, "Nguồn": 'Ngày tháng' };
   }

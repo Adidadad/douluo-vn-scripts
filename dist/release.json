@@ -1,5 +1,5 @@
 {
-  "version": "2.2.21",
+  "version": "2.3.0",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,13 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.0 (Port Raw v3.4.0 → v3.5.1 · Đấu La Thiên Cơ, Đối thoại 2 chế độ & Kiểm tra tập lệnh):",
+    "  • Thêm kịch bản độc lập tùy chọn «Đấu La Thiên Cơ» (tham mưu suy diễn cốt truyện & tinh bàn phân nhánh vận mệnh): khóa chặt Phần hiện tại (4 phần Đấu 1 / Đấu 2 / Thần Giới / Đấu 3), tổng hợp biến số MVU + đại cương thu phóng 3 tầng từ Worldbook + tóm tắt Bạch Bảo Thư / SP·CSDL để suy diễn cây nhánh và phổ nhân vật, chèn ngữ cảnh khả năng chưa xảy ra (hành động người chơi luôn giữ quyền tối cao); mở từ nút nổi, tab «Thiên Cơ» trên Thanh trạng thái, Tiểu Điện Thoại hoặc nút kịch bản.",
+    "  • Tầng Đấu La (Chính văn): thêm chế độ «Kiểu đối thoại» trong bảng Aa (Chữ trần cổ trang / Bong bóng cổ điển theo 17 chủ đề Thanh trạng thái), mở rộng thẻ <skill> hiển thị thiên phú & công pháp kèm màu phẩm chất.",
+    "  • Khai cuộc Đấu La: nâng cấp cảm ứng kéo lướt & cuộn quán tính cho màn hình xoay ngang 90° trên điện thoại; gỡ giới hạn ký tự chức vị/môn phong Tông môn, thêm 4 bậc «Quyền vị nhân vật chính», 12 thẻ môn phong chọn nhanh & 13 gợi ý theo mẫu; sửa mốc Tiền sử phàm nhân Đấu 3 quy về đúng Đấu 3; thêm nút kiểm tra & cài bù tập lệnh tùy chọn trên bìa.",
+    "  • Thanh trạng thái & Tiểu Điện Thoại: sửa lỗi hiển thị Hồn Thẻ Thủy Tinh & Lưu Ly (bấm lật mở chi tiết toàn bộ Hồn kỹ & Hồn cốt bên dưới), thêm ngăn chi tiết Giới thiệu/Hiệu quả cho từng Công pháp, hiển thị đồng nhất Năng lực thiên phú trên cả 5 bố cục, tối ưu thanh đáy mỏng (slim) + ưu tiên đọc biến từ tầng AI mới nhất (floorScanOrder) và nâng cấp bảng màu Thải/Kim/Vàng cùng đồng bộ Kiểu lời thoại trong Cài đặt.",
+    "  • Đấu La ZOD & 7 Bàn Tay Vàng: nâng giới hạn tích lũy tu vi lên 200 tránh kẹt cấp, giới hạn tăng nồng độ Huyết mạch tối đa +60% mỗi lần kích phát, dọn nhiệm vụ quá hạn sạch sẽ; đồng bộ cập nhật êm không giật cho toàn bộ bảng Quay Thưởng, Cửa Hàng Vạn Giới & Điểm Danh (giữ nguyên 3.919 kỳ trân Việt hóa, tỉ lệ gốc và bảo hiểm 20/60/120).",
+    "  • Cập nhật nóng: bổ sung phân loại category và dấu addedIn trong release.json để tự cài bù tập lệnh mới («Tiền Trần Hồi Hưởng», «Đấu La Thiên Cơ») cho save cũ mà không ép cài lại mục người chơi đã tắt.",
     "v2.2.21 (Vá lỗi giật nháy khi stream & gỡ các vá thừa ngoài định dạng chuẩn):",
     "  + Tầng Đấu La: bỏ hàm trì hoãn scheduleFlush (setTimeout + rAF) ở bản v2.2.18, trả MutationObserver về gọi flushQueue() đồng bộ ngay lập tức như bản gốc 3.4.0 để dứt điểm tình trạng nháy chữ thô và nhảy chiều cao liên tục lúc AI đang gen.",
     "  + Tầng Đấu La: gỡ phần tự dò khối <system> trần và gỡ khung mã vừa thêm ở v2.2.20 để giữ lõi quét thẻ gọn sạch đúng chuẩn.",
@@ -136,6 +143,7 @@
       "id": "fa80430e-7a82-48ad-ae59-0e37fc708f41",
       "remote": true,
       "file": "fem-ctrl.js",
+      "category": "core",
       "enabled": true,
       "info": "Bật/tắt các entry Nữ Hóa & Tự chọn, tự động tắt entry nam gốc và tự động đổi tên Nữ Hóa ở mọi entry khác khi gửi cho AI.",
       "button": {
@@ -154,6 +162,7 @@
       "id": "01d5b3d5-9c80-43b9-bcbf-b5c0349e8034",
       "remote": true,
       "file": "avatars.js",
+      "category": "optional",
       "enabled": true,
       "info": "",
       "button": {
@@ -167,6 +176,7 @@
       "id": "37c924c8-0334-4807-a82d-fe1c6e7de0eb",
       "remote": true,
       "file": "song-giap.js",
+      "category": "core",
       "enabled": false,
       "info": "Đấu La Đại Lục III · Long Vương Truyền Thuyết. Script Đấu Khải & Cơ Giáp (Việt hóa & đồng bộ biến MVU Mira).",
       "button": {
@@ -180,6 +190,7 @@
       "id": "a7a8853c-529d-498f-8a86-7e7a9185d8bd",
       "remote": true,
       "file": "gf-danh-thue.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Chư Thiên Đánh Thuê»: triệu hồi cường giả qua Tinh Môn Chư Thiên, giới hạn chịu tải, số lượt nhập thân & hồi chiêu, lá bài tẩy duy nhất cả ván.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -193,6 +204,7 @@
       "id": "6ebd22ff-0148-4723-a9cb-4039be4a07e7",
       "remote": true,
       "file": "gf-mo-phong.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Mô Phỏng Tương Lai»: suy diễn 3 ngày tới (Hành động / Cách chết) và tất toán nhiệm vụ.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -206,6 +218,7 @@
       "id": "b7321fd9-9821-4eef-a432-bce9d9ac4a6b",
       "remote": true,
       "file": "gf-tham-lam.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Thâm Lam Cộng Điểm»: quy đổi khổ tu thành điểm số, đột phá 7 tầng bậc, khóa bình cảnh Hồn hoàn và độ kiếp Hồn thú thân thú chín vạn năm.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -219,6 +232,7 @@
       "id": "68ad061f-043f-4393-86ad-5fd450ec0573",
       "remote": true,
       "file": "gf-diem-danh.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Điểm Danh Check-in»: thưởng lần đầu tại danh địa, bản đồ đại lục, chuỗi lửa liên tiếp và nhảy thời gian bế quan không đứt chuỗi.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -232,6 +246,7 @@
       "id": "c61b6012-ab46-4ad2-8cce-0bc650b126c0",
       "remote": true,
       "file": "gf-quay-thuong.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Quay Thưởng»: quay sáu sắc Trắng/Vàng/Tím/Đỏ/Kim/Thải, bảo hiểm 10/50 lượt, tăng dần tỷ lệ Thải từ lượt 60 và 10% chuyển thành từ khóa Khí vận.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -245,6 +260,7 @@
       "id": "15c25d1a-1505-4d7a-9306-dab8a09c819a",
       "remote": true,
       "file": "gf-nhom-chat.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "Bàn tay vàng «Nhóm Chat Xuyên Thời Đại»: nhóm chat xuyên thời đại 4 phần Đấu La, 5 mức uy vọng, tiết lộ thiên cơ, lì xì và liên kết Tiểu Điện Thoại Đấu La.\nCó thể bật cả 6 kịch bản Bàn tay vàng cùng lúc: chỉ đoạn chat chọn Bàn tay vàng này lúc khai cuộc mới hoạt động, các chat khác đứng im.\nBiến số: đăng ký bổ sung ngoài Đấu La ZOD, chỉ quản lý nhánh Bàn tay vàng trên cùng (không cần sửa Đấu La ZOD); thao tác trên bảng ghi thẳng vào stat_data[\"Bàn tay vàng\"] ở tầng AI mới nhất, nút sẽ khóa khi xem ảnh chụp lịch sử, AI đang tạo nội dung hoặc ván đã kết cục.\nHiển thị: đăng ký thẻ <system> (và thẻ riêng nếu có) cho chính văn, đồng thời thêm trang hệ thống & biểu tượng thanh đáy vào Thanh Trạng Thái. Mục Worldbook tương ứng được Khai Cuộc và Cửa Sổ Cốt Truyện tự động bật/tắt theo đoạn chat hiện tại.\nCần bật sẵn MVU, Đấu La ZOD, Tầng Đấu La và Thanh Trạng Thái.",
       "button": {
@@ -258,6 +274,7 @@
       "id": "5fd7ee41-8b57-4460-bafa-6a34ed605349",
       "remote": true,
       "file": "core-liep-truong.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -271,6 +288,7 @@
       "id": "842c0daa-ea6c-4528-904d-72341aaccce3",
       "remote": true,
       "file": "core-chu-than.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -284,6 +302,7 @@
       "id": "4bf8155a-05e5-4090-9994-b076b554656d",
       "remote": true,
       "file": "core-gia-hao.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -297,6 +316,7 @@
       "id": "666e9cc2-11e1-484b-bb78-f74f11e75f66",
       "remote": true,
       "file": "core-to-giam.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -310,6 +330,7 @@
       "id": "9901d43e-f47a-4eeb-971b-ab72a9e96880",
       "remote": true,
       "file": "core-o-nhiem.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -323,6 +344,7 @@
       "id": "df5e50e5-52ef-4301-aa34-4806a0e55323",
       "remote": true,
       "file": "core-hac-mac.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -336,6 +358,7 @@
       "id": "cd460450-a358-48b3-bea6-f9f49d21686d",
       "remote": true,
       "file": "core-tu-la.js",
+      "category": "builtin-core",
       "enabled": true,
       "info": "",
       "button": {
@@ -349,6 +372,7 @@
       "id": "a7b318cd-bc36-4973-8adb-50accb893baf",
       "remote": true,
       "file": "workshop.js",
+      "category": "optional",
       "enabled": true,
       "info": "",
       "button": {
@@ -367,6 +391,7 @@
       "id": "6671e56c-2683-4aac-a488-7ce95c8f8563",
       "remote": true,
       "file": "story-window.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -389,6 +414,7 @@
       "id": "f9fbb51e-a49a-436e-b685-a2a465a7bd52",
       "remote": true,
       "file": "opening.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -407,6 +433,7 @@
       "id": "3bdccc34-eeae-4dd9-a836-436786e2fefb",
       "remote": true,
       "file": "phone.js",
+      "category": "optional",
       "enabled": true,
       "info": "Hồn Đạo Thông Tín Khí (Tiểu Điện Thoại Đấu La — Port Mira v1.6, hỗ trợ Đấu 1–3): mở bằng nút tròn nổi góc dưới phải (kéo được) hoặc nút script \"Tiểu Điện Thoại\".\nHồn Tín: Nhắn tin riêng & nhóm chat với các nhân vật đã trao đổi liên lạc trong chính văn. Nhân vật trả lời đúng tính cách, hoàn cảnh & hảo cảm; đang giao chiến / hôn mê / tử vong sẽ không trả lời; hảo cảm dưới Địch ý có thể chặn bạn.\nDanh Bạ: Đọc trực tiếp từ thanh trạng thái (Nhân vật.X.Phương thức liên lạc = true sẽ mở khóa; nếu AI quên ghi có thể bấm ghi tay trong Hồ Sơ). Avatar & màu hồn hoàn đồng bộ tự động.\nSong Song (Kính Hồ): Diễn đàn & bình luận từ dòng thời gian nguyên tác (không có nhân vật chính), tự cập nhật mỗi vài lượt chính văn; có thể gửi thư & bình luận xuyên tuyến.\nTin nhắn chủ động & Đồng bộ chính văn: Nhân vật có thể tự chủ động nhắn tin sau vài lượt; tin nhắn gần nhất được đồng bộ vào bối cảnh chính văn để nhân vật nhớ.\n6 giao diện (Lam Ngân Hoàng, Băng Hỏa Lưỡng Nghi, Sử Lai Khắc, Võ Hồn Điện, Liên Bang Tinh Tế, Truyền Linh Tháp), dùng trực tiếp API của SillyTavern hoặc cấu hình API riêng.",
       "button": {
@@ -425,6 +452,7 @@
       "id": "63e5a07d-9741-40bc-907f-e58d6cb92032",
       "remote": true,
       "file": "zod.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -438,6 +466,7 @@
       "id": "2a9df8fa-0561-45b0-a16a-a0b515452d95",
       "remote": true,
       "file": "status-bar.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -451,6 +480,7 @@
       "id": "cdba0a6b-0032-4fec-ac57-6fb7bec7b64e",
       "remote": true,
       "file": "floor.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -473,6 +503,7 @@
       "id": "7f2e9a4c-8b1d-4e5a-9c3f-1d6b8e0a4c2f",
       "remote": true,
       "file": "gf-chu-thien.js",
+      "category": "builtin-gf",
       "enabled": true,
       "info": "",
       "button": {
@@ -486,6 +517,7 @@
       "id": "2eb7cf30-cf49-4eb1-949d-c2d60223a15b",
       "remote": true,
       "file": "sect-bloodline.js",
+      "category": "core",
       "enabled": true,
       "info": "",
       "button": {
@@ -499,11 +531,33 @@
       "id": "c8f4a92d-7e31-4b8c-9a56-2d1e0f8b4c73",
       "remote": true,
       "file": "core-tien-tran.js",
+      "category": "builtin-core",
+      "addedIn": "2.2.0",
       "enabled": true,
       "info": "",
       "button": {
         "enabled": false,
         "buttons": []
+      },
+      "data": {}
+    },
+    {
+      "name": "Đấu La Thiên Cơ",
+      "id": "4e8a3c71-9b2d-4f65-a1e8-3d7c9b5f20a4",
+      "remote": true,
+      "file": "tianji.js",
+      "category": "optional",
+      "addedIn": "2.3.0",
+      "enabled": true,
+      "info": "Đấu La Thiên Cơ (Tham mưu suy diễn cốt truyện & phân nhánh vận mệnh): mở từ nút nổi trên màn hình (kéo thả / ẩn tùy chọn), tab «Thiên Cơ» trên Thanh trạng thái Đấu La, ứng dụng Thiên Cơ trong Tiểu Điện Thoại hoặc nút kịch bản «Đấu La Thiên Cơ».\nKhóa chặt theo Phần hiện tại (không làm lộ cốt truyện chéo phần), chỉ đọc tổng hợp biến số MVU của thẻ, đại cương nguyên tác thu phóng 3 tầng từ Worldbook chính, tóm tắt Bạch Bảo Thư / SP·CSDL / Ký ức và các tầng chính văn gần nhất để suy diễn đồng bộ cây phân nhánh tương lai và phổ vận mệnh nhân vật.\nKết quả suy diễn và hải đăng nhánh được chọn (Phô bày ngầm / Tự nhiên hướng về / Xúc tác trọng điểm) được chèn mềm vào ngữ cảnh như «khả năng tương lai chưa xảy ra» giúp AI thoát lối mòn nguyên tác nhưng tuyệt đối không coi là sự thật đã định — hành động của người chơi luôn giữ quyền sửa đổi tối cao.\nHỗ trợ dùng chung kết nối hiện tại của SillyTavern, endpoint tùy chỉnh qua backend SillyTavern, hoặc gọi trực tiếp từ trình duyệt (hỗ trợ nhập cấu hình một chạm từ Tiểu Điện Thoại Đấu La), tùy chọn tự động suy diễn ngầm sau mỗi 1/2/3 lượt trả lời. Cần bật MVU và Đấu La ZOD trước.",
+      "button": {
+        "enabled": true,
+        "buttons": [
+          {
+            "name": "Đấu La Thiên Cơ",
+            "visible": true
+          }
+        ]
       },
       "data": {}
     }
@@ -580,8 +634,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "1d491bcf8832",
-    "version": "2.2.21",
+    "bookHash": "1a9859a066d7",
+    "version": "2.3.0",
     "count": 983
   },
   "openingMedia": {
