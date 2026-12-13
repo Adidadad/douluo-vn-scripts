@@ -1,5 +1,5 @@
 {
-  "version": "2.2.20",
+  "version": "2.2.21",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.21 (Vá lỗi giật nháy khi stream & gỡ các vá thừa ngoài định dạng chuẩn):",
+    "  + Tầng Đấu La: bỏ hàm trì hoãn scheduleFlush (setTimeout + rAF) ở bản v2.2.18, trả MutationObserver về gọi flushQueue() đồng bộ ngay lập tức như bản gốc 3.4.0 để dứt điểm tình trạng nháy chữ thô và nhảy chiều cao liên tục lúc AI đang gen.",
+    "  + Tầng Đấu La: gỡ phần tự dò khối <system> trần và gỡ khung mã vừa thêm ở v2.2.20 để giữ lõi quét thẻ gọn sạch đúng chuẩn.",
+    "  + 7 kịch bản Bàn Tay Vàng: gỡ 5 bí danh thẻ thừa (<sys>, <he_thong>, <thong_bao>, <thông_báo>, <system_msg>), chỉ giữ <system> chuẩn; giữ nguyên khả năng chịu lỗi thiếu dấu | trong parseBlock và quy tắc Worldbook UID 2089.",
     "v2.2.20 (Tự cứu bảng <system> thiếu thẻ mở/đóng, bọc khung mã hoặc thiếu dấu |):",
     "  + Tầng Đấu La (Chính văn): tự mở khóa khung mã ``` bao ngoài thẻ <system> / <group_msg> / <proxy> trước khi mask code; tự nhận diện và bọc thành bảng <system> ngay cả khi AI viết trần \"Hạng mục ...\" (hoặc kèm Tiêu đề / thẻ đóng </system> mồ côi) mà quên thẻ mở <system>, không bắt nhầm văn dẫn thông thường.",
     "  + 7 kịch bản Bàn Tay Vàng (Quay Thưởng, Nhóm Chat, Điểm Danh, Mô Phỏng, Thâm Lam, Đánh Thuê): parseBlock hỗ trợ thêm dòng thiếu dấu | (khoảng trắng sau Hạng mục / Tiêu đề), dòng chỉ ghi thẳng tên hạng mục (\"Nhập sổ phần thưởng\"), tách trường gộp cùng một dòng (...｜Tiêu đề｜...), đồng thời đăng ký thêm bí danh thẻ <sys>, <he_thong>, <thong_bao>, <thông_báo>, <system_msg>.",
@@ -577,7 +581,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "1d491bcf8832",
-    "version": "2.2.20",
+    "version": "2.2.21",
     "count": 983
   },
   "openingMedia": {
