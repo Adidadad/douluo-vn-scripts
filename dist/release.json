@@ -1,5 +1,5 @@
 {
-  "version": "2.2.18",
+  "version": "2.2.19",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,11 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.2.19 (Sửa vỡ định dạng bảng <group_msg> Nhóm Chat & bảng <system> Bàn Tay Vàng):",
+    "  • Nâng cấp bộ tách tin nhắn groupMsgBlock ở Nhóm Chat Chư Thiên & Nhóm Chat Xuyên Thời Đại: tự nhận cả Tên|Nội dung, 【Tên】「Nội dung」, [Tên] \"...\", Tên: Nội dung, nhận luôn tên thật nhân vật chính để căn lề phải (.me), không còn nhét nhầm cả đoạn chữ vào ô tên người gửi hay sinh ra ô bong bóng vuông rỗng bên dưới.",
+    "  • Mở rộng khung chat nhóm lên 680px và tăng kích thước chữ (.who 12.5px, .bb 14.5px / line-height 1.65) cho dễ đọc hơn.",
+    "  • Nâng cấp parseBlock(), systemBlock và Tầng Đấu La blockRanges() trên toàn bộ 7 Bàn Tay Vàng (gồm Quay Thưởng): nhận đủ dấu :, ｜, |, ngoặc, in đậm, gạch đầu dòng, từ đồng nghĩa (Loại/Loại hình/Chủ đề) và thuộc tính trên thẻ mở <system ...>; sửa bọc thẻ <div class=\"sx-line\"> chống lồng thẻ <p> hay rơi chữ cái lớn đầu dòng; nới khung .sx lên 640px.",
+    "  • Bổ sung quy tắc và ví dụ định dạng bắt buộc Tên người gửi|Nội dung cho thẻ <group_msg> vào cuối mục Worldbook Nhóm Chat Chư Thiên & Nhóm Chat Xuyên Thời Đại.",
     "v2.2.18 (Tối ưu độ mượt khi AI đang viết chữ & sửa mất tự cuộn xuống đáy lúc stream):",
     "  • Chặn các mảnh câu đang gõ dở ở cuối bài ghi đè làm tràn bộ đệm textPartCache (250 mục) và fmtCache: các đoạn văn đã viết xong phía trên luôn được giữ nguyên trong cache ở mức O(1) suốt lượt viết dài mà không phải chạy lại Showdown/DOMPurify.",
     "  • Gom nhịp MutationObserver trong lúc AI đang stream vào khung hình (~28ms / rAF), thêm đường tắt O(1) cho Prose.look() và cache getPrefs() / prefers-reduced-motion trong RAM, bỏ gọi syncBattleWidgets() và đo chiều cao thừa ở từng chữ.",
@@ -567,8 +572,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "181d2c07a79e",
-    "version": "2.2.18",
+    "bookHash": "0ce54bbfa62b",
+    "version": "2.2.19",
     "count": 983
   },
   "openingMedia": {
