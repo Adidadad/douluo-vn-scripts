@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.3.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.1 (Sửa vỡ khung Thông báo cập nhật trên di động, xóa chữ \"null\" ở trang bìa & gia cố Cập nhật nóng):",
+    "  • Sửa lỗi tràn chữ và tràn khung trên điện thoại tại màn hình «Thông báo cập nhật» (.dlo-sv.dlo-log): bổ sung grid-template-columns: minmax(0, 1fr), min-width: 0 và bố cục gọn cho màn hẹp <= 640px để không còn bị cắt mép nút đóng và nội dung.",
+    "  • Sửa lỗi hiển thị thừa chữ \"null\" cạnh dòng trạng thái «Đã là bản mới nhất» tại trang bìa Khai cuộc (lọc bỏ nút null trước khi truyền vào replaceChildren).",
+    "  • Gia cố Cập nhật nóng 1 chạm: lưu danh sách script đã cài trước khi chạy updateScriptTreesWith để tránh bị ngắt ngang khi khung script tải lại, đồng thời đồng bộ lại nút script tùy chọn còn thiếu.",
     "v2.3.0 (Port Raw v3.4.0 → v3.5.1 · Đấu La Thiên Cơ, Đối thoại 2 chế độ & Kiểm tra tập lệnh):",
     "  • Thêm kịch bản độc lập tùy chọn «Đấu La Thiên Cơ» (tham mưu suy diễn cốt truyện & tinh bàn phân nhánh vận mệnh): khóa chặt Phần hiện tại (4 phần Đấu 1 / Đấu 2 / Thần Giới / Đấu 3), tổng hợp biến số MVU + đại cương thu phóng 3 tầng từ Worldbook + tóm tắt Bạch Bảo Thư / SP·CSDL để suy diễn cây nhánh và phổ nhân vật, chèn ngữ cảnh khả năng chưa xảy ra (hành động người chơi luôn giữ quyền tối cao); mở từ nút nổi, tab «Thiên Cơ» trên Thanh trạng thái, Tiểu Điện Thoại hoặc nút kịch bản.",
     "  • Tầng Đấu La (Chính văn): thêm chế độ «Kiểu đối thoại» trong bảng Aa (Chữ trần cổ trang / Bong bóng cổ điển theo 17 chủ đề Thanh trạng thái), mở rộng thẻ <skill> hiển thị thiên phú & công pháp kèm màu phẩm chất.",
@@ -635,7 +639,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "1a9859a066d7",
-    "version": "2.3.0",
+    "version": "2.3.1",
     "count": 983
   },
   "openingMedia": {

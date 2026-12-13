@@ -1,4 +1,4 @@
-// DL-VN-REMOTE status-bar.js 2.3.0
+// DL-VN-REMOTE status-bar.js 2.3.1
 // Thanh trạng thái Đấu La 1.9 (Port sang bản Mira · 17 chủ đề · 5 bố cục · Khí vận & Mở rộng · phạm vi 4 phần)
 /* Vũ Trụ Đấu La · Công cụ Cập nhật nóng 1 chạm toàn thẻ (v2.0.0)
  * Hỗ trợ: kiểm tra channels.json đa CDN + raw GitHub, tải @<latest>/dist/release.json,
@@ -713,9 +713,19 @@ function createHotUpdater(deps) {
       const seenSet = new Set(Array.isArray(local.seenScripts) ? local.seenScripts : []);
       for (const nm of localMap.keys()) if (nm) seenSet.add(nm);
       const updScripts = api('updateScriptTreesWith');
-      const finalPresentNames = new Set(seenSet);
       if (updScripts && Array.isArray(rel.scripts) && rel.scripts.length) {
         onProgress('Đang đồng bộ bộ nạp script từ xa…');
+        const plannedSeenNames = new Set(seenSet);
+        for (const item of rel.scripts) {
+          if (!item || !item.name) continue;
+          const wantContent = (item.remote && rel.loaderTemplate && rel.resolverCode) ? buildStubFromRelease(rel, item, cfg) : null;
+          if (localMap.has(item.name)) {
+            plannedSeenNames.add(item.name);
+          } else if (wantContent != null && (CORE_REQUIRED_SCRIPTS.has(item.name) || opts.restoreOptional || isAutoNewScript(item, seenSet))) {
+            plannedSeenNames.add(item.name);
+          }
+        }
+        await writeSeenScripts([...plannedSeenNames]);
         let updatedCnt = 0, addedCnt = 0;
         const addedNames = [];
         await updScripts((trees) => {
@@ -724,11 +734,11 @@ function createHotUpdater(deps) {
             const wantContent = (item.remote && rel.loaderTemplate && rel.resolverCode) ? buildStubFromRelease(rel, item, cfg) : null;
             const slot = findScriptSlotByName(list, item.name);
             if (slot) {
-              finalPresentNames.add(item.name);
               const cur = { ...slot.list[slot.idx] };
               let touched = false;
               if (wantContent != null && cur.content !== wantContent) { cur.content = wantContent; touched = true; }
               if (item.info && cur.info !== item.info) { cur.info = item.info; touched = true; }
+              if (item.button && item.button.enabled && (!cur.button || !cur.button.enabled)) { cur.button = item.button; touched = true; }
               if (item.data && typeof item.data === 'object') {
                 const nextData = { ...(cur.data || {}) };
                 for (const [dk, dv] of Object.entries(item.data)) {
@@ -748,14 +758,12 @@ function createHotUpdater(deps) {
                 button: item.button || { enabled: false, buttons: [] },
                 data: item.data || {},
               });
-              finalPresentNames.add(item.name);
               addedCnt += 1;
               addedNames.push(item.name);
             }
           }
           return list;
         }, { type: 'character' });
-        await writeSeenScripts([...finalPresentNames]);
         if (updatedCnt || addedCnt) summary.push(`Đồng bộ ${updatedCnt} script${addedCnt ? `, thêm mới ${addedCnt} (${addedNames.join(', ')})` : ''}`);
       }
 
