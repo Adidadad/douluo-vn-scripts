@@ -1,5 +1,5 @@
 {
-  "version": "2.3.2",
+  "version": "2.3.3",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.3 (Sửa khung chi tiết Công pháp .dl-art-det hiển thị full 100% chiều ngang):",
+    "  • Bổ sung grid-column: 1/-1 và box-sizing: border-box cho khung xổ chi tiết Công pháp (.dl-art-det) trong Thanh trạng thái Đấu La, khắc phục tình trạng khung bị hụt ~30% bên phải dưới cột Thuần thục / Quên.",
     "v2.3.2 (Sửa lỗi \"SELF_FOLD is not defined\" ở tab Nhân vật chính trên Thanh trạng thái):",
     "  • Khôi phục 3 hằng số SELF_LV, SELF_LV_ALT và SELF_FOLD ngay trước selfBlock() cùng thanh Độ ăn ý (.dl-aff) trong Thanh trạng thái Đấu La (bị cắt nhầm khi gộp artsBlock ở v2.3.0), khắc phục triệt để lỗi không hiển thị tab «Nhân vật chính» khi nhân vật có Hồn kỹ tự sáng tạo hoặc mục rèn đúc.",
     "  • Rà soát toàn bộ 27 script trong gói phát hành so với v2.2.21 để bảo đảm không còn biến hoặc hàm nào thiếu khai báo.",
@@ -642,7 +644,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "1a9859a066d7",
-    "version": "2.3.2",
+    "version": "2.3.3",
     "count": 983
   },
   "openingMedia": {
