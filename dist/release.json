@@ -1,5 +1,5 @@
 {
-  "version": "2.3.4",
+  "version": "2.3.5",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.5 (Thêm Bàn Tay Vàng tùy chọn «Bạn Giường Vĩnh Hằng» · Vĩnh Hằng Chi Nhãn):",
+    "  • Dịch và port trọn bộ Bàn Tay Vàng cộng đồng «Bạn Giường Vĩnh Hằng» (Vĩnh Hằng Chi Nhãn, nguyên bản v6.6 / 3.5.1 của tác giả Tô · mã rmx323azd3) sang schema tiếng Việt chuẩn thẻ Vũ Trụ Đấu La, giữ nguyên UUID kịch bản (b6d7960e-4132-4bd2-bdca-16f2e1c5ce66) và key evereye.",
+    "  • Bao gồm Đệ Nhị Thức Hải 7 giai đoạn tu tập (Mệnh lực / Triều nhiệt / Cảm ứng toàn vực), Nhân quả võng 15 quyền năng, 5 hoạt động Tư giao & Ái Lữ Tháp, 2 mục Sổ Thế Giới và bể thưởng riêng 729 kỳ trân.",
+    "  • Đóng gói dạng script mở rộng tùy chọn (optional): tự cài bù cho bản cũ, cho phép xóa tự do mà không bị ép cài lại và không tốn token Sổ Thế Giới nếu không chọn lúc khai cuộc.",
     "v2.3.4 (Chống đè chữ trên thanh đáy Thanh trạng thái & ẩn nút Thiên Cơ khỏi thanh đáy ngoài):",
     "  • Bổ sung chống tràn chữ và dấu ba chấm (overflow: hidden; text-overflow: ellipsis; max-width: 100%) cho .dl-dock-id, .dl-dock-lv và .dl-dock-eq, đồng thời thu gọn cột thanh chỉ số .dl-dock-bars về 176px để không còn bị đè chữ giữa cảnh giới/cấp bậc và cột thanh chỉ số trên thanh đáy.",
     "  • Ẩn nút «Thiên Cơ đã diễn» khỏi thanh đáy ngoài cho gọn (vẫn mở đầy đủ từ tab «Thiên Cơ» trong bảng trạng thái, nút nổi và Tiểu Điện Thoại).",
@@ -572,6 +576,21 @@
         ]
       },
       "data": {}
+    },
+    {
+      "name": "Đấu La Bàn Tay Vàng · Bạn Giường Vĩnh Hằng",
+      "id": "b6d7960e-4132-4bd2-bdca-16f2e1c5ce66",
+      "remote": true,
+      "file": "gf-ban-giuong.js",
+      "category": "optional",
+      "addedIn": "2.3.5",
+      "enabled": true,
+      "info": "Vĩnh Hằng Chi Nhãn (v6.6 · Port VN · Tác giả gốc: Tô / rmx323azd3) · Bàn Tay Vàng tùy chọn (thiên hướng hậu cung/thân mật 18+)",
+      "button": {
+        "enabled": false,
+        "buttons": []
+      },
+      "data": {}
     }
   ],
   "regexes": [
@@ -646,9 +665,9 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "1a9859a066d7",
-    "version": "2.3.4",
-    "count": 983
+    "bookHash": "0296be8494a3",
+    "version": "2.3.5",
+    "count": 985
   },
   "openingMedia": {
     "repo": "1798547983tt/douluo-card-scripts",
