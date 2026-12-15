@@ -1,5 +1,5 @@
 {
-  "version": "2.3.5",
+  "version": "2.3.6",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.6 (Tinh gọn Worldbook Đường Vũ Lâm v5 + Gộp A Kiều/Kiều Kiều & Bát Giác v5):",
+    "  • Tinh gọn trọn bộ 3 mục Worldbook nữ hóa Đấu 3 (Đường Vũ Lâm chuẩn UID 440, Đường Vũ Lâm Nhu Cốt Thỏ + Kim Long Vương UID 441, Đường Vũ Linh Lam Ngân Hoàng + Hạo Thiên Chùy UID 451) theo bản v5 của tác giả Heart knot, giảm ~45% dung lượng chữ thừa (cắt mạnh từ ~144.000 xuống ~101.000 ký tự).",
+    "  • Gộp 2 mục Kiều Kiều (Đấu 2 & Đấu 3) thành 1 mục tinh gọn Kiều Kiều · Đấu 2-Đấu 3 (UID 2192, bỏ UID 2193, giảm gần một nửa token) và cập nhật Bát Giác · Đấu 2 (UID 450) theo bản v5 (tổng Worldbook gọn còn 984 mục).",
+    "  • Nâng cấp Cửa sổ cốt truyện Đấu La: hỗ trợ tự động bật/tắt mục nhân vật liên phần («· Đấu 2-Đấu 3» bật ở Đấu 2 & Đấu 3, tắt ở Đấu 1 & Thần Giới), bổ sung đầy đủ 3 mục Đường Vũ Lâm / Vũ Linh (chọn 1 trong 3) và thêm bí danh A Kiều vào Ảnh đại diện Đấu La.",
     "v2.3.5 (Thêm Bàn Tay Vàng tùy chọn «Bạn Giường Vĩnh Hằng» · Vĩnh Hằng Chi Nhãn):",
     "  • Dịch và port trọn bộ Bàn Tay Vàng cộng đồng «Bạn Giường Vĩnh Hằng» (Vĩnh Hằng Chi Nhãn, nguyên bản v6.6 / 3.5.1 của tác giả Tô · mã rmx323azd3) sang schema tiếng Việt chuẩn thẻ Vũ Trụ Đấu La, giữ nguyên UUID kịch bản (b6d7960e-4132-4bd2-bdca-16f2e1c5ce66) và key evereye.",
     "  • Bao gồm Đệ Nhị Thức Hải 7 giai đoạn tu tập (Mệnh lực / Triều nhiệt / Cảm ứng toàn vực), Nhân quả võng 15 quyền năng, 5 hoạt động Tư giao & Ái Lữ Tháp, 2 mục Sổ Thế Giới và bể thưởng riêng 729 kỳ trân.",
@@ -665,9 +669,9 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "0296be8494a3",
-    "version": "2.3.5",
-    "count": 985
+    "bookHash": "038adc0aa43b",
+    "version": "2.3.6",
+    "count": 984
   },
   "openingMedia": {
     "repo": "1798547983tt/douluo-card-scripts",

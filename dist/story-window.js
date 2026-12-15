@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.3.5
+// DL-VN-REMOTE story-window.js 2.3.6
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -1803,12 +1803,27 @@ function windowPlan(index, entries, plan) {
 
 // ── Mục nhân vật ("Họ tên·Đấu N") và mục tổng quan nhân vật ("Đấu N Tổng quan nhân vật"): chỉ mở của phần hiện tại ──
 const PERSON_ENTRY = /·\s*(Đấu [1-4]|Thần Giới)$/u;
+const PERSON_ENTRY_RANGE = /·\s*(Đấu [1-4]|Thần Giới)\s*[-–—]\s*(Đấu [1-4]|Thần Giới)$/u;
 const PERSON_INDEX = /^Tổng quan nhân vật\s+(Đấu [1-4]|Thần Giới)$/iu;
 /** Tên mục thuộc loại nhân vật của phần nào; không phải mục loại nhân vật thì trả về null */
 function personPartOf(name) {
   const s = String(name || '');
   const m = s.match(PERSON_INDEX) || s.match(PERSON_ENTRY);
   return m ? m[1] : null;
+}
+/** Danh sách các phần áp dụng cho mục nhân vật (hỗ trợ cả mục liên phần như "· Đấu 2-Đấu 3") */
+function personPartsOf(name) {
+  const s = String(name || '');
+  const mr = s.match(PERSON_ENTRY_RANGE);
+  if (mr) {
+    const a = mr[1], b = mr[2];
+    const out = [];
+    if (PARTS.includes(a)) out.push(a);
+    if (PARTS.includes(b) && b !== a) out.push(b);
+    if (out.length) return out;
+  }
+  const p = personPartOf(s);
+  return p ? [p] : [];
 }
 /** Mục nhân vật đi theo phần nào: biến Thời không.Phần hiện tại → phần chứa điểm neo cửa sổ (suy từ ngày, <story>); đều không có trả về null (không đụng sách thế giới) */
 function personPart(stat, plan) {
@@ -1837,9 +1852,12 @@ function personPlan(entries, part) {
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Từ Miểu (nữ hóa của Từ Tam Thạch)", ["Từ Tam Thạch · Đấu 2"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Thiên Mộng Băng Tàm (nữ hóa)", ["Thiên Mộng Băng Tàm · Đấu 2"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Bối Bối (nữ hóa)", ["Bối Bối · Đấu 2"]],
+    ["[Tự chọn]-[Đấu 3]-Nhân vật-Đường Vũ Lâm (Lam Ngân Thảo + Kim Long Vương) (chọn 1 trong 3)", ["Đường Vũ Lân · Đấu 3"]],
+    ["[Tự chọn]-[Đấu 3]-Nhân vật-Đường Vũ Lâm (Nhu Cốt Thỏ + Kim Long Vương) (chọn 1 trong 3)", ["Đường Vũ Lân · Đấu 3"]],
+    ["[Tự chọn]-[Đấu 3]-Nhân vật-Đường Vũ Linh (Lam Ngân Hoàng + Hạo Thiên Chùy) (chọn 1 trong 3)", ["Đường Vũ Lân · Đấu 3"]],
+    // Tương thích ngược các gói [Tự chọn] tải thêm từ Workshop
     ["[Tự chọn]-[Đấu 3]-Nhân vật-Đường Vũ Lâm (Lam Ngân Thảo + Kim Long Vương) (chọn 1 trong 2)", ["Đường Vũ Lân · Đấu 3"]],
     ["[Tự chọn]-[Đấu 3]-Nhân vật-Đường Vũ Lâm (Nhu Cốt Thỏ + Kim Long Vương) (chọn 1 trong 2)", ["Đường Vũ Lân · Đấu 3"]],
-    // Tương thích ngược các gói [Tự chọn] tải thêm từ Workshop
     ["[Tự chọn]-[Đấu 1]-Nhân vật-Đường San (Đường Tam bản nữ)", ["Đường Tam · Đấu 1", "Đường Tam · Đấu 2", "Đường Tam·Đấu 3"]],
     ["[Tự chọn]-[Đấu 1]-Nhân vật-Mã Hồng Tiêu-(Mã Hồng Tuấn bản nữ)", ["Mã Hồng Tuấn · Đấu 1"]],
     ["[Tự chọn]-[Đấu 1]-Nhân vật-Đới Mộ Tuyết-(Đới Mộc Bạch bản nữ)", ["Đới Mộc Bạch · Đấu 1", "Đới Mộc Bạch · Đấu 2", "Đái Mộc Bạch · Đấu 1", "Đái Mộc Bạch · Đấu 2"]],
@@ -1895,10 +1913,10 @@ function personPlan(entries, part) {
     }
   } catch (_) {}
   for (const e of entries || []) {
-    const p = personPartOf(e && e.name);
-    if (!p) continue;
+    const epList = personPartsOf(e && e.name);
+    if (!epList.length) continue;
     const en = String(e.name || '').trim();
-    const on = p === part && !_gbOverridden.has(en);
+    const on = epList.includes(part) && !_gbOverridden.has(en);
     if (on) ĐangMở += 1;
     if (Boolean(e.enabled) !== on) ThayĐổi.push({ uid: e.uid, name: e.name, enabled: on });
   }
