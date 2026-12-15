@@ -1,8 +1,8 @@
-// DL-VN-REMOTE fem-ctrl.js 2.3.6
+// DL-VN-REMOTE fem-ctrl.js 2.3.7
 /**
  * @name Bộ điều khiển Nữ Hóa & Thế Giới Thư Đấu La Đại Lục
- * @description Sleek Dark Scrollbar + Compact Data-Driven Rules + Shadow DOM Isolation + Context-Key Guard + Epoch Race-Guard (Hologram V7.5.1)
- * @version 7.5.1
+ * @description Sleek Dark Scrollbar + Compact Data-Driven Rules + Shadow DOM Isolation + Context-Key Guard + Epoch Race-Guard (Hologram V7.5.2)
+ * @version 7.5.2
  */
 ;(function mountDouluoGenderbendRuntime() {
   'use strict';
@@ -94,7 +94,27 @@
       [['Ngọc Tiểu Cương (Đại Sư)｜Nam', 'Ngọc Tiểu Đường (Đại Sư)｜Nữ'], ['Ngọc Tiểu Cương｜Nam', 'Ngọc Tiểu Đường｜Nữ'], ['Tiểu Cương', 'Tiểu Đường'], ['玉小刚', '玉小棠'], ['小刚', '小棠']]
     ],
     ['hoac_vu_hao', 'Đấu 2', '[Tự chọn]-[Đấu 2]-Nhân vật-Hoắc Vũ Đồng (nữ giả nam trang)', 'Hoắc Vũ Hạo', 'Hoắc Vũ Đồng',
-      ['Hoắc Vũ Hạo', 'Đới Vũ Hạo'], [], { keep_original_name: true }
+      ['Hoắc Vũ Hạo', 'Đới Vũ Hạo'], [], { uid: 13, base_uids: [621], keep_original_name: true }
+    ],
+    ['hoac_vu_hao', 'Đấu 2', '[Tự chọn]-[Đấu 2]-Nhân vật-Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)', 'Hoắc Vũ Hạo', 'Hoắc Vũ Nhi',
+      ['Hoắc Vũ Hạo', 'Đới Vũ Hạo', 'Đới Lạc Lê', 'Đái Lạc Lê', 'Đới Thược Hành', 'Đái Thược Hành', 'Đới Hoa Bân', 'Đái Hoa Bân', 'Đới Hạo', 'Đái Hạo', 'Hoắc Vân Nhi', 'Chu Lộ'],
+      [],
+      {
+        uid: 2200,
+        keep_original_name: true,
+        base_uids: [621, 754, 733, 745, 729, 783, 765],
+        primary_base_uids: [621],
+        companion_uids: [2201, 2202, 2203, 2204, 2205, 2206],
+        companion_comments: [
+          '[AU Thiên Hồ]-Đới Lạc Lê (Đấu 2)',
+          '[AU Thiên Hồ]-Đới Thược Hành (Đấu 2)',
+          '[AU Thiên Hồ]-Đới Hoa Bân (Đấu 2)',
+          '[AU Thiên Hồ]-Đới Hạo (Đấu 2)',
+          '[AU Thiên Hồ]-Hoắc Vân Nhi (Đấu 2)',
+          '[AU Thiên Hồ]-Chu Lộ (Đấu 2)',
+        ],
+        badge_note: 'AU Thiên Hồ · Tự động thay 7 mục nhà họ Đới/Hoắc/Chu · Giả nam trang: Hoắc Vũ Hạo',
+      }
     ],
     ['hoa_thai_dau', 'Đấu 2', '[Tự chọn]-[Đấu 2]-Nhân vật-Hòa Thái Hà (nữ hóa của Hòa Thái Đầu)', 'Hòa Thái Đầu', 'Hòa Thái Hà',
       ['Hòa Thái Đầu'],
@@ -162,6 +182,10 @@
     return {
       uid: flags.uid ?? null,
       base_uids: flags.base_uids ?? [],
+      primary_base_uids: flags.primary_base_uids ?? [],
+      companion_uids: flags.companion_uids ?? [],
+      companion_comments: flags.companion_comments ?? [],
+      badge_note: flags.badge_note || '',
       comment, era, is_genderbend: true, char_group, male_name, female_name,
       base_comments, replacements,
       keep_original_name: Boolean(flags.keep_original_name),
@@ -174,6 +198,8 @@
   const RULE_BY_NORM_COMMENT = new Map();
   const BASE_RULES_BY_UID = new Map();
   const BASE_RULES_BY_NORM_NAME = new Map();
+  const COMPANION_RULES_BY_UID = new Map();
+  const COMPANION_RULES_BY_NORM_NAME = new Map();
 
   for (const r of GENDERBEND_RULES) {
     if (r.uid != null && r.uid !== '') RULE_BY_UID.set(String(r.uid), r);
@@ -187,6 +213,16 @@
       const nk = normalizeBaseKey(bn);
       if (!BASE_RULES_BY_NORM_NAME.has(nk)) BASE_RULES_BY_NORM_NAME.set(nk, []);
       BASE_RULES_BY_NORM_NAME.get(nk).push(r);
+    }
+    for (const cuid of r.companion_uids) {
+      const k = String(cuid);
+      if (!COMPANION_RULES_BY_UID.has(k)) COMPANION_RULES_BY_UID.set(k, []);
+      COMPANION_RULES_BY_UID.get(k).push(r);
+    }
+    for (const cn of r.companion_comments) {
+      const nk = normalizeBaseKey(cn);
+      if (!COMPANION_RULES_BY_NORM_NAME.has(nk)) COMPANION_RULES_BY_NORM_NAME.set(nk, []);
+      COMPANION_RULES_BY_NORM_NAME.get(nk).push(r);
     }
   }
 
@@ -229,14 +265,29 @@
   }
 
   const isGenderbendEntry = (e) => Boolean(findRuleForEntry(e)?.is_genderbend);
+  const isEntryMatchedAsCompanion = (entry, rule) => {
+    if (!entry || !rule) return false;
+    if (COMPANION_RULES_BY_UID.get(String(entry.uid))?.includes(rule)) return true;
+    const title = entryTitle(entry);
+    if (!title || title.includes('[Tự chọn]')) return false;
+    return Boolean(COMPANION_RULES_BY_NORM_NAME.get(normalizeBaseKey(title))?.includes(rule));
+  };
   const isEntryMatchedAsBase = (entry, rule) => {
     if (!entry || !rule) return false;
     if (BASE_RULES_BY_UID.get(String(entry.uid))?.includes(rule)) return true;
     const title = entryTitle(entry);
-    if (!title || title.includes('[Tự chọn]')) return false;
+    if (!title || title.includes('[Tự chọn]') || title.includes('[AU Thiên Hồ]')) return false;
     return Boolean(BASE_RULES_BY_NORM_NAME.get(normalizeBaseKey(title))?.includes(rule));
   };
-  const isAnyBaseEntryEnabled = (rule, list = wbEntries) => Boolean(rule && list.some(e => isEntryMatchedAsBase(e, rule) && isEntryEnabled(e)));
+  const isAnyBaseEntryEnabled = (rule, list = wbEntries) => {
+    if (!rule) return false;
+    if (rule.primary_base_uids?.length) {
+      const pSet = new Set(rule.primary_base_uids.map(String));
+      const matchedPrimary = list.filter(e => pSet.has(String(e.uid)));
+      if (matchedPrimary.length) return matchedPrimary.some(isEntryEnabled);
+    }
+    return list.some(e => isEntryMatchedAsBase(e, rule) && isEntryEnabled(e));
+  };
   const isBaseEntryOfEra = (entry, era) => {
     const title = entryTitle(entry);
     return normalizeBaseKey(title).endsWith(normalizeBaseKey(era)) || title.startsWith(`[${era}]`);
@@ -287,10 +338,10 @@
     for (const blk of protectedGenderbendBlocks) {
       if (blk && out.includes(blk)) { out = out.split(blk).join(`__DL_GB_BLK_${pBlocks.length}__`); pBlocks.push(blk); }
     }
-    out = out.replace(/<Hoắc Vũ Đồng[^\n>]*>[\s\S]*?<\/Hoắc Vũ Đồng[^\n>]*>/g, m => `__DL_GB_BLK_${pBlocks.push(m) - 1}__`);
+    out = out.replace(/<Hoắc Vũ (?:Đồng|Nhi)[^\n>]*>[\s\S]*?<\/Hoắc Vũ (?:Đồng|Nhi)[^\n>]*>/g, m => `__DL_GB_BLK_${pBlocks.push(m) - 1}__`);
 
     const pLines = [];
-    out = out.replace(/^(?:【Thiết lập Nữ Hóa|<Quy tắc Ánh Xạ Nữ Hóa|Họ tên: Hoắc Vũ Đồng[^\n]*|[^\n]*nguyên tác, trong thế giới tuyến này là nữ)[^\n]*/gmu, m => `__DL_GB_LN_${pLines.push(m) - 1}__`);
+    out = out.replace(/^(?:【Thiết lập Nữ Hóa|<Quy tắc Ánh Xạ Nữ Hóa|Họ tên: Hoắc Vũ (?:Đồng|Nhi)[^\n]*|[^\n]*nguyên tác, trong thế giới tuyến này là nữ)[^\n]*/gmu, m => `__DL_GB_LN_${pLines.push(m) - 1}__`);
 
     for (const r of rules) {
       for (const [src, dst] of r.replacements || []) {
@@ -461,11 +512,33 @@
     return 'common';
   }
 
-  function applyActiveBaseLocks(arr) {
-    if (!DOULUO_CFG.autoDisableBase) return arr;
+  function applyActiveBaseLocks(arr, newlyDisabledRules = []) {
     const activeRules = arr.filter(isEntryEnabled).map(findRuleForEntry).filter(Boolean);
-    if (!activeRules.length) return arr;
-    return arr.map(e => activeRules.some(r => isEntryMatchedAsBase(e, r)) && isEntryEnabled(e) ? { ...e, enabled: false, disable: true } : e);
+    const activeSet = new Set(activeRules);
+    const disabledArr = Array.isArray(newlyDisabledRules) ? newlyDisabledRules : [];
+    const rulesWithCompanions = GENDERBEND_RULES.filter(r => r.companion_uids.length || r.companion_comments.length);
+
+    return arr.map(e => {
+      for (const r of rulesWithCompanions) {
+        if (isEntryMatchedAsCompanion(e, r)) {
+          const wantOn = activeSet.has(r);
+          if (isEntryEnabled(e) !== wantOn) return { ...e, enabled: wantOn, disable: !wantOn };
+          return e;
+        }
+      }
+      if (!DOULUO_CFG.autoDisableBase) return e;
+      if (activeRules.some(r => isEntryMatchedAsBase(e, r))) {
+        return isEntryEnabled(e) ? { ...e, enabled: false, disable: true } : e;
+      }
+      if (disabledArr.length) {
+        const prevRule = disabledArr.find(dr => isEntryMatchedAsBase(e, dr));
+        if (prevRule) {
+          const restore = isBaseEntryOfEra(e, cachedCurEra) || isBaseEntryOfEra(e, prevRule.era || cachedCurEra);
+          if (restore && !isEntryEnabled(e)) return { ...e, enabled: true, disable: false };
+        }
+      }
+      return e;
+    });
   }
 
   async function commitWorldbookMutation(mutatorFn, successMsg = '') {
@@ -505,6 +578,7 @@
 
   function toggleEntry(uid, enable) {
     return commitWorldbookMutation(arr => {
+      const prevActiveRules = arr.filter(isEntryEnabled).map(findRuleForEntry).filter(Boolean);
       const targetRule = findRuleForEntry(arr.find(e => String(e.uid) === String(uid)));
       const siblingUids = new Set();
       if (enable && targetRule?.char_group) {
@@ -512,22 +586,16 @@
           if (String(e.uid) !== String(uid) && findRuleForEntry(e)?.char_group === targetRule.char_group) siblingUids.add(String(e.uid));
         }
       }
-      let updated = arr.map(e => {
+      const updated = arr.map(e => {
         const idStr = String(e.uid);
         if (idStr === String(uid)) return { ...e, enabled: enable, disable: !enable };
         if (siblingUids.has(idStr)) return { ...e, enabled: false, disable: true };
         return e;
       });
-      if (DOULUO_CFG.autoDisableBase && targetRule) {
-        const hasOverride = updated.some(e => isEntryEnabled(e) && findRuleForEntry(e)?.char_group === targetRule.char_group);
-        updated = updated.map(e => {
-          if (!isEntryMatchedAsBase(e, targetRule)) return e;
-          if (hasOverride) return { ...e, enabled: false, disable: true };
-          const restore = isBaseEntryOfEra(e, cachedCurEra) || isBaseEntryOfEra(e, targetRule.era || cachedCurEra);
-          return { ...e, enabled: restore, disable: !restore };
-        });
-      }
-      return applyActiveBaseLocks(updated);
+      const nextActiveRules = updated.filter(isEntryEnabled).map(findRuleForEntry).filter(Boolean);
+      const nextSet = new Set(nextActiveRules);
+      const newlyDisabledRules = prevActiveRules.filter(r => !nextSet.has(r));
+      return applyActiveBaseLocks(updated, newlyDisabledRules);
     });
   }
 
@@ -539,52 +607,46 @@
     }
     return commitWorldbookMutation(arr => {
       const targetEra = targetRule.era || cachedCurEra;
+      const groupRules = targetRule.char_group ? GENDERBEND_RULES.filter(r => r.char_group === targetRule.char_group) : [targetRule];
       const disableVariants = new Set(enableBase && targetRule.char_group
         ? arr.filter(e => findRuleForEntry(e)?.char_group === targetRule.char_group).map(e => String(e.uid))
         : []);
-      const bases = arr.filter(e => isEntryMatchedAsBase(e, targetRule));
+      const bases = arr.filter(e => groupRules.some(r => isEntryMatchedAsBase(e, r)));
       const eraBases = bases.filter(e => isBaseEntryOfEra(e, targetEra));
       const activeUids = new Set((eraBases.length ? eraBases : bases).map(e => String(e.uid)));
 
-      return arr.map(e => {
+      const updated = arr.map(e => {
         const idStr = String(e.uid);
         if (enableBase && disableVariants.has(idStr)) return { ...e, enabled: false, disable: true };
-        if (isEntryMatchedAsBase(e, targetRule)) {
+        if (groupRules.some(r => isEntryMatchedAsBase(e, r))) {
           const on = enableBase && activeUids.has(idStr);
           return { ...e, enabled: on, disable: !on };
         }
         return e;
       });
+      return applyActiveBaseLocks(updated);
     });
   }
 
   function batchToggleGenderbendInTab(enable) {
     const tab = DOULUO_CFG.activeTab;
     return commitWorldbookMutation(arr => {
+      const prevActiveRules = arr.filter(isEntryEnabled).map(findRuleForEntry).filter(Boolean);
       const chosenGroups = new Set();
-      const activeInTab = [];
-      let updated = arr.map(e => {
+      const updated = arr.map(e => {
         if (entryCategory(e) !== tab || !isGenderbendEntry(e)) return e;
         const r = findRuleForEntry(e);
         if (enable) {
           if (r?.char_group && chosenGroups.has(r.char_group)) return { ...e, enabled: false, disable: true };
           if (r?.char_group) chosenGroups.add(r.char_group);
-          if (r) activeInTab.push(r);
           return { ...e, enabled: true, disable: false };
         }
-        if (r) activeInTab.push(r);
         return { ...e, enabled: false, disable: true };
       });
-      if (DOULUO_CFG.autoDisableBase && activeInTab.length) {
-        updated = updated.map(e => {
-          const mr = activeInTab.find(r => isEntryMatchedAsBase(e, r));
-          if (!mr) return e;
-          if (enable) return { ...e, enabled: false, disable: true };
-          const restore = isBaseEntryOfEra(e, cachedCurEra) || isBaseEntryOfEra(e, mr.era || cachedCurEra);
-          return { ...e, enabled: restore, disable: !restore };
-        });
-      }
-      return applyActiveBaseLocks(updated);
+      const nextActiveRules = updated.filter(isEntryEnabled).map(findRuleForEntry).filter(Boolean);
+      const nextSet = new Set(nextActiveRules);
+      const newlyDisabledRules = prevActiveRules.filter(r => !nextSet.has(r));
+      return applyActiveBaseLocks(updated, newlyDisabledRules);
     }, enable ? 'Đã bật toàn bộ nhân vật Nữ Hóa của nhánh này!' : 'Đã tắt toàn bộ nhân vật Nữ Hóa của nhánh này!');
   }
 
@@ -775,7 +837,7 @@
     wrapper.innerHTML = `
       <div id="dl-panel">
         <div class="dl-hdr">
-          <div class="dl-hdr-t"><span>🌸 Bộ Điều Khiển Nữ Hóa & Thế Giới Thư</span><span class="dl-hdr-sub">Hologram V7.5.1</span></div>
+          <div class="dl-hdr-t"><span>🌸 Bộ Điều Khiển Nữ Hóa & Thế Giới Thư</span><span class="dl-hdr-sub">Hologram V7.5.2</span></div>
           <button type="button" class="dl-close" id="dl-close">ĐÓNG [ESC]</button>
         </div>
         <div class="dl-body">
@@ -912,7 +974,7 @@
           ? '<span class="dl-gb-badge">🌸 NỮ HÓA</span>'
           : '<span class="dl-gb-badge" style="background:rgba(59,130,246,.15);color:#93c5fd;border-color:rgba(59,130,246,.3)">✨ TỰ CHỌN</span>';
         const mapHtml = rule?.is_genderbend
-          ? `<span class="dl-gb-map">${rule.char_group === 'boi_boi' || rule.same_name || rule.male_name === rule.female_name ? `Giữ tên: ${escapeHtml(rule.female_name)} (giới tính Nữ)` : rule.keep_original_name ? `Giữ tên: ${escapeHtml(rule.male_name)} (giả nam trang)` : `Đổi tên: ${escapeHtml(rule.male_name)} ➔ ${escapeHtml(rule.female_name)}`}</span>`
+          ? `<span class="dl-gb-map">${rule.badge_note ? escapeHtml(rule.badge_note) : (rule.char_group === 'boi_boi' || rule.same_name || rule.male_name === rule.female_name ? `Giữ tên: ${escapeHtml(rule.female_name)} (giới tính Nữ)` : rule.keep_original_name ? `Giữ tên: ${escapeHtml(rule.male_name)} (giả nam trang)` : `Đổi tên: ${escapeHtml(rule.male_name)} ➔ ${escapeHtml(rule.female_name)}`)}</span>`
           : '';
         const baseBtn = rule
           ? `<span role="button" tabindex="0" class="dl-base-btn ${isBaseOn ? 'on' : ''}" data-uid="${item.uid}" data-base-state="${isBaseOn}">👤 Gốc</span>`
@@ -983,7 +1045,7 @@
       if (!rules.length) return;
       for (const e of entries) {
         if (typeof e?.content !== 'string') continue;
-        if (entryTitle(e).includes('[Tự chọn]') || isGenderbendEntry(e)) registerProtectedGenderbendBlock(e.content);
+        if (entryTitle(e).includes('[Tự chọn]') || entryTitle(e).includes('[AU Thiên Hồ]') || isGenderbendEntry(e) || GENDERBEND_RULES.some(r => isEntryMatchedAsCompanion(e, r))) registerProtectedGenderbendBlock(e.content);
         else e.content = applyGenderbendToText(e.content, rules);
       }
     });

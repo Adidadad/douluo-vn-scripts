@@ -1,4 +1,4 @@
-// DL-VN-REMOTE story-window.js 2.3.6
+// DL-VN-REMOTE story-window.js 2.3.7
 ;(function(){try{var D=(window.parent&&window.parent!==window&&window.parent.document)||document;if(!D.getElementById('dl-font-opensans')){var l=D.createElement('link');l.id='dl-font-opensans';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap&subset=vietnamese';D.head.append(l);}}catch(e){}})();
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không đụng z, không đụng máy chủ)
  * Khi build giữ nguyên ghép vào script ZOD; khi test dùng vm tải vào.
@@ -1848,6 +1848,7 @@ function personPlan(entries, part) {
     ["[Tự chọn]-[Đấu 1]-Nhân vật-Áo Đại Lệ (nữ hóa của Áo Tư Tạp)", ["Áo Tư Tạp · Đấu 1"]],
     ["[Tự chọn]-[Đấu 1]-Nhân vật-Ngọc Tiểu Đường (nữ hóa của Ngọc Tiểu Cương)", ["Ngọc Tiểu Cương · Đấu 1"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Hoắc Vũ Đồng (nữ giả nam trang)", ["Hoắc Vũ Hạo · Đấu 2"]],
+    ["[Tự chọn]-[Đấu 2]-Nhân vật-Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)", ["Hoắc Vũ Hạo · Đấu 2", "Đới Lạc Lê · Đấu 2", "Đới Thược Hành · Đấu 2", "Đới Hoa Bân · Đấu 2", "Đới Hạo · Đấu 2", "Hoắc Vân Nhi · Đấu 2", "Chu Lộ · Đấu 2"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Hòa Thái Hà (nữ hóa của Hòa Thái Đầu)", ["Hòa Thái Đầu · Đấu 2"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Từ Miểu (nữ hóa của Từ Tam Thạch)", ["Từ Tam Thạch · Đấu 2"]],
     ["[Tự chọn]-[Đấu 2]-Nhân vật-Thiên Mộng Băng Tàm (nữ hóa)", ["Thiên Mộng Băng Tàm · Đấu 2"]],
@@ -1898,7 +1899,7 @@ function personPlan(entries, part) {
     const en = String(e.name || e.comment || '').trim();
     if (!en.includes('[Tự chọn]')) continue;
     for (const [tcName, baseNames] of _gbPairs) {
-      if (en === tcName || en.includes(tcName.slice(0, 32))) {
+      if (en === tcName || en.includes(tcName.slice(0, 42))) {
         for (const bn of baseNames) _gbOverridden.add(bn);
       }
     }

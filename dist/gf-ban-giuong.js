@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-ban-giuong.js 2.3.6
+// DL-VN-REMOTE gf-ban-giuong.js 2.3.7
 // Sử dụng kênh đăng ký máy chủ của DLExt 3.5.1, tránh tải mạng bản phụ thuộc thứ hai làm nghẽn bảng trạng thái.
 const registerMvuSchema = typeof window.registerMvuSchema === 'function' ? window.registerMvuSchema.bind(window) : undefined;
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();

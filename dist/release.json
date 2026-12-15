@@ -1,5 +1,5 @@
 {
-  "version": "2.3.6",
+  "version": "2.3.7",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.7 (Tích hợp tuyến AU «Hoắc Vũ Nhi · Thú nương Thiên Hồ» vào Bộ điều khiển Nữ Hóa):",
+    "  • Dịch trọn bộ 7 mục Worldbook Đấu 2 của gói AU «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» (UID 2200–2206: Hoắc Vũ Nhi, Đới Lạc Lê, Đới Thược Hành, Đới Hoa Bân, Đới Hạo, Hoắc Vân Nhi, Chu Lộ; nguyên bản v15 của Heart knot), đặt tắt mặc định (disable: true, tổng Worldbook 991 mục) nên 0 tốn token khi không bật.",
+    "  • Nâng cấp Bộ điều khiển Nữ Hóa (V7.5.2) hỗ trợ gói đồng hành companion_uids: gạt 1 công tắc «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» ở tab Đấu La II sẽ tự bật trọn 7 mục AU và tự tắt Hoắc Vũ Đồng cùng 7 mục gốc Đấu 2 nhà họ Đới/Hoắc/Chu; tắt hoặc đổi lại sẽ tự khôi phục đầy đủ.",
+    "  • Đồng bộ Cửa sổ cốt truyện Đấu La (tăng khớp tiền tố lên 42 ký tự để không lẫn Hoắc Vũ Đồng / Hoắc Vũ Nhi) và bổ sung bí danh Hoắc Vũ Nhi / Vũ Nhi trong Ảnh đại diện Đấu La.",
     "v2.3.6 (Tinh gọn Worldbook Đường Vũ Lâm v5 + Gộp A Kiều/Kiều Kiều & Bát Giác v5):",
     "  • Tinh gọn trọn bộ 3 mục Worldbook nữ hóa Đấu 3 (Đường Vũ Lâm chuẩn UID 440, Đường Vũ Lâm Nhu Cốt Thỏ + Kim Long Vương UID 441, Đường Vũ Linh Lam Ngân Hoàng + Hạo Thiên Chùy UID 451) theo bản v5 của tác giả Heart knot, giảm ~45% dung lượng chữ thừa (cắt mạnh từ ~144.000 xuống ~101.000 ký tự).",
     "  • Gộp 2 mục Kiều Kiều (Đấu 2 & Đấu 3) thành 1 mục tinh gọn Kiều Kiều · Đấu 2-Đấu 3 (UID 2192, bỏ UID 2193, giảm gần một nửa token) và cập nhật Bát Giác · Đấu 2 (UID 450) theo bản v5 (tổng Worldbook gọn còn 984 mục).",
@@ -669,9 +673,9 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "038adc0aa43b",
-    "version": "2.3.6",
-    "count": 984
+    "bookHash": "066144cbf853",
+    "version": "2.3.7",
+    "count": 991
   },
   "openingMedia": {
     "repo": "1798547983tt/douluo-card-scripts",
