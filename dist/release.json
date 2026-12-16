@@ -1,5 +1,5 @@
 {
-  "version": "2.3.7",
+  "version": "2.3.8",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.8 (Thay thế Bàn Tay Vàng tùy chọn «Bạn Giường Vĩnh Hằng» bằng «Long Thần Dâm»):",
+    "  • Gỡ bỏ Bàn Tay Vàng tùy chọn cũ «Bạn Giường Vĩnh Hằng» (tự động gỡ script cũ & 2 mục Sổ Thế Giới khi Cập nhật nóng) và thay thế bằng Bàn Tay Vàng tùy chọn mới «Long Thần Dâm» (nguyên bản v4 của tác giả guangguangkeai · mã k283spkpy2, giữ nguyên UUID b0be9207-f1dc-4491-ad00-9c3eccb736e4 và key dragon-lust).",
+    "  • Tích hợp hệ thống 6 bậc Huyết mạch Long tộc phản tổ (Dư Mạch → Thủy Nguyên), Thất Tinh Thức Hải (tắt/bật Chi phối thức hải), Dục hỏa tự động theo ngày & phản phệ, Tử Cung Long Văn & Long Đồng Khi Man, bể thưởng 108 kỳ trân và 2 mục Sổ Thế Giới tắt mặc định.",
+    "  • Bổ sung cơ chế removedScripts vào Cập nhật nóng 1 chạm của Khai cuộc Đấu La để tự động dọn script đã thay thế.",
     "v2.3.7 (Tích hợp tuyến AU «Hoắc Vũ Nhi · Thú nương Thiên Hồ» vào Bộ điều khiển Nữ Hóa):",
     "  • Dịch trọn bộ 7 mục Worldbook Đấu 2 của gói AU «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» (UID 2200–2206: Hoắc Vũ Nhi, Đới Lạc Lê, Đới Thược Hành, Đới Hoa Bân, Đới Hạo, Hoắc Vân Nhi, Chu Lộ; nguyên bản v15 của Heart knot), đặt tắt mặc định (disable: true, tổng Worldbook 991 mục) nên 0 tốn token khi không bật.",
     "  • Nâng cấp Bộ điều khiển Nữ Hóa (V7.5.2) hỗ trợ gói đồng hành companion_uids: gạt 1 công tắc «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» ở tab Đấu La II sẽ tự bật trọn 7 mục AU và tự tắt Hoắc Vũ Đồng cùng 7 mục gốc Đấu 2 nhà họ Đới/Hoắc/Chu; tắt hoặc đổi lại sẽ tự khôi phục đầy đủ.",
@@ -158,6 +162,9 @@
     "  • Nâng cấp Huyết Mạch 5 ô & Cấp Siêu Thần: Kim Long Vương, Ngân Long Vương, Lam Ngân Thảo vân vàng/vân bạc lên Siêu Thần; mở 5 ô huyết mạch khác hệ & dung hợp đồng nguyên Long Thần; rework Khí Huyết Hồn Hoàn, song sinh phó võ hồn, đa Siêu Thần Khí cộng hưởng & đường cong hội tụ Phàm–Thần tại cấp 100.",
     "  • Xưởng sáng tạo & Quay thưởng: Bổ sung chống giả mạo ký tự ẩn ở Xưởng; nâng giới hạn nhớ Đã ra của Quay Thưởng từ 600 lên 4.000.",
     "  • Cập nhật nóng 1 chạm & Thông báo cập nhật: Thêm trang Thông báo cập nhật tại Khai cuộc và nút Cập nhật nóng 1 chạm toàn card (script, regex, Worldbook, phiên bản thẻ)."
+  ],
+  "removedScripts": [
+    "Đấu La Bàn Tay Vàng · Bạn Giường Vĩnh Hằng"
   ],
   "loaderTemplate": "// Bộ nạp script từ xa · Vũ Trụ Đấu La (Việt hóa). Sinh tự động bởi build_remote_release.js, không sửa tay.\nconst DL_REMOTE = \"__DL_REMOTE_CFG__\";\nconst DL_REMOTE_RESOLVER = \"__DL_RESOLVER__\";\nawait (async (cfg) => {\n  const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch (_) { return window; } })();\n  const R = W.__DL_VN_REMOTE_V1__ || (W.__DL_VN_REMOTE_V1__ = new W.Function(DL_REMOTE_RESOLVER)());\n  const ver = await R.version(cfg);\n  const head = '// DL-VN-REMOTE ' + cfg.file + ' ' + ver + '\\n';\n  const tail = '\\n// DL-VN-REMOTE-END\\n';\n\n  async function getText(url) {\n    const ac = new AbortController();\n    const t = setTimeout(() => ac.abort(), cfg.headWait || 15000);\n    let r;\n    try {\n      r = await fetch(url, { signal: ac.signal });\n    } finally {\n      clearTimeout(t);\n    }\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    const text = await r.text();\n    if (!text.startsWith(head) || !text.endsWith(tail)) {\n      throw new Error('Nội dung tải về không khớp chữ ký hoặc bị cắt giữa chừng');\n    }\n    return text;\n  }\n\n  const errors = [];\n  for (const cdn of cfg.cdns) {\n    const url = R.cdnUrl(cdn, cfg.repo, ver, 'dist/' + cfg.file);\n    let text;\n    try {\n      text = await getText(url);\n    } catch (e) {\n      errors.push(cdn + ': ' + (e && e.name === 'AbortError' ? 'Hết thời gian chờ' : (e && e.message) || e));\n      continue;\n    }\n    const blob = URL.createObjectURL(new Blob([text, '//# sourceURL=' + url + '\\n'], { type: 'text/javascript' }));\n    try {\n      await import(blob);\n    } finally {\n      URL.revokeObjectURL(blob);\n    }\n    R.note(cfg.name, { version: ver, url, at: Date.now() });\n    console.info('[Đấu La Remote] ' + cfg.name + ' v' + ver + ' <- ' + cdn);\n    return;\n  }\n  R.note(cfg.name, { version: ver, error: errors.join('; '), at: Date.now() });\n  const msg = 'Không tải được script \"' + cfg.name + '\" (v' + ver + '): ' + errors.join('; ');\n  console.error('[Đấu La Remote] ' + msg);\n  if (R.shouldToast() && typeof toastr !== 'undefined') {\n    toastr.error('Không tải được script Đấu La từ CDN. Vui lòng kiểm tra kết nối mạng rồi F5 lại trang.', 'Vũ Trụ Đấu La', { timeOut: 12000 });\n  }\n  throw new Error(msg);\n})(DL_REMOTE);\n",
   "resolverCode": "// Bộ giải phiên bản script từ xa cho Vũ Trụ Đấu La (dùng chung tại window.parent).\nconst memo = new Map();\nconst loaded = Object.create(null);\nconst repos = Object.create(null);\nlet lastToast = 0;\n\nconst isSemver = (v) => typeof v === 'string' && /^\\d+\\.\\d+\\.\\d+$/.test(v);\nconst valid = (v, major, allowCross = false) => isSemver(v) && (allowCross || major === 'auto' || Number(v.split('.')[0]) === major);\nconst cmp = (a, b) => {\n  const x = a.split('.').map(Number);\n  const y = b.split('.').map(Number);\n  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];\n};\nconst atLeast = (min, v) => (v && cmp(v, min) > 0 ? v : min);\nconst store = (() => {\n  try { return window.localStorage; } catch (_) { return null; }\n})();\nconst read = (k) => {\n  try { return store ? store.getItem(k) : null; } catch (_) { return null; }\n};\nconst write = (k, v) => {\n  try { if (store) store.setItem(k, v); } catch (_) {}\n};\n\nfunction cdnUrl(cdn, repo, ver, relPath) {\n  const clean = String(relPath || '').replace(/^\\/+/, '');\n  if (cdn.includes('raw.githubusercontent.com')) {\n    return cdn + repo + '/' + ver + '/' + clean;\n  }\n  return cdn + repo + '@' + ver + '/' + clean;\n}\n\nasync function fetchJson(url, ms) {\n  const ac = new AbortController();\n  const t = setTimeout(() => ac.abort(), ms);\n  try {\n    const fetchUrl = url.includes('raw.githubusercontent.com')\n      ? url + (url.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000)\n      : url;\n    const r = await fetch(fetchUrl, { cache: 'no-store', signal: ac.signal });\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    return await r.json();\n  } finally {\n    clearTimeout(t);\n  }\n}\n\nfunction ask(cfg) {\n  const wait = cfg.wait || 4500;\n  return new Promise((resolve) => {\n    let best = null;\n    let left = cfg.channels.length;\n    let grace = null;\n    let over = false;\n    const done = () => {\n      if (over) return;\n      over = true;\n      clearTimeout(hard);\n      clearTimeout(grace);\n      resolve(best);\n    };\n    const hard = setTimeout(done, wait);\n    if (!left) done();\n    for (const url of cfg.channels) {\n      const isRaw = url.includes('raw.githubusercontent.com');\n      fetchJson(url, wait)\n        .then((j) => {\n          if (!j || typeof j !== 'object') return;\n          const autoMap = j.auto && typeof j.auto === 'object' ? j.auto : null;\n          let v = null;\n          let allowCross = false;\n          if (cfg.major === 'auto') {\n            v = j.latest;\n            allowCross = true;\n          } else if (autoMap && isSemver(autoMap[String(cfg.major)])) {\n            v = autoMap[String(cfg.major)];\n            allowCross = Number(v.split('.')[0]) >= Number(cfg.major);\n          } else {\n            v = j[String(cfg.major)];\n          }\n          if (!valid(v, cfg.major, allowCross)) return;\n          best = best && cmp(best, v) >= 0 ? best : v;\n          if (isRaw) {\n            clearTimeout(grace);\n            grace = setTimeout(done, 150);\n          } else if (!grace) {\n            grace = setTimeout(done, 1500);\n          }\n        })\n        .catch(() => {})\n        .finally(() => {\n          left -= 1;\n          if (!left) done();\n        });\n    }\n  });\n}\n\nfunction pick(cfg) {\n  const key = cfg.repo + '@' + cfg.major;\n  if (memo.has(key)) return memo.get(key);\n  const lsKey = 'dl-vn-remote:' + key;\n  const saved = read(lsKey);\n  const fresh = ask(cfg).then((v) => {\n    if (v && (!valid(saved, cfg.major) || cmp(v, saved) >= 0)) write(lsKey, v);\n    return v;\n  });\n  const okSaved = isSemver(saved) && (cfg.major === 'auto' || Number(saved.split('.')[0]) >= Number(cfg.major));\n  const p = okSaved\n    ? Promise.race([\n        fresh.then((v) => (v && cmp(v, saved) > 0 ? v : saved)),\n        new Promise((r) => setTimeout(() => r(saved), 1200)),\n      ])\n    : fresh;\n  memo.set(key, p);\n  return p;\n}\n\nreturn {\n  async version(cfg) {\n    const ver = atLeast(cfg.min, await pick(cfg));\n    repos[cfg.repo] = { repo: cfg.repo, major: cfg.major, version: ver, cdns: cfg.cdns.slice() };\n    return ver;\n  },\n  cdnUrl,\n  note(name, info) {\n    loaded[name] = info;\n  },\n  shouldToast() {\n    const now = Date.now();\n    if (now - lastToast < 15000) return false;\n    lastToast = now;\n    return true;\n  },\n  loaded,\n  repos,\n};",
@@ -586,14 +593,14 @@
       "data": {}
     },
     {
-      "name": "Đấu La Bàn Tay Vàng · Bạn Giường Vĩnh Hằng",
-      "id": "b6d7960e-4132-4bd2-bdca-16f2e1c5ce66",
+      "name": "Đấu La Bàn Tay Vàng · Long Thần Dâm",
+      "id": "b0be9207-f1dc-4491-ad00-9c3eccb736e4",
       "remote": true,
-      "file": "gf-ban-giuong.js",
+      "file": "gf-long-than-dam.js",
       "category": "optional",
-      "addedIn": "2.3.5",
+      "addedIn": "2.3.8",
       "enabled": true,
-      "info": "Vĩnh Hằng Chi Nhãn (v6.6 · Port VN · Tác giả gốc: Tô / rmx323azd3) · Bàn Tay Vàng tùy chọn (thiên hướng hậu cung/thân mật 18+)",
+      "info": "Long Thần Dâm (v4 · Port VN · Tác giả gốc: guangguangkeai / k283spkpy2) · Bàn Tay Vàng tùy chọn (huyết mạch Long Thần, song tu & Mệnh phổ)",
       "button": {
         "enabled": false,
         "buttons": []
@@ -673,8 +680,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "066144cbf853",
-    "version": "2.3.7",
+    "bookHash": "09fe2caa9123",
+    "version": "2.3.8",
     "count": 991
   },
   "openingMedia": {

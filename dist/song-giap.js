@@ -1,4 +1,4 @@
-// DL-VN-REMOTE song-giap.js 2.3.7
+// DL-VN-REMOTE song-giap.js 2.3.8
 (()=>{'use strict';
 /* Embedded font licenses
 Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron"
