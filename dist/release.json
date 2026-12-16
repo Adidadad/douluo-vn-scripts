@@ -1,5 +1,5 @@
 {
-  "version": "2.3.8",
+  "version": "2.3.9",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.9 (Chi tiết hóa 6 mục đồng hành AU Thiên Hồ & vá 2 lỗi khóa «Long Thần Dâm»):",
+    "  • Làm chi tiết hóa 6 mục Worldbook đồng hành của gói AU «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» (UID 2201–2206: Chu Lộ, Đới Thược Hành, Đới Hạo, Đới Hoa Bân, Đới Lạc Lê, Hoắc Vân Nhi) dựa trên dữ kiện Võ Hồn, Hồn hoàn, Hồn kỹ, Hồn cốt, ngoại hình, quan hệ (Thôi Nhã Khiết, Mã Tiểu Đào, Vương Thu Nhi, Hứa Gia Vĩ, Quất Tử) và mốc cốt truyện từ các mục gốc nguyên tác, giữ nguyên 100% quy tắc AU và nhánh cứu rỗi IF 4 điều kiện của Chu Lộ.",
+    "  • Vá 2 lỗi dịch khóa trong Bàn Tay Vàng tùy chọn «Long Thần Dâm»: sửa hasPendingBloodBreakthrough / isRecyclablePending nhận đúng «Phản tổ huyết mạch·» & «Dục hỏa đầy tràn·Huyết mạch phản phệ» (tránh bấm phản tổ 2 lần hoặc dung luyện nhầm thưởng đột phá huyết mạch), và bổ sung nhánh Cộng hưởng vào bonusBloodEssenceOf để nhận đủ nguyên túy huyết mạch khi chọn Tiến hóa Võ Hồn ở chế độ Dục cốt trầm luân.",
     "v2.3.8 (Thay thế Bàn Tay Vàng tùy chọn «Bạn Giường Vĩnh Hằng» bằng «Long Thần Dâm»):",
     "  • Gỡ bỏ Bàn Tay Vàng tùy chọn cũ «Bạn Giường Vĩnh Hằng» (tự động gỡ script cũ & 2 mục Sổ Thế Giới khi Cập nhật nóng) và thay thế bằng Bàn Tay Vàng tùy chọn mới «Long Thần Dâm» (nguyên bản v4 của tác giả guangguangkeai · mã k283spkpy2, giữ nguyên UUID b0be9207-f1dc-4491-ad00-9c3eccb736e4 và key dragon-lust).",
     "  • Tích hợp hệ thống 6 bậc Huyết mạch Long tộc phản tổ (Dư Mạch → Thủy Nguyên), Thất Tinh Thức Hải (tắt/bật Chi phối thức hải), Dục hỏa tự động theo ngày & phản phệ, Tử Cung Long Văn & Long Đồng Khi Man, bể thưởng 108 kỳ trân và 2 mục Sổ Thế Giới tắt mặc định.",
@@ -680,8 +683,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "09fe2caa9123",
-    "version": "2.3.8",
+    "bookHash": "18acbb56b5c1",
+    "version": "2.3.9",
     "count": 991
   },
   "openingMedia": {

@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-long-than-dam.js 2.3.8
+// DL-VN-REMOTE gf-long-than-dam.js 2.3.9
 const registerMvuSchema = typeof window.registerMvuSchema === 'function' ? window.registerMvuSchema.bind(window) : undefined;
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
@@ -465,7 +465,7 @@ function bonusBloodEssenceOf(item) {
     if (tier === 'Đỏ') return 12;
   }
   if (nm === 'Võ Hồn Lột Xác·Siêu Thần Tạo Hóa' || nm === 'Võ Hồn Thuế Biến·Siêu Thần Tạo Hóa') return 25;
-  if (/(?:Thần phục|Cộng minh)·(?:Tiến hóa Võ Hồn|Võ Hồn Tiến Hóa|Thần Nguyên Quán Đỉnh)/iu.test(nm)) {
+  if (/(?:Thần phục|Cộng hưởng|Cộng minh)·(?:Tiến hóa Võ Hồn|Võ Hồn Tiến Hóa|Thần Nguyên Quán Đỉnh)/iu.test(nm)) {
     if (tier === 'Thải') return 30;
     if (tier === 'Kim') return 20;
     return 12;
@@ -505,7 +505,7 @@ function findHeroDragonBloodEntry(stat) {
 
 function hasPendingBloodBreakthrough(pendingList) {
   if (!Array.isArray(pendingList)) return false;
-  return pendingList.some((r) => r && r['Trạng thái'] === 'Chờ nhập sổ' && String(r['Tên gọi'] || '').startsWith('Huyết Mạch Phản Tổ·'));
+  return pendingList.some((r) => r && r['Trạng thái'] === 'Chờ nhập sổ' && /^(?:Phản tổ huyết mạch|Huyết Mạch Phản Tổ)·/iu.test(String(r['Tên gọi'] || '')));
 }
 
 function heroDragonBloodPurity(stat) {
@@ -535,7 +535,7 @@ function heroSoulNames(stat) {
 function isRecyclablePending(r) {
   if (!r || typeof r !== 'object' || r['Trạng thái'] !== 'Chờ nhập sổ') return false;
   const nm = String(r['Tên gọi'] || '');
-  if (nm === 'Dục Hỏa Tràn Đầy·Huyết Mạch Phản Phệ' || nm === 'Dục Hỏa Mãn Dật·Huyết Mạch Phản Phệ' || nm.startsWith('Huyết Mạch Phản Tổ·')) return false;
+  if (/^(?:Dục hỏa đầy tràn|Dục Hỏa Tràn Đầy|Dục Hỏa Mãn Dật)·Huyết mạch phản phệ$/iu.test(nm) || /^(?:Phản tổ huyết mạch|Huyết Mạch Phản Tổ)·/iu.test(nm)) return false;
   return Boolean(r['Phẩm cấp'] && SMELT_POINTS[r['Phẩm cấp']] > 0);
 }
 
