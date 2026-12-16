@@ -1,5 +1,5 @@
 {
-  "version": "2.3.10",
+  "version": "2.3.11",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.11 (Nâng cấp «Thâm Lam Cộng Điểm · Bản Tăng Cường» & Vá lỗi đè tên di động ở bố cục Vòng Hồn Hoàn):",
+    "  • Nâng cấp Bàn Tay Vàng «Thâm Lam Cộng Điểm» lên Bản Tăng Cường (nguyên bản v2 của tác giả guangguangkeai, tích hợp trên lõi v3.5.1 giữ nguyên «Bỏ qua chờ nhập sổ» và «Xóa nhiệm vụ»): tự động quét toàn bộ 6 nhóm căn cơ nhân vật chính đang sở hữu gắn với Chiến lực & Xúc xắc (Tu vi/Thần cách, Võ Hồn/Huyết mạch/Chân thân/Cực trí, Hồn hoàn/Hồn linh/Hồn cốt, Tinh thần/Hồn hạch/Công pháp/Lĩnh vực/Dung hợp kỹ, Khí vận/Thần binh/Đấu khải/Cơ giáp, Thể phách/Kỹ nghệ), cơ chế tích lũy 0%→100% phá đơn bậc và tính lại Chiến lực tức thì, 3 mức nhịp độ Sảng văn / Tiêu chuẩn / Chậm nhiệt, đồng bộ 2 mục Sổ Thế Giới (UID 2083–2084).",
+    "  • Sửa lỗi giao diện di động trên bố cục Vòng Hồn Hoàn (các chủ đề như Hải Thần / Hải Uyên ở màn hẹp) khiến tên nhân vật đè lên nút chuyển Võ Hồn: chuyển khu vực sân khấu sang CSS Grid 2 hàng, tách hàng nút Võ Hồn xuống dòng riêng phía dưới và thu gọn kích thước tên/hình đại diện hợp lý.",
     "v2.3.10 (Tỉa sạch 4 chi tiết lệch mạch AU Thiên Hồ ở UID 2202–2206):",
     "  • Rà soát đối chiếu chéo với trục chính Hoắc Vũ Nhi (UID 2200) và tinh chỉnh 5 mục đồng hành AU Thiên Hồ (Đới Thược Hành, Đới Hoa Bân, Đới Hạo, Hoắc Vân Nhi, Chu Lộ): gỡ các tình tiết đặc thù bản gốc không khớp AU (trận 7 người lớp 2 thắng lớp 1, cá cược dập đầu, cảnh Vấn Tình Cốc si tình/trúng độc rết của Chu Lộ – Đới Hoa Bân, đánh ngất Đới Lạc Lê dưới thành Tinh La, Bạch Hổ Chủy & Vong Linh Chi Môn), giữ trọn bộ thông số Võ Hồn, Hồn kỹ, Hồn cốt, ngoại hình và quan hệ chuẩn xác.",
     "v2.3.9 (Chi tiết hóa 6 mục đồng hành AU Thiên Hồ & vá 2 lỗi khóa «Long Thần Dâm»):",
@@ -685,8 +688,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "197a9476622f",
-    "version": "2.3.10",
+    "bookHash": "16b55538b332",
+    "version": "2.3.11",
     "count": 991
   },
   "openingMedia": {

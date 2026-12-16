@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-tham-lam.js 2.3.10
+// DL-VN-REMOTE gf-tham-lam.js 2.3.11
 // Đấu La Bàn Tay Vàng · Thâm Lam Cộng Điểm
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -2837,15 +2837,390 @@ function gfFillTemplate(tpl, map) {
  *   - Chốt chặn cuối lượt (onUpdated): bảo vệ Tích lũy + Tầng bậc/Tiến độ/Đã đầu tư của mục cũ; cho phép AI thêm mục mới tới 24;
  *     tổng tăng ròng Khả dụng tối đa 30 điểm/lượt; đồng bộ nâng mục Hồn lực nếu tuyến chính tăng cao hơn.
  */
+// ───────── Helper ZOD còn thiếu (không có trong phần khung dùng chung L1..L2838) ─────────
+const PEAK_TIERS = Object.freeze(['Chuẩn Bán Thần', 'Bán Thần', 'Chuẩn Thần']);
+const LIMIT_TIER_BONUS = Object.freeze({ "Chuẩn Bán Thần": 0, "Bán Thần": 2, "Chuẩn Thần": 4 });
+const LIMIT_TIER_POOL = Object.freeze({ "Chuẩn Bán Thần": 80000, "Bán Thần": 110000, "Chuẩn Thần": 150000 });
+function limitTierOf(p, part) {
+  if (!p || !isNum(p['Cấp bậc Hồn lực']) || p['Cấp bậc Hồn lực'] !== 99 || isTrueGod(p)) return null;
+  const t = p['Cực hạn giai vị'];
+  return Object.prototype.hasOwnProperty.call(LIMIT_TIER_BONUS, t) ? t : null;
+}
+
+const TITLES = ['Hồn Sĩ', 'Hồn Sư', 'Đại Hồn Sư', 'Hồn Tôn', 'Hồn Tông', 'Hồn Vương', 'Hồn Đế', 'Hồn Thánh', 'Hồn Đấu La', 'Phong Hào Đấu La'];
+function beastTitle(years, fierce) {
+  if (!isNum(years)) return 'Hồn thú';
+  if (years >= 1e6) return 'Hồn thú triệu năm';
+  if (fierce) return 'Hung thú';
+  if (years >= 1e5) return 'Hồn thú mười vạn năm';
+  if (years >= 1e4) return 'Hồn thú vạn năm';
+  if (years >= 1e3) return 'Hồn thú nghìn năm';
+  if (years >= 100) return 'Hồn thú trăm năm';
+  return 'Hồn thú mười năm';
+}
+function titleOf(p, part) {
+  const seat = p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  if (seat && seat['Thần giai']) return seat['Thần giai'];
+  if (p['Thần giai'] && GOD_LEVEL[p['Thần giai']]) return p['Thần giai'];
+  const L = p['Cấp bậc Hồn lực'];
+  if (!isNum(L)) return p['Xuất thân'] === 'Hồn thú' || isNum(p['Niên hạn tu vi']) ? beastTitle(p['Niên hạn tu vi'], p['Hung thú']) : '';
+
+  const peak = part === 'Đấu 1' ? 'Tuyệt Thế Đấu La' : 'Cực Hạn Đấu La';
+  if (L >= 99) { const lt = limitTierOf(p, part); return lt ? peak + ' · ' + lt : peak; }
+  if (L >= 95) return part === 'Đấu 1' ? 'Đỉnh Phong Đấu La' : 'Siêu Cấp Đấu La';
+  // Khi kẹt ở cấp tròn chục, đã lấy được Hồn hoàn tiếp theo thì tính là bước vào bậc tiếp theo (cấp 30 ba hoàn = Hồn Tôn)
+  const idx = Math.max(Math.ceil(L / 10) - 1, Math.min(ringCount(p), Math.floor(L / 10)));
+  return TITLES[clampN(idx, 0, 9)];
+}
+const RING_ORD = ['', 'Nhất', 'Nhị', 'Tam', 'Tứ', 'Ngũ', 'Lục', 'Thất', 'Bát', 'Cửu', 'Thập'];
+function ringCount(p) {
+  let n = 0;
+  for (const [, w] of entriesOf(p['Võ Hồn'])) {
+    if (!w || w['Hình thái'] === 'Huyết mạch') continue;
+    n = Math.max(n, (w['Hồn hoàn'] || []).filter((r) => r && !r['Thần cấp']).length);
+  }
+  return n;
+}
+function heroBottleneck(p) {
+  const L = p['Cấp bậc Hồn lực'];
+  if (!isNum(L) || isTrueGod(p)) return null;
+  if (L >= 90) return 99;
+  const rings = ringCount(p);
+  const expectedCap = (rings + 1) * 10;
+  if (expectedCap >= L) return Math.min(90, expectedCap);
+  return L % 10 === 0 ? L : Math.min(90, Math.ceil(L / 10) * 10);
+}
+function ringHurdle(p, part) {
+  const peak = part === 'Đấu 1' ? 'Tuyệt Thế Đấu La' : 'Cực Hạn Đấu La';
+  const L = p['Cấp bậc Hồn lực'];
+  const seat = p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  if (!isNum(L)) {
+    const y = p['Niên hạn tu vi'];
+    if (!isNum(y)) return null;
+    if (y < 1e5) return { "Cấp độ": null, "Giải thích": `Thiên kiếp mười vạn năm · Còn thiếu ${cnNumber(1e5 - y)} năm` };
+    if (y < 1e6) return { "Cấp độ": null, "Giải thích": p['Hung thú'] ? 'Thiên kiếp tiếp theo · Tiến tới triệu năm' : 'Thiên kiếp mười vạn năm đã tới · Vượt qua sẽ thành Hung thú' };
+    return { "Cấp độ": null, "Giải thích": 'Triệu năm · Cận thần' };
+  }
+  if (seat) return { "Cấp độ": null, "Giải thích": 'Đã thành thần · Thăng cấp Thần giai theo cốt truyện' };
+  if (L >= 99) {
+    const lt = limitTierOf(p, part);
+    if (lt === 'Chuẩn Bán Thần') return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak} · Bán Thần (lĩnh ngộ sơ hình pháp tắc)` };
+    if (lt === 'Bán Thần') return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak} · Chuẩn Thần (đỉnh cao phàm trần)` };
+    if (lt === 'Chuẩn Thần') return { "Cấp độ": null, "Giải thích": 'Cấp 99 · Chuẩn Thần đỉnh phong; muốn lên nữa cần kế thừa Thần vị' };
+    return { "Cấp độ": null, "Giải thích": `Cấp 99 · ${peak} (Chuẩn Bán Thần → Bán Thần → Chuẩn Thần); muốn lên nữa cần kế thừa Thần vị` };
+  }
+  if (L >= 90) return { "Cấp độ": 99, "Giải thích": `Cấp 99 · ${peak}; muốn lên nữa cần Thần vị` };
+  const rings = ringCount(p);
+  let T = Math.max(10, Math.ceil(L / 10) * 10);
+  while (rings >= T / 10 && T < 90) T += 10;
+  const need = T / 10;
+  return { "Cấp độ": T, "Giải thích": `Bình cảnh cấp ${T} · Cần Đệ ${RING_ORD[need] || need} Hồn Hoàn` };
+}
+
+const CORE_HELD_RE = /^(?:Ngưng thành|Thoái biến|Nứt hạch|Nứt vỡ|Nứt tổn|Tổn thương|Vỡ nát|Phong ấn)$/iu;
+const coreGate = (part) => (part === 'Đấu 3' ? 70 : 90);
+function coreListOf(p) {
+  const raw = p && p['Hồn hạch'];
+  return Array.isArray(raw) ? raw : isObj(raw) ? Object.values(raw) : [];
+}
+const coresHeld = (p) => coreListOf(p).filter((c) => isObj(c) && CORE_HELD_RE.test(String(c['Giai đoạn'] || 'Ngưng thành').trim())).length;
+const coresNeeded = (level, part) => (!isNum(level) ? 0 : level >= 99 ? 2 : level >= coreGate(part) ? 1 : 0);
+function nextHurdle(p, part, isHero) {
+  const res = ringHurdle(p, part);
+  const L = p['Cấp bậc Hồn lực'];
+  if (!res || !isNum(L) || (p['Thần đồ'] && p['Thần đồ']['Thần vị']) || (p['Thần giai'] && GOD_LEVEL[p['Thần giai']]) || L > 99) return res;
+  const list = coreListOf(p);
+  if (!isHero && !list.length) return res;
+  const held = coresHeld(p), nowNeed = coresNeeded(L, part);
+  const ord = (n) => (RING_ORD[n] ? RING_ORD[n].toLowerCase() : n);
+  const put = (txt) => {
+    const s = res['Giải thích'];
+    if (s.includes('; muốn lên')) return { ...res, "Giải thích": s.replace('; muốn lên', txt + '; muốn lên') };
+    return { ...res, "Giải thích": s + txt };
+  };
+  if (nowNeed > held) {
+    const why = held === 0 ? `từ cấp ${coreGate(part)} cần có Hồn hạch` : 'cấp 99 cần Hồn hạch thứ hai';
+    return put(`; thiếu Hồn hạch thứ ${ord(held + 1)} (${why}, hiện có ${held} viên; không cản lên cấp)`);
+  }
+  const T = res['Cấp độ'];
+  if (isNum(T) && T <= 99 && coresNeeded(T, part) > held) return put(`, đồng thời ngưng tụ Hồn hạch thứ ${ord(held + 1)}`);
+  return res;
+}
+const SPIRIT_REALMS = ['Linh Nguyên Cảnh', 'Linh Thông Cảnh', 'Linh Hải Cảnh', 'Linh Uyên Cảnh', 'Linh Vực Cảnh', 'Thần Nguyên Cảnh'];
+function spiritRealm(points, part) {
+  if (!isNum(points)) return null;
+  const cut = [100, 500, 5000, 20000, 50000];
+  let i = 0;
+  while (i < cut.length && points >= cut[i]) i += 1;
+  return SPIRIT_REALMS[i];
+}
+
+// ───────── Màu sắc Hồn hoàn ─────────
+function ringColor(r) {
+  if (r['Thần cấp']) return 'Thần kim';
+  if (r['Hung thú']) return 'Cam kim';
+  const y = r['Niên hạn'];
+  if (!isNum(y)) return 'Đặc biệt'; // Huyết mạch Hồn hoàn v.v. không tính theo niên hạn, hiển thị xem Màu đặc biệt
+  if (y >= 1e6) return 'Kim';
+  if (y >= 1e5) return 'Đỏ';
+  if (y >= 1e4) return 'Đen';
+  if (y >= 1e3) return 'Tím';
+  if (y >= 100) return 'Vàng';
+  return 'Trắng';
+}
+const goldLines = (r, color) => (color === 'Đỏ' && isNum(r['Niên hạn']) ? Math.floor(r['Niên hạn'] / 1e5) : 0);
+
+// ───────── Bể dung lượng Hồn lực / Thần lực thực (ADR 0007) ─────────
+function linInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) return y0 + (x - x0) / (x1 - x0) * (y1 - y0);
+  }
+  return points[points.length - 1][1];
+}
+const SOUL_POOL_PTS = Object.freeze([
+  [0, 20], [10, 100], [20, 240], [30, 500], [40, 1000], [50, 2000], [60, 4000],
+  [70, 8000], [80, 15000], [90, 30000], [95, 50000], [99, 80000],
+  [100, 150000], [108, 280000], [110, 350000], [120, 800000], [135, 1500000], [150, 2500000], [160, 3500000],
+]);
+function nicePool(n) {
+  const v = Math.max(20, n);
+  const step = v < 200 ? 5 : v < 2000 ? 10 : v < 20000 ? 100 : v < 200000 ? 1000 : 5000;
+  return Math.round(v / step) * step;
+}
+function maxSoulPower(p, part) {
+  let lv = 0;
+  if (p && isNum(p['Cấp bậc Hồn lực'])) lv = p['Cấp bậc Hồn lực'];
+  else if (p && isNum(p['Niên hạn tu vi'])) lv = isNonCombatBeast(p) && p['Niên hạn tu vi'] >= 1e5 ? 100 : beastLevel(p['Niên hạn tu vi'], p['Hung thú']);
+  const seat = p && p['Thần đồ'] && p['Thần đồ']['Thần vị'];
+  if (seat && GOD_LEVEL[seat['Thần giai']]) lv = Math.max(lv, GOD_LEVEL[seat['Thần giai']]);
+  if (!seat && p && GOD_LEVEL[p['Thần giai']]) lv = Math.max(lv, GOD_LEVEL[p['Thần giai']]);
+  const lt = limitTierOf(p, part);
+  if (lt && lv === 99) return LIMIT_TIER_POOL[lt];
+  return nicePool(linInterp(SOUL_POOL_PTS, Math.max(0, lv)));
+}
+
+// ───────── Thâm Lam Cộng Điểm · Bản Tăng Cường (Phần 1) ─────────
 const PTS_CATS = Object.freeze(['Tu vi', 'Thể phách', 'Tinh thần', 'Hồn kỹ', 'Kỹ nghệ']);
 const PTS_CAT_ALIAS = Object.freeze({ '修为': 'Tu vi', '体魄': 'Thể phách', '精神': 'Tinh thần', '魂技': 'Hồn kỹ', '技艺': 'Kỹ nghệ' });
+const BOARD_GROUPS = Object.freeze(['Tu vi', 'Võ Hồn', 'Hoàn cốt', 'Thần thức', 'Khí vận', 'Kỹ nghệ']);
+const BOARD_GROUP_LABELS = Object.freeze({
+  'Tu vi': 'Tu vi',
+  'Võ Hồn': 'Võ Hồn',
+  'Hoàn cốt': 'Hoàn Cốt',
+  'Thần thức': 'Thần Thức',
+  'Khí vận': 'Khí Vận',
+  'Kỹ nghệ': 'Nghệ Kỹ',
+});
+
 const PTS_LAYERS_DEF = Object.freeze(['Nhập môn', 'Tiểu thành', 'Đại thành', 'Viên mãn', 'Phá hạn', 'Hóa cảnh', 'Cực đạo']);
 const PTS_COSTS_DEF = Object.freeze([10, 25, 60, 140, 320, 700, 1500]);
 const PTS_SOUL_DEF = Object.freeze([
   { "Đến": 10, "Điểm": 4 }, { "Đến": 20, "Điểm": 6 }, { "Đến": 30, "Điểm": 10 }, { "Đến": 40, "Điểm": 16 },
   { "Đến": 50, "Điểm": 24 }, { "Đến": 60, "Điểm": 36 }, { "Đến": 70, "Điểm": 55 }, { "Đến": 80, "Điểm": 85 },
   { "Đến": 90, "Điểm": 130 }, { "Đến": 94, "Điểm": 200 }, { "Đến": 98, "Điểm": 320 }, { "Đến": 99, "Điểm": 500 },
+  { "Đến": 109, "Điểm": 650 }, { "Đến": 119, "Điểm": 950 }, { "Đến": 134, "Điểm": 1350 }, { "Đến": 150, "Điểm": 1800 },
 ]);
+
+const EX_PRICE_TIERS = Object.freeze(['Sảng văn', 'Tiêu chuẩn', 'Chậm nhiệt']);
+const EX_PRICE_ALIAS = Object.freeze({ '爽文': 'Sảng văn', '标准': 'Tiêu chuẩn', '慢热': 'Chậm nhiệt' });
+const EX_PRICE_MUL = Object.freeze({ 'Sảng văn': 0.4, 'Tiêu chuẩn': 1.0, 'Chậm nhiệt': 1.8 });
+const EX_GAIN_MUL = Object.freeze({ 'Sảng văn': 2.0, 'Tiêu chuẩn': 1.0, 'Chậm nhiệt': 0.8 });
+const EX_RATE_DESC = Object.freeze({
+  'Sảng văn': 'Hao điểm thăng cấp ×0.4 (giảm 60%) · Điểm bảo đảm ×2.0',
+  'Tiêu chuẩn': 'Hao điểm thăng cấp ×1.0 (nguyên giá) · Điểm bảo đảm ×1.0',
+  'Chậm nhiệt': 'Hao điểm thăng cấp ×1.8 (chậm nhiệt) · Điểm bảo đảm ×0.8',
+});
+const EX_TURN_CAPS = Object.freeze({ 1: 120, 2: 260, 3: 520, 4: 1000, 5: 2500 });
+
+const BLOOD_SOURCES = Object.freeze(['Thủy Nguyên', 'Đích Nguyên', 'Vương Mạch', 'Chân Mạch', 'Chi Mạch', 'Dư Mạch']);
+const BLOOD_TIERS = Object.freeze(['Thái Sơ', 'Chí Tôn', 'Đế Hoàng', 'Chân Linh', 'Linh Huyết', 'Phàm Huyết']);
+const QUALITY_STEPS = Object.freeze(['Phế', 'Phổ thông', 'Ưu tú', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp']);
+const QUALITY_COSTS = Object.freeze({ 'Phế': 20, 'Phổ thông': 35, 'Ưu tú': 85, 'Đỉnh cấp': 220, 'Thần cấp': 480 });
+const QUALITY_GATES = Object.freeze({ 'Phổ thông': 1, 'Ưu tú': 1, 'Đỉnh cấp': 1, 'Thần cấp': 50, 'Siêu Thần cấp': 70 });
+const GOD_RANK_STEPS = Object.freeze(['Thần quan', 'Thần cấp ba', 'Thần cấp hai', 'Thần cấp một', 'Chuẩn Thần Vương', 'Thần Vương']);
+const GOD_RANK_COSTS = Object.freeze({ 'Thần quan': 620, 'Thần cấp ba': 950, 'Thần cấp hai': 1450, 'Thần cấp một': 2200, 'Chuẩn Thần Vương': 3200 });
+
+// Chuỗi phản tổ huyết hệ chuẩn (khớp tên tiêu chuẩn ZOD để vượt qua kiểm tra guardBloods)
+const CANON_BLOOD_CHAINS = Object.freeze([
+  { "Huyết hệ": 'Long Tộc', "Chuỗi": { "Chi Mạch": 'Á Long Huyết Mạch', "Chân Mạch": 'Hoàng Kim Long Huyết Mạch', "Vương Mạch": 'Sơn Long Vương Huyết Mạch', "Đích Nguyên": 'Kim Long Vương Huyết Mạch', "Thủy Nguyên": 'Long Thần Huyết Mạch' } },
+  { "Huyết hệ": 'Long Tộc', "Chuỗi": { "Chân Mạch": 'Quang Minh Thánh Long Huyết Mạch', "Vương Mạch": 'Quang Minh Long Vương Huyết Mạch', "Đích Nguyên": 'Ngân Long Vương Huyết Mạch', "Thủy Nguyên": 'Long Thần Huyết Mạch' } },
+  { "Huyết hệ": 'Sáng Thế Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Sinh Mệnh Thân Hòa Huyết Mạch', "Chân Mạch": 'Sinh Mệnh Cổ Thụ Chân Mạch', "Vương Mạch": 'Sinh Mệnh Cổ Thần Vương Mạch', "Đích Nguyên": 'Sinh Mệnh Nữ Thần Huyết Mạch', "Thủy Nguyên": 'Sáng Thế Thần Huyết Mạch' } },
+  { "Huyết hệ": 'Sáng Thế Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Hủy Diệt Lôi Nguyên Chi Mạch', "Chân Mạch": 'Tịch Diệt Tử Lôi Chân Mạch', "Vương Mạch": 'Hủy Diệt Cổ Thần Vương Mạch', "Đích Nguyên": 'Hủy Diệt Chi Thần Huyết Mạch', "Thủy Nguyên": 'Sáng Thế Thần Huyết Mạch' } },
+  { "Huyết hệ": 'Tu La Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Sát Thần Huyết Mạch', "Chân Mạch": 'Tu La Kiếm Thần Chân Mạch', "Vương Mạch": 'Tu La Thần Huyết Mạch', "Đích Nguyên": 'Tu La Thần Vương Đích Huyết', "Thủy Nguyên": 'Tu La Bản Nguyên Huyết Mạch' } },
+  { "Huyết hệ": 'Hải Thần Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Hải Thần Chi Mạch', "Chân Mạch": 'Hãn Hải Thần Linh Chân Mạch', "Vương Mạch": 'Hải Thần Huyết Mạch', "Đích Nguyên": 'Hải Thần Thần Chủ Đích Huyết', "Thủy Nguyên": 'Hải Thần Bản Nguyên Huyết Mạch' } },
+  { "Huyết hệ": 'Thiên Sứ Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Thần Thánh Thiên Sứ Huyết Mạch', "Chân Mạch": 'Sí Vũ Thiên Sứ Chân Mạch', "Vương Mạch": 'Lục Dực Thiên Sứ Huyết Mạch', "Đích Nguyên": 'Thần Thánh Thiên Sứ Đích Huyết', "Thủy Nguyên": 'Thiên Sứ Thần Huyết Mạch' } },
+  { "Huyết hệ": 'Phượng Hoàng Nhất Mạch', "Chuỗi": { "Chân Mạch": 'Hỏa Phượng Hoàng Huyết Mạch', "Vương Mạch": 'Thập Thủ Hỏa Phượng Hoàng Huyết Mạch', "Đích Nguyên": 'Phượng Hoàng Chân Huyết', "Thủy Nguyên": 'Thái Sơ Tổ Hoàng Huyết Mạch' } },
+  { "Huyết hệ": 'Thụy Thú Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Thụy Thú Quyến Thuộc Huyết Mạch', "Chân Mạch": 'Kim Nghê Thụy Thú Chân Mạch', "Vương Mạch": 'Tam Nhãn Kim Nghê Huyết Mạch', "Đích Nguyên": 'Đế Hoàng Thụy Thú Huyết Mạch', "Thủy Nguyên": 'Thái Sơ Vận Mệnh Thụy Thú Huyết' } },
+  { "Huyết hệ": 'Lam Ngân Hoàng', "Chuỗi": { "Chi Mạch": 'Lam Ngân Vương Huyết Mạch', "Chân Mạch": 'Lam Ngân Hoàng Huyết Mạch', "Vương Mạch": 'Hoàng Kim Cổ Thụ Huyết Mạch', "Đích Nguyên": 'Hoàng Kim Cổ Thụ Đích Huyết', "Thủy Nguyên": 'Thái Sơ Thế Giới Thụ Huyết Mạch' } },
+  { "Huyết hệ": 'Băng Thiên Tuyết Nữ', "Chuỗi": { "Chi Mạch": 'Cực Bắc Băng Linh Huyết Mạch', "Chân Mạch": 'Tuyết Nữ Huyết Mạch', "Vương Mạch": 'Băng Thiên Tuyết Nữ Huyết Mạch', "Đích Nguyên": 'Cực Bắc Tuyết Đế Đích Huyết', "Thủy Nguyên": 'Thái Sơ Huyền Băng Thần Mạch' } },
+  { "Huyết hệ": 'Tỷ Mông Nhất Mạch', "Chuỗi": { "Chân Mạch": 'Tỷ Mông Cự Thú Huyết Mạch', "Vương Mạch": 'Hoàng Kim Tỷ Mông Huyết Mạch', "Đích Nguyên": 'Tử Tinh Tỷ Mông Huyết Mạch', "Thủy Nguyên": 'Thái Sơ Xé Trời Tỷ Mông Huyết' } },
+  { "Huyết hệ": 'Thái Thản Cự Viên', "Chuỗi": { "Chi Mạch": 'Thái Thản Duệ Huyết Mạch', "Chân Mạch": 'Thái Thản Cự Viên Huyết Mạch', "Vương Mạch": 'Cự Ma Thái Thản Huyết Mạch' } },
+  { "Huyết hệ": 'Thiên Thanh Ngưu Mãng', "Chuỗi": { "Chi Mạch": 'Thanh Mãng Duệ Huyết Mạch', "Chân Mạch": 'Thiên Thanh Mãng Huyết Mạch', "Vương Mạch": 'Thiên Thanh Ngưu Mãng Huyết Mạch' } },
+  { "Huyết hệ": 'Băng Bích Đế Hoàng Hạt', "Chuỗi": { "Chi Mạch": 'Hàn Hạt Chi Mạch', "Chân Mạch": 'Băng Bích Hạt Huyết Mạch', "Vương Mạch": 'Băng Bích Đế Hoàng Hạt Huyết Mạch' } },
+  { "Huyết hệ": 'Ám Kim Khủng Trảo Hùng', "Chuỗi": { "Chi Mạch": 'Khủng Trảo Hùng Chi Mạch', "Chân Mạch": 'Ám Kim Khủng Trảo Hùng Huyết Mạch', "Vương Mạch": 'Ám Kim Khủng Trảo Hùng Vương Huyết Mạch' } },
+  { "Huyết hệ": 'Thâm Hải Ma Kình', "Chuỗi": { "Chi Mạch": 'Ma Kình Duệ Huyết Mạch', "Chân Mạch": 'Thâm Hải Ma Kình Huyết Mạch', "Vương Mạch": 'Thâm Hải Ma Kình Vương Huyết Mạch' } },
+  { "Huyết hệ": 'Thâm Hồng Nhất Mạch', "Chuỗi": { "Chi Mạch": 'Thâm Uyên Ma Duệ Huyết Mạch', "Vương Mạch": 'Thâm Uyên Đế Quân Huyết Mạch', "Đích Nguyên": 'Thâm Uyên Thánh Quân Huyết Mạch', "Thủy Nguyên": 'Thâm Hồng Chi Mẫu Huyết Mạch' } },
+]);
+
+// Thang tôi luyện niên hạn 11 bậc cho Hồn hoàn hiện có
+const RING_YEAR_LADDER = Object.freeze([
+  { "Mục tiêu": 100, "Tên": 'Hoàn Vàng trăm năm', "Phí": 14, "Ngưỡng": 1, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 500, "Tên": 'Hoàn Vàng năm trăm năm', "Phí": 20, "Ngưỡng": 1, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 1200, "Tên": 'Hoàn Tím nghìn năm', "Phí": 28, "Ngưỡng": 1, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 5000, "Tên": 'Hoàn Tím năm nghìn năm', "Phí": 42, "Ngưỡng": 1, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 12000, "Tên": 'Hoàn Đen vạn năm', "Phí": 60, "Ngưỡng": 1, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 30000, "Tên": 'Hoàn Đen ba vạn năm', "Phí": 85, "Ngưỡng": 30, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 60000, "Tên": 'Hoàn Đen sáu vạn năm', "Phí": 120, "Ngưỡng": 40, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 100000, "Tên": 'Hoàn Đỏ mười vạn năm', "Phí": 175, "Ngưỡng": 50, "Hung thú": false, "Màu": null },
+  { "Mục tiêu": 200000, "Tên": 'Hoàn Cam Kim hung thú hai mươi vạn năm', "Phí": 250, "Ngưỡng": 65, "Hung thú": true, "Màu": null },
+  { "Mục tiêu": 500000, "Tên": 'Hoàn Kim hung thú năm mươi vạn năm', "Phí": 350, "Ngưỡng": 75, "Hung thú": true, "Màu": null },
+  { "Mục tiêu": 1000000, "Tên": 'Hoàn Kim Cực Quang triệu năm', "Phí": 480, "Ngưỡng": 85, "Hung thú": false, "Màu": 'Cực quang' },
+]);
+
+// Thang tôi luyện niên hạn 8 bậc cho Hồn cốt hiện có
+const BONE_YEAR_LADDER = Object.freeze([
+  { "Mục tiêu": 2000, "Tên": 'Hồn cốt hai nghìn năm', "Phí": 22, "Ngưỡng": 1 },
+  { "Mục tiêu": 10000, "Tên": 'Hồn cốt vạn năm', "Phí": 42, "Ngưỡng": 1 },
+  { "Mục tiêu": 30000, "Tên": 'Hồn cốt ba vạn năm', "Phí": 68, "Ngưỡng": 1 },
+  { "Mục tiêu": 60000, "Tên": 'Hồn cốt sáu vạn năm', "Phí": 100, "Ngưỡng": 30 },
+  { "Mục tiêu": 100000, "Tên": 'Hồn cốt Hồng Ngọc mười vạn năm', "Phí": 155, "Ngưỡng": 50 },
+  { "Mục tiêu": 200000, "Tên": 'Hồn cốt Hung thú hai mươi vạn năm', "Phí": 230, "Ngưỡng": 65 },
+  { "Mục tiêu": 500000, "Tên": 'Hồn cốt Thần Uy năm mươi vạn năm', "Phí": 330, "Ngưỡng": 75 },
+  { "Mục tiêu": 1000000, "Tên": 'Thần cốt Cực Đạo triệu năm', "Phí": 460, "Ngưỡng": 85 },
+]);
+
+// Thang thăng giai niên hạn 7 bậc cho Hồn linh hiện có
+const SPIRIT_YEAR_LADDER = Object.freeze([
+  { "Mục tiêu": 1500, "Tên": 'Hồn linh nghìn năm', "Phí": 24, "Ngưỡng": 1, "Hung thú": false },
+  { "Mục tiêu": 10000, "Tên": 'Hồn linh vạn năm linh trí', "Phí": 48, "Ngưỡng": 1, "Hung thú": false },
+  { "Mục tiêu": 50000, "Tên": 'Hồn linh năm vạn năm', "Phí": 85, "Ngưỡng": 30, "Hung thú": false },
+  { "Mục tiêu": 100000, "Tên": 'Hồn linh mười vạn năm thông linh', "Phí": 145, "Ngưỡng": 50, "Hung thú": false },
+  { "Mục tiêu": 200000, "Tên": 'Hồn linh Hung thú hai mươi vạn năm', "Phí": 230, "Ngưỡng": 65, "Hung thú": true },
+  { "Mục tiêu": 500000, "Tên": 'Hồn linh Hung thú năm mươi vạn năm', "Phí": 330, "Ngưỡng": 75, "Hung thú": true },
+  { "Mục tiêu": 1000000, "Tên": 'Hồn linh cấp Thần Linh triệu năm', "Phí": 460, "Ngưỡng": 85, "Hung thú": true },
+]);
+
+// Thang đột phá Tinh thần thức hải 9 bậc
+const SPIRIT_SEA_LADDER = Object.freeze([
+  { "Mục tiêu": 120, "Tên": 'Linh Nguyên Cảnh Viên Mãn', "Phí": 18, "Ngưỡng": 1 },
+  { "Mục tiêu": 250, "Tên": 'Linh Thông Cảnh Sơ Giai', "Phí": 28, "Ngưỡng": 1 },
+  { "Mục tiêu": 650, "Tên": 'Linh Thông Cảnh Viên Mãn', "Phí": 42, "Ngưỡng": 1 },
+  { "Mục tiêu": 1500, "Tên": 'Linh Hải Cảnh Sơ Giai', "Phí": 62, "Ngưỡng": 1 },
+  { "Mục tiêu": 4200, "Tên": 'Linh Hải Cảnh Viên Mãn', "Phí": 90, "Ngưỡng": 30 },
+  { "Mục tiêu": 8500, "Tên": 'Linh Uyên Cảnh Sơ Giai', "Phí": 130, "Ngưỡng": 40 },
+  { "Mục tiêu": 16500, "Tên": 'Linh Uyên Cảnh Viên Mãn', "Phí": 175, "Ngưỡng": 50 },
+  { "Mục tiêu": 26000, "Tên": 'Linh Vực Cảnh Sơ Giai', "Phí": 235, "Ngưỡng": 65 },
+  { "Mục tiêu": 50000, "Tên": 'Thần Nguyên Cảnh', "Phí": 310, "Ngưỡng": 80 },
+]);
+
+// Thang công pháp 6 bậc (các bậc cao đều giữ từ khóa "Viên mãn" để đảm bảo chiến lực thẻ chính không tụt)
+const ART_LADDER = Object.freeze([
+  { "Độ thuần thục": 'Tiểu thành', "Số tầng": 'Đệ nhị trọng', "Tăng tốc": 20, "Tự động": 20, "Hồi khí": 15, "Phí": 25, "Ngưỡng": 1 },
+  { "Độ thuần thục": 'Tinh thông', "Số tầng": 'Đệ tứ trọng', "Tăng tốc": 42, "Tự động": 35, "Hồi khí": 35, "Phí": 45, "Ngưỡng": 1 },
+  { "Độ thuần thục": 'Đại thành', "Số tầng": 'Đệ lục trọng', "Tăng tốc": 72, "Tự động": 50, "Hồi khí": 75, "Phí": 75, "Ngưỡng": 30 },
+  { "Độ thuần thục": 'Viên mãn', "Số tầng": 'Đệ thất trọng', "Tăng tốc": 108, "Tự động": 70, "Hồi khí": 130, "Phí": 120, "Ngưỡng": 45 },
+  { "Độ thuần thục": 'Viên mãn · Phá hạn', "Số tầng": 'Đệ cửu trọng', "Tăng tốc": 150, "Tự động": 85, "Hồi khí": 240, "Phí": 185, "Ngưỡng": 60 },
+  { "Độ thuần thục": 'Viên mãn · Cực đạo', "Số tầng": 'Đệ thập trọng', "Tăng tốc": 200, "Tự động": 100, "Hồi khí": 450, "Phí": 280, "Ngưỡng": 75 },
+]);
+
+const MOVE_LADDER = Object.freeze([
+  { "Độ thuần thục": 'Tiểu thành', "Tăng ích": 8, "Phí": 32, "Ngưỡng": 1 },
+  { "Độ thuần thục": 'Đại thành', "Tăng ích": 14, "Phí": 85, "Ngưỡng": 30 },
+  { "Độ thuần thục": 'Viên mãn', "Tăng ích": 22, "Phí": 155, "Ngưỡng": 50 },
+]);
+
+const PHYSIQUE_ART_NAME = 'Thâm Lam Bất Diệt Thể';
+const PHYSIQUE_MOVE_NAME = 'Thâm Lam Bá Thể Kình';
+const PHYSIQUE_STAGES = Object.freeze([
+  null,
+  { "Tầng bậc": 'Tiểu thành', "Tăng ích thường thái": 5, "Thuần thục công pháp": 'Tiểu thành', "Số tầng": 'Đệ nhị trọng', "Tăng tốc": 25, "Tự động": 20, "Hồi khí": 30, "Thuần thục tuyệt học": null },
+  { "Tầng bậc": 'Đại thành', "Tăng ích thường thái": 8, "Thuần thục công pháp": 'Đại thành', "Số tầng": 'Đệ tứ trọng', "Tăng tốc": 55, "Tự động": 35, "Hồi khí": 70, "Thuần thục tuyệt học": null },
+  { "Tầng bậc": 'Viên mãn', "Tăng ích thường thái": 12, "Thuần thục công pháp": 'Viên mãn', "Số tầng": 'Đệ lục trọng', "Tăng tốc": 85, "Tự động": 55, "Hồi khí": 120, "Thuần thục tuyệt học": 'Sơ thành' },
+  { "Tầng bậc": 'Phá hạn', "Tăng ích thường thái": 16, "Thuần thục công pháp": 'Viên mãn · Phá hạn', "Số tầng": 'Đệ bát trọng', "Tăng tốc": 115, "Tự động": 70, "Hồi khí": 180, "Thuần thục tuyệt học": 'Tiểu thành' },
+  { "Tầng bậc": 'Hóa cảnh', "Tăng ích thường thái": 22, "Thuần thục công pháp": 'Viên mãn · Hóa cảnh', "Số tầng": 'Đệ cửu trọng', "Tăng tốc": 155, "Tự động": 85, "Hồi khí": 280, "Thuần thục tuyệt học": 'Đại thành' },
+  { "Tầng bậc": 'Cực đạo', "Tăng ích thường thái": 30, "Thuần thục công pháp": 'Viên mãn · Cực đạo', "Số tầng": 'Đệ thập trọng', "Tăng tốc": 200, "Tự động": 100, "Hồi khí": 450, "Thuần thục tuyệt học": 'Viên mãn' },
+]);
+
+const LUCK_UP_ORDER = Object.freeze(['Trắng', 'Vàng', 'Tím', 'Đỏ', 'Kim', 'Thải']);
+const LUCK_UP_META = Object.freeze({
+  "Vàng": { "Phí": 38, "Ngưỡng": 1 },
+  "Tím": { "Phí": 75, "Ngưỡng": 1 },
+  "Đỏ": { "Phí": 140, "Ngưỡng": 30 },
+  "Kim": { "Phí": 250, "Ngưỡng": 50 },
+  "Thải": { "Phí": 460, "Ngưỡng": 70 },
+});
+const MECH_ORDER = Object.freeze(['Trắng', 'Vàng', 'Tím', 'Đen', 'Đỏ']);
+const MECH_META = Object.freeze({
+  "Vàng": { "Phí": 70, "Ngưỡng": 1 },
+  "Tím": { "Phí": 140, "Ngưỡng": 30 },
+  "Đen": { "Phí": 260, "Ngưỡng": 50 },
+  "Đỏ": { "Phí": 480, "Ngưỡng": 70 },
+});
+
+function bloodSrcNo(s) {
+  const i = BLOOD_SOURCES.indexOf(s);
+  return i < 0 ? 5 : i;
+}
+function bloodTier(src, purity) {
+  return BLOOD_TIERS[Math.min(5, bloodSrcNo(src) + (isNum(purity) && purity >= 30 ? 0 : 1))];
+}
+function finiteOr(val, fallback) {
+  if (val == null || val === '' || typeof val === 'boolean') return fallback;
+  const n = typeof val === 'number' ? val : Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+function exPriceMul(A) {
+  const k = A && EX_PRICE_TIERS.includes(A['Mức tỉ lệ']) ? A['Mức tỉ lệ'] : 'Tiêu chuẩn';
+  return EX_PRICE_MUL[k] || 1.0;
+}
+function exGainMul(A) {
+  const k = A && EX_PRICE_TIERS.includes(A['Mức tỉ lệ']) ? A['Mức tỉ lệ'] : 'Tiêu chuẩn';
+  return EX_GAIN_MUL[k] || 1.0;
+}
+function exCost(base, A) {
+  return Math.max(1, Math.round(Number(base || 1) * exPriceMul(A)));
+}
+
+function exHeroEffLv(h) {
+  if (!h || typeof h !== 'object') return 10;
+  if (isTrueGod(h)) return Math.max(100, isNum(h['Cấp bậc Hồn lực']) ? Math.round(h['Cấp bậc Hồn lực']) : 100);
+  if (h['Thần giai'] === 'Thần quan') return Math.max(99, isNum(h['Cấp bậc Hồn lực']) ? Math.round(h['Cấp bậc Hồn lực']) : 99);
+  if (isNum(h['Cấp bậc Hồn lực']) && h['Cấp bậc Hồn lực'] >= 0) return Math.round(h['Cấp bậc Hồn lực']);
+  if (isNum(h['Niên hạn tu vi']) && h['Niên hạn tu vi'] > 0) {
+    if (h['Hung thú'] && h['Niên hạn tu vi'] >= 200000) return 99;
+    return Math.max(10, realmLvOfPower(beastBasePower(h['Niên hạn tu vi'], !!h['Hung thú'])));
+  }
+  return 10;
+}
+
+function exHasDivineBypass(h) {
+  if (!gfIsPlainObj(h)) return false;
+  if (isTrueGod(h) || h['Xuất thân'] === 'Thần chỉ' || Boolean(h['Thần giai']) || Boolean(h['Thần đồ'] && h['Thần đồ']['Thần vị'])) return true;
+  for (const [, w] of entriesOf(h['Võ Hồn'])) {
+    if (w && Array.isArray(w['Hồn hoàn']) && w['Hồn hoàn'].some((r) => r && r['Thần cấp'])) return true;
+  }
+  return false;
+}
+
+function exGateReason(h, reqLv, targetLabel) {
+  const need = Number(reqLv) || 1;
+  if (need <= 1) return null;
+  const cur = exHeroEffLv(h);
+  if (cur >= need) return null;
+  const map = { 30: 'Hồn Tôn cấp 30', 40: 'Hồn Tông cấp 40', 45: 'Hồn Tông cấp 45', 50: 'Hồn Vương cấp 50', 60: 'Hồn Đế cấp 60', 65: 'Hồn Đế cấp 65', 70: 'Hồn Thánh cấp 70', 75: 'Hồn Thánh cấp 75', 80: 'Hồn Đấu La cấp 80', 85: 'Hồn Đấu La cấp 85', 90: 'Phong Hào Đấu La cấp 90', 99: 'Cực Hạn Đấu La cấp 99' };
+  return `Bình cảnh tu vi: Cần đạt ${map[need] || `cấp ${need}`} để mở khóa ${targetLabel || 'bậc tiếp theo'}`;
+}
+
+function exNonBloodSouls(h) {
+  return entriesOf(h && h['Võ Hồn']).filter(([, w]) => w && typeof w === 'object' && w['Hình thái'] !== 'Huyết mạch');
+}
+function exMaxMortalRings(h) {
+  const list = exNonBloodSouls(h);
+  if (!list.length) return 0;
+  return list.reduce((m, [, w]) => Math.max(m, (Array.isArray(w['Hồn hoàn']) ? w['Hồn hoàn'].filter((r) => r && !r['Thần cấp']).length : 0)), 0);
+}
 
 function ptsRulesObj(rules) {
   return rules || (typeof GF_PTS_RULES !== 'undefined' ? GF_PTS_RULES : null);
@@ -2860,90 +3235,11 @@ function ptsLayerCosts(rules) {
   const arr = r && (r['Mỗi tầng cần'] || r['每层所需']);
   return (Array.isArray(arr) && arr.length) ? arr : PTS_COSTS_DEF;
 }
-function ptsIsSoulRow(name, it) {
-  const cat = it && (it['Hạng mục'] || it['类别']);
-  const tier = String((it && (it['Tầng bậc'] || it['层次'])) || '');
-  return (name === 'Hồn lực' || name === '魂力') && (!it || cat === 'Tu vi' || cat === '修为' || /(?:Cấp\s*\d+|\d+\s*(?:cấp|级))/iu.test(tier));
-}
-function ptsSoulLevel(it, stat) {
-  const tier = String((it && (it['Tầng bậc'] || it['层次'])) || '');
-  const m = /(?:Cấp\s*(\d+)|(\d+)\s*(?:cấp|级))/iu.exec(tier);
-  if (m) return Number(m[1] || m[2]);
-  const h = stat && stat['Nhân vật chính'];
-  const hl = h && Number(h['Cấp bậc Hồn lực'] != null ? h['Cấp bậc Hồn lực'] : h['魂力等级']);
-  return Number.isFinite(hl) && hl >= 1 ? Math.round(hl) : 1;
-}
-function ptsSoulCost(lv, rules) {
-  const r = ptsRulesObj(rules);
-  const hl = r && (r['Hồn lực'] || r['魂力']);
-  const table = (hl && Array.isArray(hl['Mỗi cấp cần'] || hl['每级所需']) && (hl['Mỗi cấp cần'] || hl['每级所需']).length)
-    ? (hl['Mỗi cấp cần'] || hl['每级所需'])
-    : PTS_SOUL_DEF;
-  for (const row of table) {
-    const cap = row['Đến'] != null ? row['Đến'] : row['到'];
-    const pt = row['Điểm'] != null ? row['Điểm'] : row['点数'];
-    if (lv <= cap) return pt;
+function ptsSoulBaseCost(lv) {
+  for (const row of PTS_SOUL_DEF) {
+    if (lv <= row['Đến']) return row['Điểm'];
   }
-  const last = table[table.length - 1];
-  return last['Điểm'] != null ? last['Điểm'] : last['点数'];
-}
-function ptsCostOf(name, it, stat, rules) {
-  if (ptsIsSoulRow(name, it)) return ptsSoulCost(ptsSoulLevel(it, stat), rules);
-  const layers = ptsLayers(rules), costs = ptsLayerCosts(rules);
-  const idx = layers.indexOf(it && (it['Tầng bậc'] || it['层次']));
-  return costs[idx >= 0 ? idx : 0] || costs[costs.length - 1];
-}
-
-/** Kiểm tra một mục trên bảng có đang kẹt bình cảnh (chạm 100% không thể tấn giai tiếp); không kẹt trả về null */
-function ptsLockOf(name, it, stat, _rules) {
-  const h = (stat && stat['Nhân vật chính']) || {};
-  if (ptsIsSoulRow(name, it)) {
-    const lv = ptsSoulLevel(it, stat);
-    const rawSouls = h['Võ Hồn'] || h['武魂'] || {};
-    const souls = Object.values(rawSouls).filter((w) => w && typeof w === 'object'
-      && w['Hình thái'] !== 'Huyết mạch' && w['Hạng mục'] !== 'Huyết mạch' && w['类别'] !== '血脉');
-    const maxRings = souls.reduce((m, w) => {
-      const rings = w['Hồn hoàn'] || w['魂环'];
-      return Math.max(m, Array.isArray(rings) ? rings.length : 0);
-    }, 0);
-    if (maxRings < 9) {
-      const cap = (maxRings + 1) * 10;
-      if (lv >= cap) {
-        return {
-          "Kẹt tại": cap,
-          "Giải thích": `Đã chạm bình cảnh Hồn hoàn cấp ${cap} (hiện nhiều nhất ${maxRings} hoàn), phải hấp thụ Hồn hoàn hoặc dung hợp Hồn linh trong chính văn trước`,
-        };
-      }
-    }
-    if (lv >= 99) {
-      return {
-        "Kẹt tại": 99,
-        "Giải thích": 'Đã đạt đỉnh phong Cực Hạn Đấu La cấp 99, phải ngưng tụ Thần vị trong chính văn mới có thể siêu thoát',
-      };
-    }
-    return null;
-  }
-  const origin = h['Xuất thân'] || h['出身'];
-  const form = h['Hình thái'] || h['形态'];
-  const fierce = !!(h['Hung thú'] || h['凶兽']);
-  if ((name === 'Niên hạn tu vi' || name === '修为年限') && origin === 'Hồn thú' && form === 'Thân thú') {
-    const years = Number(h['Niên hạn tu vi'] != null ? h['Niên hạn tu vi'] : h['修为年限']) || 0;
-    if (!fierce && years >= 90000 && years < 100000) {
-      return {
-        "Kẹt tại": 'Thiên kiếp 10 vạn năm',
-        "Giải thích": 'Đã cận kề đại hạn 10 vạn năm, phải độ thiên kiếp trong chính văn (thành Hung thú hoặc phá 10 vạn năm) mới mở khóa',
-      };
-    }
-  }
-  const layers = ptsLayers(_rules);
-  const curTier = it && (it['Tầng bậc'] || it['层次']);
-  if (curTier === layers[layers.length - 1]) {
-    return {
-      "Kẹt tại": curTier,
-      "Giải thích": `Đã đạt cảnh giới tối cao «${curTier}», không thể tiếp tục cộng điểm`,
-    };
-  }
-  return null;
+  return 1800;
 }
 
 function ptsDefaultPanelFor(stat, rules) {
@@ -2955,109 +3251,1862 @@ function ptsDefaultPanelFor(stat, rules) {
     { "Tên mục": 'Thể phách', "Hạng mục": 'Thể phách' },
     { "Tên mục": 'Tinh thần lực', "Hạng mục": 'Tinh thần' },
   ];
-  const h = stat && stat['Nhân vật chính'];
-  const rawLv = h && (h['Cấp bậc Hồn lực'] != null ? h['Cấp bậc Hồn lực'] : h['魂力等级']);
-  const lv = Math.max(1, Math.min(99, Math.round(Number(rawLv) || 1)));
+  const rawLv = stat && stat['Nhân vật chính'] ? stat['Nhân vật chính']['Cấp bậc Hồn lực'] : null;
+  const lv = clampN(Math.round(finiteOr(rawLv, 10)), 0, 150);
   const out = {};
   for (const row of list) {
     const nm = row['Tên mục'] || row['项名'];
-    const cat = PTS_CAT_ALIAS[row['Hạng mục'] || row['类别']] || row['Hạng mục'] || row['类别'] || 'Kỹ nghệ';
-    out[nm] = { "Hạng mục": cat, "Tầng bậc": (nm === 'Hồn lực' || nm === '魂力') ? `Cấp ${lv}` : 'Nhập môn', "Tiến độ": 0, "Đã đầu tư": 0 };
+    const rawCat = row['Hạng mục'] || row['类别'];
+    const cat = PTS_CAT_ALIAS[rawCat] || rawCat || 'Kỹ nghệ';
+    out[nm] = { "Hạng mục": cat, "Tầng bậc": nm === 'Hồn lực' ? `Cấp ${lv}` : 'Nhập môn', "Tiến độ": 0, "Đã đầu tư": 0 };
   }
   return out;
 }
 
-/** Kết toán cộng điểm từng điểm một: đụng bình cảnh dừng ở 100% không trừ dư; đột phá tự ghi Chờ nhập sổ (Nguồn gốc: "Cộng điểm") */
-function ptsSpend(stat, payload, rules) {
-  const G = stat && stat['Bàn tay vàng'];
-  const A = G && G['Cộng điểm'];
-  if (!G || !A || !gfIsPlainObj(A['Bảng'])) return { ok: false, why: 'Không tìm thấy bảng cộng điểm' };
-  const name = String((payload && (payload['Mục'] !== undefined ? payload['Mục'] : payload['项'])) || '').trim();
-  const it = A['Bảng'][name];
-  if (!it) return { ok: false, why: `Trên bảng không có mục «${name}»` };
-  if ((A['Khả dụng'] || 0) < 1) return { ok: false, why: 'Điểm khả dụng không đủ' };
+const PANEL_MAIN_SKIP = new Set(['Hồn lực', 'Tinh thần lực', 'Niên hạn tu vi', 'Cảm nhận linh giác', 'Ngưng luyện Thần lực', 'Thần thức']);
+const PHYSIQUE_ROW_NAMES = new Set(['Thể phách', 'Thể phách thân thú', 'Sức chứa Thần khu', 'Nhục thân', 'Rèn thể']);
 
-  const preLock = ptsLockOf(name, it, stat, rules);
-  if (preLock && (it['Tiến độ'] || 0) >= 100) return { ok: false, lock: true, why: preLock['Giải thích'] };
+function primaryPhysiqueKey(panel) {
+  if (!gfIsPlainObj(panel)) return null;
+  let bestKey = null;
+  let bestIdx = -1;
+  for (const [k, it] of Object.entries(panel)) {
+    if (!gfIsPlainObj(it) || !PHYSIQUE_ROW_NAMES.has(String(k).trim())) continue;
+    const idx = Math.max(0, PTS_LAYERS_DEF.indexOf(it['Tầng bậc']));
+    if (idx > bestIdx) {
+      bestIdx = idx;
+      bestKey = k;
+    }
+  }
+  if (bestKey) return bestKey;
+  for (const [k, it] of Object.entries(panel)) {
+    if (!gfIsPlainObj(it) || PANEL_MAIN_SKIP.has(k) || k === 'Thân pháp') continue;
+    if (it['Hạng mục'] === 'Thể phách') return k;
+  }
+  return null;
+}
 
-  const rawWant = payload && (payload['Điểm'] !== undefined ? payload['Điểm'] : payload['点']);
-  const want = Math.min(Math.max(1, Math.floor(Number(rawWant) || 1)), A['Khả dụng']);
-  const layers = ptsLayers(rules);
-  let spent = 0, leveled = 0, hitLock = null;
-  const fromTier = it['Tầng bậc'];
+/** Bảng Thể phách đột phá 6 bậc đi thẳng vào Chiến lực thường thái và Tự động tu luyện của Tu Hành Bạ (Tiểu thành +5% → Đại thành +8% → Viên mãn +12% → Phá hạn +16% → Hóa cảnh +22% → Cực đạo +30%) */
+function exPhysiqueStageFromPanel(A) {
+  const panel = (A && gfIsPlainObj(A['Bảng'])) ? A['Bảng'] : {};
+  const pKey = primaryPhysiqueKey(panel);
+  if (!pKey || !gfIsPlainObj(panel[pKey])) return null;
+  const idx = PTS_LAYERS_DEF.indexOf(panel[pKey]['Tầng bậc']);
+  return idx > 0 ? PHYSIQUE_STAGES[Math.min(6, idx)] : null;
+}
 
-  for (let i = 0; i < want && A['Khả dụng'] > 0; i += 1) {
-    const lock = ptsLockOf(name, it, stat, rules);
-    if (lock && (it['Tiến độ'] || 0) >= 100) { hitLock = lock; break; }
-    const need = Math.max(1, ptsCostOf(name, it, stat, rules));
-    const curPts = Math.round(((it['Tiến độ'] || 0) / 100) * need);
-    A['Khả dụng'] -= 1;
-    A['Tích lũy'] = (A['Tích lũy'] || 0) + 1;
-    it['Đã đầu tư'] = (it['Đã đầu tư'] || 0) + 1;
-    spent += 1;
-    const nextPts = curPts + 1;
-    if (nextPts >= need) {
-      if (lock) {
-        it['Tiến độ'] = 100;
-        hitLock = lock;
-        break;
-      }
-      if (ptsIsSoulRow(name, it)) {
-        it['Tầng bậc'] = `Cấp ${ptsSoulLevel(it, stat) + 1}`;
-      } else {
-        const idx = layers.indexOf(it['Tầng bậc']);
-        it['Tầng bậc'] = layers[Math.min(layers.length - 1, (idx < 0 ? 0 : idx) + 1)];
-      }
-      it['Tiến độ'] = 0;
-      leveled += 1;
+function exSyncPhysiqueToHero(h, A) {
+  if (!gfIsPlainObj(h)) return null;
+  if (gfIsPlainObj(h['Trạng thái hiệu lực']) && h['Trạng thái hiệu lực']['Thâm Lam Rèn Thể']) {
+    delete h['Trạng thái hiệu lực']['Thâm Lam Rèn Thể'];
+  }
+  const stg = exPhysiqueStageFromPanel(A);
+  if (!stg) {
+    if (gfIsPlainObj(h['Công pháp']) && h['Công pháp'][PHYSIQUE_ART_NAME]) delete h['Công pháp'][PHYSIQUE_ART_NAME];
+    if (gfIsPlainObj(h['Tự sáng tạo Hồn kỹ']) && h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME]) delete h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME];
+    return null;
+  }
+  if (!gfIsPlainObj(h['Công pháp'])) h['Công pháp'] = {};
+  h['Công pháp'][PHYSIQUE_ART_NAME] = {
+    "Hạng mục": 'Rèn thể',
+    "Độ thuần thục": stg['Thuần thục công pháp'],
+    "Số tầng": stg['Số tầng'],
+    "Hiệu quả": `Bản nguyên Thâm Lam tôi luyện gân cốt khí huyết (${stg['Tầng bậc']}), thường trực tăng chiến lực thường thái và chu thiên thổ nạp cả ngày`,
+    "Nhãn công pháp": {
+      "Tăng tốc tu luyện": stg['Tăng tốc'],
+      "Tự động tu luyện": stg['Tự động'],
+      "Tăng tốc hồi Hồn lực": stg['Hồi khí'],
+      "Đang vận chuyển": true,
+    },
+  };
+  if (!gfIsPlainObj(h['Tự sáng tạo Hồn kỹ'])) h['Tự sáng tạo Hồn kỹ'] = {};
+  if (stg['Thuần thục tuyệt học']) {
+    const moveObj = {
+      "Hạng mục": 'Thể phách',
+      "Loại hình": ['Rèn thể', 'Hộ thể'],
+      "Hiệu quả": `Bản nguyên cương kình thường trực ngưng tụ khi Thâm Lam Rèn Thể đạt ${stg['Tầng bậc']}, đi thẳng vào chiến lực thường thái và thực chiến`,
+      "Tiêu hao": 'Khí huyết chu thiên tự tuần hoàn',
+      "Hạn chế": null,
+      "Độ thuần thục": stg['Thuần thục tuyệt học'],
+      "Người sáng tạo": null,
+      "Chỗ dựa": PHYSIQUE_ART_NAME,
+    };
+    if (!h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME] && Object.keys(h['Tự sáng tạo Hồn kỹ']).length >= 12) {
+      h['Tự sáng tạo Hồn kỹ'] = { [PHYSIQUE_MOVE_NAME]: moveObj, ...h['Tự sáng tạo Hồn kỹ'] };
     } else {
-      it['Tiến độ'] = Math.round((nextPts / need) * 10000) / 100;
+      h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME] = moveObj;
+    }
+  } else if (h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME]) {
+    delete h['Tự sáng tạo Hồn kỹ'][PHYSIQUE_MOVE_NAME];
+  }
+  return stg;
+}
+
+function exEnsureHero(stat) {
+  if (!gfIsPlainObj(stat['Nhân vật chính'])) stat['Nhân vật chính'] = {};
+  const h = stat['Nhân vật chính'];
+  if (!gfIsPlainObj(h['Tài nguyên'])) h['Tài nguyên'] = { "Khí huyết": 100, "Hồn lực": 100, "Hồn lực tối đa": 100, "Tinh thần": 100, "Khí huyết hình chiếu": null };
+  if (!gfIsPlainObj(h['Tinh thần lực'])) h['Tinh thần lực'] = { "Điểm số": null, "Cảnh giới": null, "Thần thức": null };
+  if (!Array.isArray(h['Hồn hạch'])) h['Hồn hạch'] = [];
+  if (!gfIsPlainObj(h['Võ Hồn'])) h['Võ Hồn'] = {};
+  if (!gfIsPlainObj(h['Hồn cốt'])) h['Hồn cốt'] = {};
+  if (!gfIsPlainObj(h['Lĩnh vực'])) h['Lĩnh vực'] = {};
+  if (!gfIsPlainObj(h['Công pháp'])) h['Công pháp'] = {};
+  if (!gfIsPlainObj(h['Tự sáng tạo Hồn kỹ'])) h['Tự sáng tạo Hồn kỹ'] = {};
+  if (!gfIsPlainObj(h['Dung hợp kỹ'])) h['Dung hợp kỹ'] = {};
+  if (!gfIsPlainObj(h['Trạng thái hiệu lực'])) h['Trạng thái hiệu lực'] = {};
+  if (!gfIsPlainObj(h['Trang bị'])) h['Trang bị'] = { "Đấu khải": null, "Cơ giáp": null, "Hồn đạo khí": {}, "Đạn pháo định trang": {} };
+  if (!gfIsPlainObj(h['Nghề phụ trợ'])) h['Nghề phụ trợ'] = {};
+  if (!gfIsPlainObj(h['Thần đồ'])) h['Thần đồ'] = { "Thần vị": null, "Dã thần": false, "Thần khảo": null, "Thần khí": {} };
+  if (!gfIsPlainObj(h['Thần đồ']['Thần khí'])) h['Thần đồ']['Thần khí'] = {};
+  if (!gfIsPlainObj(h['Huyết mạch'])) h['Huyết mạch'] = {};
+  if (!gfIsPlainObj(h['Khí vận'])) h['Khí vận'] = { "Từ khóa": {}, "Kết cục": null };
+  if (!gfIsPlainObj(h['Khí vận']['Từ khóa'])) h['Khí vận']['Từ khóa'] = {};
+  return h;
+}
+
+function exEnsureTrackStore(A) {
+  if (!gfIsPlainObj(A['Nhật ký rãnh'])) A['Nhật ký rãnh'] = {};
+  return A['Nhật ký rãnh'];
+}
+
+function exGetTrackRec(A, id) {
+  const store = exEnsureTrackStore(A);
+  if (!gfIsPlainObj(store[id])) store[id] = { "Tiến độ": 0, "Đã đầu tư": 0, "Bậc": 0 };
+  return store[id];
+}
+
+function exSyncSpiritsAndLuck(h, todayStr) {
+  for (const [, w] of entriesOf(h['Võ Hồn'])) {
+    if (!gfIsPlainObj(w)) continue;
+    if (!gfIsPlainObj(w['Hồn linh'])) w['Hồn linh'] = {};
+    const rings = Array.isArray(w['Hồn hoàn']) ? w['Hồn hoàn'] : [];
+    for (const [spName, sp] of entriesOf(w['Hồn linh'])) {
+      if (!gfIsPlainObj(sp)) continue;
+      const provided = [];
+      rings.forEach((r, idx) => {
+        if (r && r['Hồn linh'] && String(r['Hồn linh']['Tên gọi'] || '').trim() === spName) provided.push(idx + 1);
+      });
+      sp['Cung cấp Hồn hoàn'] = provided;
+      if (sp['Có ý thức'] == null) sp['Có ý thức'] = sp['Nguồn gốc'] !== 'Nhân tạo';
+      if (!sp['Trạng thái']) sp['Trạng thái'] = 'Bình thường';
+    }
+  }
+  if (h['Khí vận'] && gfIsPlainObj(h['Khí vận']['Từ khóa'])) {
+    const tKey = dateKey(todayStr || '');
+    for (const e of Object.values(h['Khí vận']['Từ khóa'])) {
+      if (!gfIsPlainObj(e)) continue;
+      const bad = e['Phẩm cấp'] === 'Ách' || e['Phẩm cấp'] === 'Tuyệt';
+      if (bad || e['Phẩm cấp'] === 'Thải' || e['Nguồn gốc'] === 'Tấn giai') e['Tấn giai'] = null;
+      if (!bad) e['Hóa giải'] = null;
+      if (e['Phẩm cấp'] !== 'Tuyệt') e['Tử kiếp'] = null;
+      else if (!e['Tử kiếp']) e['Tử kiếp'] = { "Điều kiện": 'Điều kiện chưa rõ', "Triệu chứng": 'Chưa hiện', "Thời hạn": null };
+      const endKey = e['Tử kiếp'] && e['Tử kiếp']['Thời hạn'] ? dateKey(e['Tử kiếp']['Thời hạn']) : null;
+      e['Đếm ngược'] = (endKey != null && tKey != null) ? dayNo(endKey) - dayNo(tKey) : null;
+    }
+  }
+}
+
+/** Tính lại tức thời toàn bộ trường dẫn xuất và Chiến lực của nhân vật chính (đồng bộ hoàn toàn với Đấu La ZOD finishPerson + applyActiveFusions) */
+function recalcHeroDerived(stat, opts = {}) {
+  const h = exEnsureHero(stat);
+  const part = (stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || null;
+  const today = (stat['Thời không'] && stat['Thời không']['Ngày giới ngoại']) || '';
+  const A = stat['Bàn tay vàng'] && stat['Bàn tay vàng']['Cộng điểm'];
+  if (stat['Bàn tay vàng'] && (stat['Bàn tay vàng']['Loại hình'] === 'Thâm Lam Cộng Điểm' || stat['Bàn tay vàng']['Loại hình'] === '深蓝加点')) {
+    stat['Bàn tay vàng']['Khí vận tri tình'] = true;
+  }
+
+  if (h['Huyết mạch']['Long Thần Huyết Mạch'] || h['Huyết mạch']['Long Thần huyết mạch'] || h['Huyết mạch']['Huyết mạch Long Thần']) {
+    delete h['Huyết mạch']['Kim Long Vương Huyết Mạch'];
+    delete h['Huyết mạch']['Ngân Long Vương Huyết Mạch'];
+    delete h['Huyết mạch']['Kim Long Vương huyết mạch'];
+    delete h['Huyết mạch']['Ngân Long Vương huyết mạch'];
+    delete h['Huyết mạch']['Huyết mạch Kim Long Vương'];
+    delete h['Huyết mạch']['Huyết mạch Ngân Long Vương'];
+  }
+  for (const [bn, b] of entriesOf(h['Huyết mạch'])) {
+    if (!gfIsPlainObj(b)) continue;
+    const isGdk = /Kim Long Vương|金龙王/iu.test(bn);
+    b['Giới hạn thức tỉnh'] = isGdk ? 18 : 9;
+    b['Nồng độ'] = clampN(Math.round(finiteOr(b['Nồng độ'], 60)), 0, 100);
+    b['Tầng thức tỉnh'] = clampN(Math.round(finiteOr(b['Tầng thức tỉnh'], 0)), 0, b['Giới hạn thức tỉnh']);
+    b['Phẩm cấp'] = bloodTier(b['Nguồn vị'] || 'Chi Mạch', b['Nồng độ']);
+  }
+  const gdkKey = Object.keys(h['Huyết mạch']).find((k) => /Kim Long Vương|金龙王/iu.test(k));
+  const gdk = gdkKey ? h['Huyết mạch'][gdkKey] : null;
+  if (gdk && gdk['Giới hạn thức tỉnh'] === 18 && gdk['Tầng thức tỉnh'] >= 2) {
+    const ringCnt = Math.min(9, Math.floor(gdk['Tầng thức tỉnh'] / 2));
+    const gdkSoulKey = Object.keys(h['Võ Hồn']).find((k) => /Kim Long Vương|金龙王/iu.test(k)) || gdkKey || 'Kim Long Vương Huyết Mạch';
+    if (!gfIsPlainObj(h['Võ Hồn'][gdkSoulKey])) {
+      h['Võ Hồn'][gdkSoulKey] = {
+        "Hình thái": 'Huyết mạch', "Nhãn": ['Khí huyết phá diệt'], "Thuộc tính": [{ "Tên gọi": 'Sức mạnh khí huyết', "Cực chí": true }],
+        "Phẩm chất": 'Siêu Thần cấp', "Nhận được": { "Phương thức": 'Thiết lập khai cuộc · Thâm Lam phá hạn', "Ngày tháng": today || null },
+        "Hệ": 'Hệ Cường Công', "Võ Hồn Chân Thân": ringCnt >= 7 ? 'Có thể dùng' : 'Chưa sở hữu', "Đang sử dụng": false,
+        "Tiến hóa": { "Từ": 'Hoàng Kim Long Huyết Mạch' }, "Hồn hoàn": [], "Hồn linh": {},
+      };
+    }
+    const bw = h['Võ Hồn'][gdkSoulKey];
+    bw['Hình thái'] = 'Huyết mạch';
+    bw['Phẩm chất'] = 'Siêu Thần cấp';
+    if (!Array.isArray(bw['Hồn hoàn'])) bw['Hồn hoàn'] = [];
+    while (bw['Hồn hoàn'].length < ringCnt) {
+      const ord = bw['Hồn hoàn'].length + 1;
+      bw['Hồn hoàn'].push({
+        "Niên hạn": null, "Nguồn gốc": 'Khí huyết phá phong', "Hồn thú nguồn gốc": `Phong ấn thần huyết Kim Long Vương thứ ${ord * 2}`,
+        "Hung thú": false, "Màu đặc biệt": 'Kim', "Thần cấp": false, "Màu sắc": 'Kim', "Vân vàng": 0, "Hồn linh": null,
+        "Hồn kỹ": [{ "Tên gọi": `Hoàng Kim Long Thể · Phá Diệt Hoàn Thứ ${RING_ORD[ord] || ord}`, "Loại hình": ['Khí huyết', 'Tăng ích'], "Hiệu quả": 'Chiến kỹ bản nguyên phá phong thần huyết Kim Long Vương', "Tiêu hao": 'Khí huyết chi lực' }],
+      });
     }
   }
 
-  if (spent === 0 && hitLock) return { ok: false, lock: true, why: hitLock['Giải thích'] };
-
-  if (leveled > 0) {
-    const today = (stat['Thời không'] && stat['Thời không']['Ngày giới ngoại']) || '';
-    const part = (stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || null;
-    const target = ptsIsSoulRow(name, it) ? 'Cấp bậc Hồn lực' : 'Bảng';
-    const desc = `Đột phá từ ${fromTier} lên ${it['Tầng bậc']}; lượt chính văn tiếp theo viết rõ cảm giác đột phá và đồng bộ chỉ số tuyến chính.`;
-    gfPushPending(G, {
-      "Tên gọi": `${name} đột phá · ${it['Tầng bậc']}`,
-      "Phẩm cấp": null,
-      "Nguồn gốc": 'Cộng điểm',
-      "Xuất xứ": 'Đấu La',
-      "Giải thích": [...desc].length > 320 ? [...desc].slice(0, 320).join('') : desc,
-      "Điểm rơi": target,
-      "Ngày tháng": today,
-      "Trạng thái": 'Chờ nhập sổ',
-    }, part);
+  for (const [, w] of entriesOf(h['Võ Hồn'])) {
+    if (!gfIsPlainObj(w)) continue;
+    if (!Array.isArray(w['Hồn hoàn'])) w['Hồn hoàn'] = [];
+    let plain = 0;
+    for (const r of w['Hồn hoàn']) {
+      if (!r) continue;
+      if (!r['Thần cấp']) { plain += 1; if (plain > 9) r['Thần cấp'] = true; }
+      r['Màu sắc'] = r['Màu đặc biệt'] || ringColor(r);
+      r['Vân vàng'] = goldLines(r, ringColor(r));
+    }
+    if (w['Hình thái'] !== 'Huyết mạch' && (plain >= 7 || (isNum(h['Cấp bậc Hồn lực']) && h['Cấp bậc Hồn lực'] >= 70)) && (!w['Võ Hồn Chân Thân'] || w['Võ Hồn Chân Thân'] === 'Chưa sở hữu')) {
+      w['Võ Hồn Chân Thân'] = 'Có thể dùng';
+    }
   }
-  return { ok: true, spent, "Đã tăng": leveled, "Bị kẹt": hitLock, it: { ...it } };
+  const nbSouls = exNonBloodSouls(h);
+  const activeList = nbSouls.filter(([, w]) => w['Đang sử dụng']);
+  if (!activeList.length && nbSouls.length) nbSouls[0][1]['Đang sử dụng'] = true;
+  else activeList.slice(1).forEach(([, w]) => { w['Đang sử dụng'] = false; });
+
+  exSyncSpiritsAndLuck(h, today);
+
+  if (isNum(h['Cấp bậc Hồn lực']) && part !== 'Đấu 4' && !isTrueGod(h)) {
+    h['Cấp bậc Hồn lực'] = Math.min(99, h['Cấp bậc Hồn lực']);
+  }
+  if (h['Cấp bậc Hồn lực'] !== 99 || isTrueGod(h)) h['Cực hạn giai vị'] = null;
+  if (h['Trang bị'] && h['Trang bị']['Đấu khải']) {
+    const maxWords = (part === 'Đấu 4' || part === 'Thần Giới' || part === 'Anh Hùng') ? 6 : 4;
+    h['Trang bị']['Đấu khải']['Số chữ'] = clampN(Math.round(Number(h['Trang bị']['Đấu khải']['Số chữ']) || 1), 1, maxWords);
+  }
+  const maxSp = maxSoulPower(h, part);
+  h['Tài nguyên']['Hồn lực tối đa'] = maxSp;
+  if (opts.topUp) {
+    h['Tài nguyên']['Hồn lực'] = maxSp;
+    h['Tài nguyên']['Khí huyết'] = 100;
+    h['Tài nguyên']['Tinh thần'] = 100;
+  } else {
+    h['Tài nguyên']['Hồn lực'] = clampN(Math.round(finiteOr(h['Tài nguyên']['Hồn lực'], maxSp)), 0, maxSp);
+  }
+  h['Tinh thần lực']['Cảnh giới'] = h['Tinh thần lực']['Thần thức'] ? null : spiritRealm(h['Tinh thần lực']['Điểm số'], part);
+
+  // Đồng bộ bản nguyên thường trực Thể phách 6 bậc (đi thẳng vào Chiến lực thường thái + thực chiến + Tự động tu luyện)
+  exSyncPhysiqueToHero(h, A);
+
+  // Đồng bộ nhãn trạng thái hiệu lực tự động
+  const nextEff = {};
+  for (const [k, e] of entriesOf(h['Trạng thái hiệu lực'])) {
+    if (e && !e['Tự động']) nextEff[k] = e;
+  }
+  const refLv = realmLvOfPower(calcBasePower(h, part));
+  const dk = h['Trang bị'] && h['Trang bị']['Đấu khải'];
+  const mc = h['Trang bị'] && h['Trang bị']['Cơ giáp'];
+  const dkOn = dk && (dk['Trạng thái'] === 'Đang trang bị' || dk['Trạng thái'] === 'Đang mặc');
+  const mcOn = mc && /lái|xuất chiến|khởi động|kích hoạt|tác chiến|đang dùng|trang bị|驾驶|出战|启动|启用|作战/iu.test(mc['Trạng thái'] || '') && MECH_POWER_FLOOR[mc['Màu sắc']];
+  if (dkOn && mcOn) {
+    const mul = calcArmorMul(dk, refLv);
+    const pct = Math.max(1, Math.round((mul - 1) * 100));
+    nextEff['Song Giáp Lưu'] = {
+      "Loại hình": 'Gia thành', "Mức độ": null, "Trị số": Math.round(pct + 18), "Còn lại": 'Đấu khải và Cơ giáp cùng trang bị',
+      "Nguồn gốc": `Đấu khải ${cnSmall(dk['Số chữ'])} chữ + Cơ giáp cấp ${mc['Màu sắc']} ${mc['Tên gọi'] || ''}, song giáp hiệp đồng ×1.18`, "Tự động": true,
+    };
+  } else if (dkOn) {
+    const mul = calcArmorMul(dk, refLv);
+    const pct = Math.max(1, Math.round((mul - 1) * 100));
+    const fitTxt = isNum(dk['Độ ăn ý']) ? `, độ ăn ý ${dk['Độ ăn ý']}%` : '';
+    nextEff['Đấu khải · ' + (dk['Tên gọi'] || 'Đấu khải')] = {
+      "Loại hình": 'Gia thành', "Mức độ": null, "Trị số": pct, "Còn lại": 'Đang trang bị',
+      "Nguồn gốc": `Đấu khải ${cnSmall(dk['Số chữ'])} chữ · ${dk['Tên gọi'] || 'Đấu khải'} (Hoàn chỉnh${fitTxt}, Chiến lực ×${mul.toFixed(2)})`,
+      "Tự động": true,
+    };
+  } else if (mcOn) {
+    nextEff['Cơ giáp · ' + (mc['Tên gọi'] || 'Cơ giáp')] = {
+      "Loại hình": 'Bảo đáy', "Mức độ": null, "Trị số": 0, "Còn lại": mc['Trạng thái'],
+      "Nguồn gốc": `Cơ giáp cấp ${mc['Màu sắc']} ${mc['Tên gọi'] || ''} (Chiến lực bảo đáy ${fmtPower(MECH_POWER_FLOOR[mc['Màu sắc']])})`,
+      "Tự động": true,
+    };
+  }
+  for (const [dn, d] of entriesOf(h['Lĩnh vực'])) {
+    if (!d || (d['Trạng thái'] !== 'Đang triển khai' && d['Trạng thái'] !== 'Đang mở')) continue;
+    const pct = clampN(Number(d['Phần trăm gia thành']) || 0, 0, 200);
+    const dg = Math.round(((d['Tầng bậc'] === 'Thần cấp' ? 0.60 : 0.22) + (pct / 100) * 0.35) * 100);
+    nextEff[dn + ' · Triển khai'] = { "Loại hình": 'Gia thành', "Mức độ": null, "Trị số": dg, "Còn lại": 'Đang triển khai', "Nguồn gốc": `${dn} (${pct}%), Chiến lực +${dg}%`, "Tự động": true };
+  }
+  for (const [wn, w] of entriesOf(h['Võ Hồn'])) {
+    if (w && (w['Võ Hồn Chân Thân'] === 'Đang triển khai' || w['Võ Hồn Chân Thân'] === 'Đang mở')) {
+      const vg = w['Phẩm chất'] === 'Siêu Thần cấp' ? 48 : w['Phẩm chất'] === 'Thần cấp' ? 40 : 32;
+      nextEff['Võ Hồn Chân Thân · ' + wn] = { "Loại hình": 'Gia thành', "Mức độ": null, "Trị số": vg, "Còn lại": 'Đang triển khai', "Nguồn gốc": `Võ Hồn Chân Thân ${wn}, Chiến lực +${vg}%`, "Tự động": true };
+    }
+  }
+  for (const [fn, fu] of entriesOf(h['Dung hợp kỹ'])) {
+    if (fu && fu['Trạng thái'] === 'Đang thi triển') {
+      const tier = inferFusionTier(fn, fu['Phẩm cấp'], fu['Hiệu quả']);
+      nextEff['Dung hợp kỹ · ' + fn] = { "Loại hình": 'Gia thành', "Mức độ": null, "Trị số": 100, "Còn lại": 'Đang thi triển', "Nguồn gốc": `Võ Hồn Dung Hợp Kỹ ${tier} 「${fn}」 hợp toán nhảy bậc`, "Tự động": true };
+    }
+  }
+  if (h['Tài nguyên'] && isNum(h['Tài nguyên']['Hồn lực']) && h['Tài nguyên']['Hồn lực'] <= 0) {
+    nextEff['Cạn kiệt Hồn lực'] = {
+      "Loại hình": 'Hạn chế', "Mức độ": 'Pháp tắc phong cấm', "Trị số": 76, "Còn lại": 'Trước khi hồi Hồn lực',
+      "Nguồn gốc": 'Hồn lực cạn kiệt, không thể thi triển Hồn kỹ và Lĩnh vực (Chiến lực thực chiến ×0.24)', "Tự động": true,
+    };
+  }
+  h['Trạng thái hiệu lực'] = nextEff;
+
+  h['Chiến lực'] = calcPersonPower(h, part);
+  applyActiveFusions(stat, part || 'Đấu 1');
+  h['Danh hiệu'] = titleOf(h, part);
+  h['Ngưỡng tiếp theo'] = nextHurdle(h, part, true);
+
+  if (A && gfIsPlainObj(A['Bảng']) && A['Bảng']['Hồn lực'] && isNum(h['Cấp bậc Hồn lực'])) {
+    A['Bảng']['Hồn lực']['Tầng bậc'] = `Cấp ${Math.round(h['Cấp bậc Hồn lực'])}`;
+  }
+
+  for (const [, npc] of entriesOf(stat['Nhân vật'])) {
+    if (npc && npc['Chiến lực'] && isNum(npc['Chiến lực']['Thực chiến'])) npc['So sánh'] = comparePower(h['Chiến lực']['Thực chiến'], npc['Chiến lực']['Thực chiến']);
+  }
+  if (stat['Chiến đấu'] && gfIsPlainObj(stat['Chiến đấu']['Đối thủ'])) {
+    for (const [, opp] of entriesOf(stat['Chiến đấu']['Đối thủ'])) {
+      if (opp && opp['Chiến lực'] && isNum(opp['Chiến lực']['Thực chiến'])) opp['So sánh'] = comparePower(h['Chiến lực']['Thực chiến'], opp['Chiến lực']['Thực chiến']);
+    }
+  }
+  return h['Chiến lực'];
 }
 
-/** Người chơi tự thêm mục mới lên bảng Thâm Lam (tối đa 24 mục) */
+/** Quét toàn bộ tài sản có thể cộng điểm mà nhân vật chính hiện «đã sở hữu», tạo danh sách rãnh tiến độ thống nhất (tuyệt đối không tự tạo vật phẩm từ hư không) */
+function exBuildOwnedTracks(stat) {
+  const h = (stat && stat['Nhân vật chính']) || {};
+  const G = (stat && stat['Bàn tay vàng']) || {};
+  const A = G['Cộng điểm'] || {};
+  const part = (stat && stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || 'Đấu 1';
+  const today = (stat && stat['Thời không'] && stat['Thời không']['Ngày giới ngoại']) || '';
+  const tracks = [];
+
+  const pushTrack = (spec) => {
+    const rec = spec.panelItem || exGetTrackRec(A, spec.id);
+    const baseCost = Number(spec.baseCost || 25);
+    const need = exCost(baseCost, A);
+    const maxed = !!spec.maxed;
+    const prog = maxed ? 100 : clampN(Number(rec['Tiến độ']) || 0, 0, 100);
+    const step = spec.step != null ? Number(spec.step) : (Number(rec['Bậc']) || 0);
+    const name = spec.name != null ? spec.name : (spec.title || '');
+    const stageText = spec.stageText != null ? spec.stageText : (spec.sub || '');
+    const lock = maxed
+      ? { "Giải thích": spec.maxText || 'Đã đạt viên mãn cực cảnh' }
+      : (spec.gateText ? { "Giải thích": spec.gateText } : (spec.lock || null));
+    tracks.push({
+      ...spec,
+      id: spec.id,
+      group: spec.group,
+      name,
+      title: name,
+      stageText,
+      sub: stageText,
+      curLabel: spec.curLabel != null ? spec.curLabel : '',
+      nextLabel: spec.nextLabel != null ? spec.nextLabel : null,
+      baseCost,
+      cost: need,
+      need,
+      gainPct: spec.gainPct != null ? spec.gainPct : null,
+      prog,
+      progress: prog,
+      step,
+      capStep: spec.capStep != null ? spec.capStep : null,
+      lock,
+      locked: Boolean(maxed || lock),
+      lockReason: lock ? (lock['Giải thích'] || lock.desc || null) : null,
+      isSoul: Boolean(spec.isSoul || spec.id === 'soul:Hồn lực'),
+      meta: spec.meta || null,
+      invested: Number(rec['Đã đầu tư']) || 0,
+      maxed,
+    });
+  };
+
+  const isBeastBody = h['Hình thái'] === 'Thân thú' && !isNum(h['Cấp bậc Hồn lực']);
+
+  // ── I. Tu vi và Căn cốt ──
+  if (!isBeastBody) {
+    const curLv = isNum(h['Cấp bậc Hồn lực']) && h['Cấp bậc Hồn lực'] >= 0 ? Math.round(h['Cấp bậc Hồn lực']) : 10;
+    const maxRings = exMaxMortalRings(h);
+    const hasGod = isTrueGod(h);
+    const divineBypass = exHasDivineBypass(h);
+    let gate = null;
+    let maxed = false;
+    let curLabel = `Cấp ${curLv}`;
+    let nextLabel = `Cấp ${curLv + 1}`;
+    let baseC = ptsSoulBaseCost(curLv);
+    let onBreak = null;
+
+    if (!divineBypass && maxRings < 9 && curLv >= (maxRings + 1) * 10) {
+      gate = `Đã chạm bình cảnh cấp ${curLv}, cần săn giết hoặc hấp thụ Hồn hoàn mới trong chính văn rồi mới tiếp tục phá cảnh`;
+    } else if (!hasGod && h['Thần giai'] === 'Thần quan' && curLv >= 99) {
+      curLabel = 'Cấp 99 · Thần quan';
+      nextLabel = 'Cấp 100';
+      gate = 'Hiện là Thần quan cấp 99, hãy thăng tiến Thần cấp ba ở rãnh «Thần vị · Thần cách» bên dưới để phá bách cấp';
+    } else if (!hasGod && curLv === 99 && part !== 'Đấu 4') {
+      // Cấp 99 chưa thành thần: trên dòng Hồn lực đột phá dần 3 bậc Cực hạn (Chuẩn Bán Thần -> Bán Thần -> Chuẩn Thần)
+      const pIdx = PEAK_TIERS.indexOf(h['Cực hạn giai vị']);
+      curLabel = h['Cực hạn giai vị'] ? `Cấp 99 · ${h['Cực hạn giai vị']}` : 'Cấp 99 · Cực Hạn Sơ Giai';
+      if (pIdx < PEAK_TIERS.length - 1) {
+        const nextPeak = PEAK_TIERS[pIdx + 1];
+        nextLabel = `Cấp 99 · ${nextPeak}`;
+        baseC = { "Chuẩn Bán Thần": 160, "Bán Thần": 260, "Chuẩn Thần": 420 }[nextPeak] || 260;
+        onBreak = (st) => {
+          st['Nhân vật chính']['Cực hạn giai vị'] = nextPeak;
+          return { summary: `Cực hạn phá cảnh → Cấp 99 · ${nextPeak}`, "Điểm rơi": 'Cấp bậc Hồn lực', "Phẩm cấp": 'Kim', topUp: true };
+        };
+      } else {
+        gate = 'Đã đạt đỉnh phong Chuẩn Thần cấp 99, cần kế thừa Thần khảo hoặc ngưng tụ Thần vị trong chính văn để phá bách thành thần';
+      }
+    } else if (curLv >= 150) {
+      maxed = true;
+      curLabel = 'Cấp 150 · Chí Cao Thần Vương';
+      nextLabel = null;
+    } else {
+      onBreak = (st) => {
+        const nextL = curLv + 1;
+        st['Nhân vật chính']['Cấp bậc Hồn lực'] = nextL;
+        if (st['Bàn tay vàng'] && st['Bàn tay vàng']['Cộng điểm'] && st['Bàn tay vàng']['Cộng điểm']['Bảng'] && st['Bàn tay vàng']['Cộng điểm']['Bảng']['Hồn lực']) {
+          st['Bàn tay vàng']['Cộng điểm']['Bảng']['Hồn lực']['Tầng bậc'] = `Cấp ${nextL}`;
+        }
+        if (gfIsPlainObj(st['Nhân vật chính']['Tu Hành Bạ'])) st['Nhân vật chính']['Tu Hành Bạ']['Điểm số'] = 0;
+        if (isTrueGod(st['Nhân vật chính']) && nextL >= 100) {
+          const autoRank = nextL >= 150 ? 'Thần Vương' : nextL >= 135 ? 'Chuẩn Thần Vương' : nextL >= 120 ? 'Thần cấp một' : nextL >= 110 ? 'Thần cấp hai' : 'Thần cấp ba';
+          const curR = (st['Nhân vật chính']['Thần đồ'] && st['Nhân vật chính']['Thần đồ']['Thần vị'] && st['Nhân vật chính']['Thần đồ']['Thần vị']['Thần giai']) || st['Nhân vật chính']['Thần giai'] || 'Thần cấp ba';
+          if (GOD_RANK_STEPS.indexOf(autoRank) > GOD_RANK_STEPS.indexOf(curR)) {
+            st['Nhân vật chính']['Thần giai'] = autoRank;
+            if (st['Nhân vật chính']['Thần đồ'] && st['Nhân vật chính']['Thần đồ']['Thần vị']) st['Nhân vật chính']['Thần đồ']['Thần vị']['Thần giai'] = autoRank;
+          }
+        }
+        return { summary: `Hồn lực đột phá → Cấp ${nextL}`, "Điểm rơi": 'Cấp bậc Hồn lực', "Phẩm cấp": nextL >= 90 ? 'Kim' : 'Tím', topUp: true };
+      };
+    }
+
+    const soulPanelRow = A['Bảng'] && A['Bảng']['Hồn lực'] ? A['Bảng']['Hồn lực'] : null;
+    pushTrack({
+      id: 'soul:Hồn lực',
+      group: 'Tu vi',
+      sonarCat: 'Tu vi',
+      title: 'Tu vi Hồn lực',
+      sub: maxed ? 'Chí Cao Thần Vương cấp 150' : `${curLabel} → ${nextLabel}`,
+      curLabel,
+      nextLabel,
+      baseCost: baseC,
+      gateText: gate,
+      maxed,
+      isSoul: true,
+      panelItem: soulPanelRow,
+      onBreak,
+    });
+
+    // Hồn lực tiên thiên (chỉ hiển thị khi đã có Võ Hồn hoặc xuất thân Nhân loại, tẩy tủy từng cấp từ 0/1 lên cấp 10 mãn Hồn lực -> cấp 20 Thần tứ)
+    if (isNum(h['Hồn lực tiên thiên']) || exNonBloodSouls(h).length > 0) {
+      const curInn = clampN(Math.round(finiteOr(h['Hồn lực tiên thiên'], 1)), 0, 30);
+      const innMaxed = curInn >= 20;
+      const nextInn = curInn + 1;
+      const reqLv = nextInn > 15 ? 50 : nextInn > 10 ? 30 : 1;
+      const innBaseC = nextInn <= 10 ? (15 + nextInn * 3) : (45 + (nextInn - 10) * 12);
+      pushTrack({
+        id: 'innate:Hồn lực tiên thiên',
+        group: 'Tu vi',
+        sonarCat: 'Tu vi',
+        title: 'Tẩy tủy Bản nguyên Tiên thiên',
+        sub: innMaxed ? `Tiên thiên cấp ${curInn} (Cực cảnh Thần tứ)` : `Tiên thiên cấp ${curInn} → Cấp ${nextInn}`,
+        curLabel: `Tiên thiên cấp ${curInn}`,
+        nextLabel: innMaxed ? null : `Tiên thiên cấp ${nextInn}`,
+        baseCost: innBaseC,
+        gateText: innMaxed ? null : exGateReason(h, reqLv, `Tiên thiên cấp ${nextInn}`),
+        maxed: innMaxed,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Hồn lực tiên thiên'] = nextInn;
+          return { summary: `Tẩy tủy Hồn lực tiên thiên → Cấp ${nextInn}`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": nextInn >= 20 ? 'Kim' : nextInn >= 10 ? 'Đỏ' : 'Tím' };
+        },
+      });
+    }
+  } else {
+    // Rãnh tiệm tiến niên hạn tu vi thân thú Hồn thú
+    const curY = Math.max(100, Math.round(Number(h['Niên hạn tu vi']) || 1000));
+    const beastMax = curY >= 1000000;
+    const isTribGate = !h['Hung thú'] && curY >= 90000 && curY < 100000;
+    const stepY = isTribGate ? (100000 - curY) : curY < 1000 ? 200 : curY < 10000 ? 1500 : curY < 100000 ? 10000 : 50000;
+    const nextY = Math.min(1000000, curY + Math.max(200, stepY));
+    const baseC = isTribGate ? 220 : curY < 1000 ? 14 : curY < 10000 ? 25 : curY < 100000 ? 58 : 165;
+    pushTrack({
+      id: 'beast:Niên hạn tu vi',
+      group: 'Tu vi',
+      sonarCat: 'Tu vi',
+      title: isTribGate ? 'Tu vi thân thú · Thiên kiếp Hung thú' : 'Niên hạn tu vi thân thú',
+      sub: beastMax ? `${cnNumber(curY)} năm (Thú Thần cực cảnh)` : `${cnNumber(curY)} năm → ${cnNumber(nextY)} năm${isTribGate ? ' (Độ kiếp hóa Hung thú)' : ''}`,
+      curLabel: `${cnNumber(curY)} năm`,
+      nextLabel: beastMax ? null : `${cnNumber(nextY)} năm`,
+      baseCost: baseC,
+      maxed: beastMax,
+      onBreak: (st) => {
+        st['Nhân vật chính']['Niên hạn tu vi'] = nextY;
+        if (nextY >= 100000) st['Nhân vật chính']['Hung thú'] = true;
+        return { summary: `Tu vi thân thú phá cảnh → ${cnNumber(nextY)} năm${st['Nhân vật chính']['Hung thú'] ? ' (Hung thú)' : ''}`, "Điểm rơi": 'Khác', "Phẩm cấp": nextY >= 100000 ? 'Kim' : 'Đỏ', topUp: true };
+      },
+    });
+  }
+
+  // Đấu 4 Dã thần bách cấp không Thần vị (cơ chuẩn ×0.75) -> tôi luyện ngưng tụ Thần vị chính thống tự sáng tạo (xóa bỏ khấu trừ -25% cơ chuẩn)
+  if (part === 'Đấu 4' && h['Thần đồ'] && h['Thần đồ']['Dã thần'] && !h['Thần đồ']['Thần vị'] && isNum(h['Cấp bậc Hồn lực']) && h['Cấp bậc Hồn lực'] >= 100) {
+    pushTrack({
+      id: 'god:Dã thần ngưng vị',
+      group: 'Tu vi',
+      sonarCat: 'Tu vi',
+      title: 'Thần cách Dã thần · Ngưng luyện Thần vị chính thống',
+      sub: 'Dã thần vô vị (Cơ chuẩn ×0.75) → Ngưng tụ Thần vị tự sáng tạo (+33% phục hồi)',
+      curLabel: 'Dã thần vô vị',
+      nextLabel: 'Thần vị chính thống',
+      baseCost: 380,
+      gainPct: 33,
+      maxed: false,
+      onBreak: (st) => {
+        const L = Math.round(Number(st['Nhân vật chính']['Cấp bậc Hồn lực']) || 100);
+        const rank = st['Nhân vật chính']['Thần giai'] || (L >= 150 ? 'Thần Vương' : L >= 135 ? 'Chuẩn Thần Vương' : L >= 120 ? 'Thần cấp một' : L >= 110 ? 'Thần cấp hai' : 'Thần cấp ba');
+        const mainSoul = (exNonBloodSouls(st['Nhân vật chính'])[0] && exNonBloodSouls(st['Nhân vật chính'])[0][0]) || st['Nhân vật chính']['Họ tên'] || 'Thâm Lam';
+        if (!gfIsPlainObj(st['Nhân vật chính']['Thần đồ'])) st['Nhân vật chính']['Thần đồ'] = { "Thần vị": null, "Dã thần": false, "Thần khảo": null, "Thần khí": {} };
+        st['Nhân vật chính']['Thần đồ']['Dã thần'] = false;
+        st['Nhân vật chính']['Thần đồ']['Thần vị'] = {
+          "Thần danh": `Thần vị ${mainSoul}`.slice(0, 28),
+          "Thần giai": rank,
+          "Cách thức đạt được": 'Thâm Lam tự sáng tạo ngưng vị',
+          "Quyền bính": ['Thâm Lam Bản Nguyên'],
+        };
+        st['Nhân vật chính']['Thần giai'] = rank;
+        return { summary: `Thoát thai Dã thần · Ngưng tụ Thần vị chính thống 「${st['Nhân vật chính']['Thần đồ']['Thần vị']['Thần danh']}」 (${rank})`, "Điểm rơi": 'Cấp bậc Hồn lực', "Phẩm cấp": 'Thải', topUp: true };
+      },
+    });
+  }
+  if (isTrueGod(h) || h['Thần giai'] === 'Thần quan') {
+    const curR = (h['Thần đồ'] && h['Thần đồ']['Thần vị'] && h['Thần đồ']['Thần vị']['Thần giai']) || h['Thần giai'] || 'Thần cấp ba';
+    const rIdx = GOD_RANK_STEPS.indexOf(curR);
+    const rMax = rIdx < 0 || rIdx >= GOD_RANK_STEPS.length - 1;
+    const nextR = !rMax ? GOD_RANK_STEPS[rIdx + 1] : curR;
+    pushTrack({
+      id: 'god:Thần vị Thần cách',
+      group: 'Tu vi',
+      sonarCat: 'Tu vi',
+      title: `Thần cách · ${(h['Thần đồ'] && h['Thần đồ']['Thần vị'] && h['Thần đồ']['Thần vị']['Thần danh']) || (curR === 'Thần quan' ? 'Thần chức Thần quan' : 'Thần vị')}`,
+      sub: rMax ? 'Thần cách Chí Cao Thần Vương' : `${curR} → ${nextR}`,
+      curLabel: curR,
+      nextLabel: rMax ? null : nextR,
+      baseCost: GOD_RANK_COSTS[curR] || 1500,
+      maxed: rMax,
+      onBreak: (st) => {
+        st['Nhân vật chính']['Thần giai'] = nextR;
+        if (!gfIsPlainObj(st['Nhân vật chính']['Thần đồ'])) st['Nhân vật chính']['Thần đồ'] = { "Thần vị": null, "Dã thần": false, "Thần khảo": null, "Thần khí": {} };
+        if (!gfIsPlainObj(st['Nhân vật chính']['Thần đồ']['Thần vị'])) {
+          const mainSoul = (exNonBloodSouls(st['Nhân vật chính'])[0] && exNonBloodSouls(st['Nhân vật chính'])[0][0]) || st['Nhân vật chính']['Họ tên'] || 'Thâm Lam';
+          st['Nhân vật chính']['Thần đồ']['Thần vị'] = { "Thần danh": `Thần vị ${mainSoul}`.slice(0, 28), "Thần giai": nextR, "Cách thức đạt được": 'Thâm Lam thăng tiến ngưng vị', "Quyền bính": ['Thâm Lam Bản Nguyên'] };
+        } else {
+          st['Nhân vật chính']['Thần đồ']['Thần vị']['Thần giai'] = nextR;
+        }
+        const minL = GOD_LEVEL[nextR] || 100;
+        if (isNum(st['Nhân vật chính']['Cấp bậc Hồn lực'])) st['Nhân vật chính']['Cấp bậc Hồn lực'] = Math.max(st['Nhân vật chính']['Cấp bậc Hồn lực'], minL);
+        return { summary: `Thần cách thăng tiến → ${nextR}`, "Điểm rơi": 'Cấp bậc Hồn lực', "Phẩm cấp": 'Thải', topUp: true };
+      },
+    });
+  }
+
+  // ── II. Võ Hồn hiện có (gồm Võ Hồn hình thái Huyết mạch), Võ Hồn Chân Thân cấp 70 bảy hoàn và Huyết mạch hiện có (không tạo mới từ hư không) ──
+  for (const [sn, w] of entriesOf(h['Võ Hồn'])) {
+    if (!gfIsPlainObj(w)) continue;
+    const isBloodForm = w['Hình thái'] === 'Huyết mạch';
+    const rawQ = w['Phẩm chất'] === 'Thường' ? 'Phổ thông' : w['Phẩm chất'];
+    const curQ = QUALITY_STEPS.includes(rawQ) ? rawQ : 'Phổ thông';
+    const qIdx = QUALITY_STEPS.indexOf(curQ);
+    const qMax = qIdx >= QUALITY_STEPS.length - 1;
+    const nextQ = !qMax ? QUALITY_STEPS[qIdx + 1] : curQ;
+    const reqLv = QUALITY_GATES[nextQ] || 1;
+    pushTrack({
+      id: `ms:${sn}`,
+      group: 'Võ Hồn',
+      sonarCat: 'Thể phách',
+      title: `${isBloodForm ? 'Huyết mạch Võ Hồn' : 'Võ Hồn'} · ${sn}`,
+      sub: qMax ? 'Phẩm chất Siêu Thần cấp (+165%)' : `Phẩm chất ${curQ} → ${nextQ}`,
+      curLabel: curQ,
+      nextLabel: qMax ? null : nextQ,
+      baseCost: QUALITY_COSTS[curQ] || 120,
+      gateText: qMax ? null : exGateReason(h, reqLv, `Võ Hồn ${nextQ}`),
+      maxed: qMax,
+      onBreak: (st) => {
+        const target = st['Nhân vật chính']['Võ Hồn'][sn];
+        target['Phẩm chất'] = nextQ;
+        if (!target['Tiến hóa'] || !target['Tiến hóa']['Từ']) target['Tiến hóa'] = { "Từ": sn };
+        target['Nhận được'] = { "Phương thức": 'Thiết lập khai cuộc · Thâm Lam phá hạn', "Ngày tháng": (target['Nhận được'] && target['Nhận được']['Ngày tháng']) || today || null };
+        return { summary: `${isBloodForm ? 'Huyết mạch Võ Hồn' : 'Võ Hồn'} 「${sn}」 phẩm chất lột xác → ${nextQ}`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": nextQ === 'Siêu Thần cấp' ? 'Thải' : nextQ === 'Thần cấp' ? 'Kim' : 'Đỏ' };
+      },
+    });
+
+    // Nếu Võ Hồn phi huyết mạch đã đủ 7 hoàn (hoặc đã ở trạng thái Có thể dùng) nhưng chưa triển khai Võ Hồn Chân Thân, mở rãnh ngưng luyện và thường trực triển khai (+32% / +40% / +48% Chiến lực thực chiến)
+    const avatarState = w['Võ Hồn Chân Thân'];
+    if (!isBloodForm && avatarState !== 'Đang triển khai' && avatarState !== 'Đang mở' && ((Array.isArray(w['Hồn hoàn']) && w['Hồn hoàn'].length >= 7) || avatarState === 'Có thể dùng')) {
+      const avPct = curQ === 'Siêu Thần cấp' ? 48 : curQ === 'Thần cấp' ? 40 : 32;
+      const avGain = `+${avPct}%`;
+      const isReady = avatarState === 'Có thể dùng';
+      pushTrack({
+        id: `avatar:${sn}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Hồn kỹ',
+        title: `${sn} · Võ Hồn Chân Thân`,
+        sub: isReady ? `Chân thân chưa triển khai → Thường trực triển khai Chân thân (${avGain})` : `Bản nguyên thất hoàn → Ngưng luyện và triển khai Võ Hồn Chân Thân (${avGain})`,
+        curLabel: isReady ? 'Có thể dùng' : 'Chưa triển khai',
+        nextLabel: `Đang triển khai (${avGain})`,
+        baseCost: isReady ? 45 : 135,
+        gainPct: avPct,
+        gateText: exGateReason(h, 70, 'Võ Hồn Chân Thân'),
+        maxed: false,
+        onBreak: (st) => {
+          const target = st['Nhân vật chính']['Võ Hồn'][sn];
+          const myRawQ = target['Phẩm chất'] === 'Thường' ? 'Phổ thông' : (target['Phẩm chất'] || 'Phổ thông');
+          const myQ = QUALITY_STEPS.indexOf(myRawQ);
+          for (const [osn, ow] of entriesOf(st['Nhân vật chính']['Võ Hồn'])) {
+            if (osn !== sn && gfIsPlainObj(ow) && (ow['Võ Hồn Chân Thân'] === 'Đang triển khai' || ow['Võ Hồn Chân Thân'] === 'Đang mở')) {
+              const oRawQ = ow['Phẩm chất'] === 'Thường' ? 'Phổ thông' : (ow['Phẩm chất'] || 'Phổ thông');
+              if (QUALITY_STEPS.indexOf(oRawQ) < myQ) ow['Võ Hồn Chân Thân'] = 'Có thể dùng';
+            }
+          }
+          target['Võ Hồn Chân Thân'] = 'Đang triển khai';
+          return { summary: `「${sn}」 ngưng thành và thường trực triển khai Võ Hồn Chân Thân (Thực chiến ${avGain})`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": curQ === 'Siêu Thần cấp' ? 'Thải' : 'Kim' };
+        },
+      });
+    }
+
+    // Nếu Võ Hồn hiện có mang thuộc tính chưa đạt Cực chí, tạo rãnh tinh luyện 3 bậc lên Thuộc tính Cực chí (xúc xắc đối kháng thực 2d10 +2 áp chế)
+    const nonUlt = Array.isArray(w['Thuộc tính']) ? w['Thuộc tính'].find((a) => a && a['Tên gọi'] && !a['Cực chí']) : null;
+    if (nonUlt) {
+      const rec = exGetTrackRec(A, `attr:${sn}:${nonUlt['Tên gọi']}`);
+      const subStep = clampN(Number(rec['Bậc']) || 0, 0, 2); // 0->Nhất trọng, 1->Nhị trọng, 2->Lột xác Cực chí
+      const stepLabels = ['Tinh luyện Nhất trọng', 'Tinh luyện Nhị trọng', `Cực Chí Chi ${nonUlt['Tên gọi']} (Xúc xắc +2)`];
+      const stepCosts = [40, 65, 95];
+      const stepGate = subStep === 2 ? exGateReason(h, 30, 'Thuộc tính Cực chí') : null;
+      const curAttrLbl = subStep === 0 ? 'Thuộc tính thường' : stepLabels[subStep - 1];
+      pushTrack({
+        id: `attr:${sn}:${nonUlt['Tên gọi']}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Thể phách',
+        title: `${sn} · Thuộc tính ${nonUlt['Tên gọi']}`,
+        sub: `${curAttrLbl} → ${stepLabels[subStep]}`,
+        curLabel: curAttrLbl,
+        nextLabel: stepLabels[subStep],
+        baseCost: stepCosts[subStep],
+        step: subStep,
+        capStep: 3,
+        gateText: stepGate,
+        maxed: false,
+        onBreak: (st) => {
+          const rRec = exGetTrackRec(st['Bàn tay vàng']['Cộng điểm'], `attr:${sn}:${nonUlt['Tên gọi']}`);
+          if (subStep < 2) {
+            rRec['Bậc'] = subStep + 1;
+            return { summary: `${sn} thuộc tính 「${nonUlt['Tên gọi']}」 ngưng luyện đạt ${stepLabels[subStep]}`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": 'Tím' };
+          }
+          const hitA = (st['Nhân vật chính']['Võ Hồn'][sn]['Thuộc tính'] || []).find((a) => a && a['Tên gọi'] === nonUlt['Tên gọi']);
+          if (hitA) hitA['Cực chí'] = true;
+          rRec['Bậc'] = 0;
+          return { summary: `${sn} thuộc tính lột xác → Cực Chí Chi ${nonUlt['Tên gọi']}`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": 'Kim' };
+        },
+      });
+    }
+  }
+
+  for (const [bn, b] of entriesOf(h['Huyết mạch'])) {
+    if (!gfIsPlainObj(b)) continue;
+    const pur = clampN(Math.round(finiteOr(b['Nồng độ'], 60)), 0, 100);
+    const sIdx = bloodSrcNo(b['Nguồn vị']);
+    const nextSrc = sIdx > 0 ? BLOOD_SOURCES[sIdx - 1] : null;
+    const tier = b['Phẩm cấp'] || bloodTier(b['Nguồn vị'], pur);
+
+    if (pur < 100) {
+      const nextPur = Math.min(100, pur + 10);
+      const purBaseC = 22 + Math.round((6 - sIdx) * 8);
+      pushTrack({
+        id: `blood:${bn}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Thể phách',
+        title: `Huyết mạch · ${bn}`,
+        sub: `${b['Nguồn vị']} · ${tier} (Nồng độ ${pur}% → ${nextPur}%)`,
+        curLabel: `Nồng độ ${pur}%`,
+        nextLabel: `Nồng độ ${nextPur}%`,
+        baseCost: purBaseC,
+        maxed: false,
+        onBreak: (st) => {
+          const tb = st['Nhân vật chính']['Huyết mạch'][bn];
+          tb['Nồng độ'] = nextPur;
+          tb['Phẩm cấp'] = bloodTier(tb['Nguồn vị'], nextPur);
+          return { summary: `「${bn}」 huyết mạch đề thuần → Nồng độ ${nextPur}%`, "Điểm rơi": 'Khác', "Phẩm cấp": 'Đỏ' };
+        },
+      });
+    } else if (nextSrc) {
+      const srcCosts = { "Chi Mạch": 65, "Chân Mạch": 115, "Vương Mạch": 195, "Đích Nguyên": 340, "Thủy Nguyên": 560 };
+      const reqLv = nextSrc === 'Thủy Nguyên' ? 85 : nextSrc === 'Đích Nguyên' ? 50 : nextSrc === 'Vương Mạch' ? 30 : 1;
+      pushTrack({
+        id: `blood:${bn}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Thể phách',
+        title: `Huyết mạch · ${bn}`,
+        sub: `Nồng độ 100% viên mãn → Phản tổ thăng tiến 「${nextSrc}」`,
+        curLabel: `${b['Nguồn vị']} 100%`,
+        nextLabel: nextSrc,
+        baseCost: srcCosts[nextSrc] || 200,
+        gateText: exGateReason(h, reqLv, `phản tổ ${nextSrc}`),
+        maxed: false,
+        onBreak: (st) => {
+          const curB = st['Nhân vật chính']['Huyết mạch'][bn];
+          let nextName = bn;
+          const hitChain = CANON_BLOOD_CHAINS.find((c) => Object.values(c['Chuỗi']).includes(bn))
+            || CANON_BLOOD_CHAINS.find((c) => c['Huyết hệ'] === curB['Huyết hệ']);
+          if (hitChain && hitChain['Chuỗi'][nextSrc]) nextName = hitChain['Chuỗi'][nextSrc];
+          else if (nextSrc === 'Thủy Nguyên' && !/Thủy Nguyên|Thái Sơ|Bản Nguyên|Long Thần|Sáng Thế|始源|太初|本源|龙神|创世/iu.test(bn)) {
+            nextName = `Thái Sơ ${bn.replace(/^(?:Huyết\s*Mạch|Huyết\s*mạch)\s+/iu, '').replace(/\s*(?:Huyết\s*Mạch|Huyết\s*mạch|Chi\s*Mạch|Dư\s*Mạch|血脉|支脉|余脉)$/iu, '')} Huyết Mạch`.slice(0, 42);
+          }
+          // Sau khi phản tổ lên Nguồn vị cao hơn, đồng bộ làm mới cache Phẩm cấp để lượt tính lại 0ms tăng nhảy vọt Chiến lực ngay lập tức
+          const nextPur = nextSrc === 'Thủy Nguyên' ? 90 : 80;
+          const nextTier = bloodTier(nextSrc, nextPur);
+          const nextObj = {
+            ...curB,
+            "Nguồn vị": nextSrc,
+            "Nồng độ": nextPur,
+            "Phẩm cấp": nextTier,
+            "Nguồn gốc": 'Phản tổ',
+            "Biến từ": nextName !== bn ? [bn] : (curB['Biến từ'] || null),
+          };
+          if (nextName !== bn) {
+            delete st['Nhân vật chính']['Huyết mạch'][bn];
+            const store = exEnsureTrackStore(st['Bàn tay vàng']['Cộng điểm']);
+            if (store[`blood:${bn}`]) {
+              store[`blood:${nextName}`] = { "Tiến độ": 0, "Đã đầu tư": store[`blood:${bn}`]['Đã đầu tư'] || 0, "Bậc": 0 };
+              delete store[`blood:${bn}`];
+            }
+            if (store[`bseal:${bn}`]) {
+              store[`bseal:${nextName}`] = { ...store[`bseal:${bn}`] };
+              delete store[`bseal:${bn}`];
+            }
+          }
+          st['Nhân vật chính']['Huyết mạch'][nextName] = nextObj;
+          return { summary: `Huyết mạch phản tổ lột xác: ${bn} → ${nextName} (${nextSrc} · ${nextTier})`, "Điểm rơi": 'Khác', "Phẩm cấp": nextSrc === 'Thủy Nguyên' ? 'Thải' : 'Kim' };
+        },
+      });
+    } else {
+      pushTrack({
+        id: `blood:${bn}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Thể phách',
+        title: `Huyết mạch · ${bn}`,
+        sub: 'Thủy Nguyên · Thái Sơ Huyết Mạch 100% (+520%)',
+        curLabel: 'Thủy Nguyên 100%',
+        nextLabel: null,
+        baseCost: 500,
+        gainPct: 520,
+        maxed: true,
+      });
+    }
+
+    const cap = /Kim Long Vương|金龙王/iu.test(bn) ? 18 : (Number(b['Giới hạn thức tỉnh']) || 9);
+    const curW = clampN(Math.round(Number(b['Tầng thức tỉnh']) || 0), 0, cap);
+    if (curW < cap) {
+      const nextW = curW + 1;
+      const ratio = nextW / cap;
+      const reqLv = ratio > 0.85 ? 80 : ratio > 0.65 ? 60 : ratio > 0.45 ? 35 : 1;
+      pushTrack({
+        id: `bseal:${bn}`,
+        group: 'Võ Hồn',
+        sonarCat: 'Thể phách',
+        title: `${bn} · Phá phong thức tỉnh`,
+        sub: `Tầng ${curW}/${cap} → Tầng ${nextW}/${cap}`,
+        curLabel: `Tầng ${curW}/${cap}`,
+        nextLabel: `Tầng ${nextW}/${cap}`,
+        baseCost: 35 + Math.round(nextW * 6),
+        step: curW,
+        capStep: cap,
+        gateText: exGateReason(h, reqLv, `phá phong tầng ${nextW}`),
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Huyết mạch'][bn]['Tầng thức tỉnh'] = nextW;
+          return { summary: `「${bn}」 xung phá gông xiềng huyết mạch tầng ${nextW}/${cap}`, "Điểm rơi": 'Khác', "Phẩm cấp": nextW >= cap ? 'Thải' : 'Kim' };
+        },
+      });
+    }
+  }
+
+  // ── III. Hồn hoàn hiện có (gồm Khí huyết hoàn hiển thị dưới Võ Hồn hình thái Huyết mạch), Hồn cốt hiện có, Hồn linh hiện có ──
+  for (const [sn, w] of entriesOf(h['Võ Hồn'])) {
+    if (!gfIsPlainObj(w)) continue;
+    const isBloodRing = w['Hình thái'] === 'Huyết mạch';
+    const ringLabel = isBloodRing ? 'Khí huyết hoàn' : 'Hồn hoàn';
+    const rings = Array.isArray(w['Hồn hoàn']) ? w['Hồn hoàn'] : [];
+    rings.forEach((r, idx) => {
+      if (!r) return;
+      const ord = idx + 1;
+      if (r['Thần cấp']) {
+        pushTrack({
+          id: `ring:${sn}:${idx}`,
+          group: 'Hoàn cốt',
+          sonarCat: 'Tu vi',
+          title: `${sn} · Thần hoàn thứ ${RING_ORD[ord] || ord}`,
+          sub: 'Hồn hoàn bản nguyên Thần cấp',
+          curLabel: 'Thần cấp',
+          nextLabel: null,
+          baseCost: 500,
+          maxed: true,
+        });
+        return;
+      }
+      const curY = Math.max(10, Math.round(Number(r['Niên hạn']) || 10));
+      const nextStep = RING_YEAR_LADDER.find((s) => s['Mục tiêu'] > curY) || null;
+      const col = r['Màu đặc biệt'] || r['Màu sắc'] || ringColor(r);
+      pushTrack({
+        id: `ring:${sn}:${idx}`,
+        group: 'Hoàn cốt',
+        sonarCat: 'Tu vi',
+        title: `${sn} · ${ringLabel} thứ ${RING_ORD[ord] || ord}`,
+        sub: !nextStep ? 'Hoàn Kim Cực Quang triệu năm' : `${cnNumber(curY)} năm (${col}) → ${nextStep['Tên']}`,
+        curLabel: `${cnNumber(curY)} năm`,
+        nextLabel: nextStep ? nextStep['Tên'] : null,
+        baseCost: nextStep ? nextStep['Phí'] : 480,
+        gateText: nextStep ? exGateReason(h, nextStep['Ngưỡng'], nextStep['Tên']) : null,
+        maxed: !nextStep,
+        onBreak: !nextStep ? null : (st) => {
+          const tr = st['Nhân vật chính']['Võ Hồn'][sn]['Hồn hoàn'][idx];
+          tr['Niên hạn'] = nextStep['Mục tiêu'];
+          tr['Hung thú'] = nextStep['Hung thú'];
+          if (nextStep['Màu']) tr['Màu đặc biệt'] = nextStep['Màu'];
+          if (nextStep['Mục tiêu'] >= 100000 && Array.isArray(tr['Hồn kỹ']) && tr['Hồn kỹ'].length < 2) {
+            tr['Hồn kỹ'].push({
+              "Tên gọi": `Đệ ${RING_ORD[ord] || ord} Hoàn · Diễn Sinh Kỹ Bản Nguyên`,
+              "Loại hình": ['Bộc phát', 'Tăng ích'],
+              "Hiệu quả": 'Hồn kỹ thứ hai thức tỉnh khi niên hạn Hồn hoàn đột phá mười vạn năm',
+              "Tiêu hao": 'Lượng Hồn lực trung bình',
+            });
+          }
+          return { summary: `${sn} ${ringLabel} thứ ${RING_ORD[ord] || ord} tôi luyện phá cảnh → ${nextStep['Tên']}`, "Điểm rơi": 'Hồn hoàn', "Phẩm cấp": nextStep['Mục tiêu'] >= 1000000 ? 'Thải' : nextStep['Mục tiêu'] >= 100000 ? 'Kim' : 'Tím' };
+        },
+      });
+    });
+
+    // Hồn linh hiện có (ngủ say / tổn thương / vô linh trí đều được điểm hóa thức tỉnh về trạng thái bình thường có ý thức ở bậc đầu)
+    for (const [spName, sp] of entriesOf(w['Hồn linh'])) {
+      if (!gfIsPlainObj(sp)) continue;
+      if (sp['Có ý thức'] === false || (sp['Trạng thái'] && sp['Trạng thái'] !== 'Bình thường')) {
+        const wakeDesc = sp['Có ý thức'] === false ? 'Nhân tạo vô linh trí → Khải linh điểm hóa ý thức tự chủ' : `Trạng thái ${sp['Trạng thái']} → Ôn dưỡng bản nguyên thức tỉnh phục hồi`;
+        pushTrack({
+          id: `sp:${sn}:${spName}`,
+          group: 'Hoàn cốt',
+          sonarCat: 'Tinh thần',
+          title: `Hồn linh · ${spName}`,
+          sub: wakeDesc,
+          curLabel: sp['Có ý thức'] === false ? 'Vô linh trí' : sp['Trạng thái'],
+          nextLabel: 'Bình thường có ý thức',
+          baseCost: 55,
+          maxed: false,
+          onBreak: (st) => {
+            const tsp = st['Nhân vật chính']['Võ Hồn'][sn]['Hồn linh'][spName];
+            tsp['Có ý thức'] = true;
+            tsp['Trạng thái'] = 'Bình thường';
+            if (tsp['Nguồn gốc'] === 'Nhân tạo') tsp['Nguồn gốc'] = 'Khác';
+            return { summary: `Hồn linh 「${spName}」 thức tỉnh khải linh · Khôi phục hiệp chiến bình thường`, "Điểm rơi": 'Võ Hồn', "Phẩm cấp": 'Đỏ' };
+          },
+        });
+      } else {
+        const curY = Math.max(100, Math.round(Number(sp['Niên hạn']) || 1000));
+        const nextSp = SPIRIT_YEAR_LADDER.find((s) => s['Mục tiêu'] > curY) || null;
+        pushTrack({
+          id: `sp:${sn}:${spName}`,
+          group: 'Hoàn cốt',
+          sonarCat: 'Tinh thần',
+          title: `Hồn linh · ${spName}`,
+          sub: !nextSp ? 'Hồn linh cấp Thần Linh triệu năm (+14%)' : `${cnNumber(curY)} năm → ${nextSp['Tên']}`,
+          curLabel: `${cnNumber(curY)} năm`,
+          nextLabel: nextSp ? nextSp['Tên'] : null,
+          baseCost: nextSp ? nextSp['Phí'] : 460,
+          gateText: nextSp ? exGateReason(h, nextSp['Ngưỡng'], nextSp['Tên']) : null,
+          maxed: !nextSp,
+          onBreak: !nextSp ? null : (st) => {
+            const tsp = st['Nhân vật chính']['Võ Hồn'][sn]['Hồn linh'][spName];
+            tsp['Niên hạn'] = nextSp['Mục tiêu'];
+            tsp['Hung thú'] = nextSp['Hung thú'];
+            tsp['Có ý thức'] = true;
+tsp['Trạng thái'] = 'Bình thường';
+            return {
+              summary: `Hồn linh «${spName}» tiến hóa bản nguyên → ${exPickProp(nextSp, 'Tên', 'name', '名')}`,
+              'Điểm rơi': 'Võ Hồn',
+              'Phẩm cấp': exPickProp(nextSp, 'Mục tiêu', 'target', '目标') >= 1000000 ? 'Thải' : 'Kim',
+            };
+          },
+        });
+      }
+    }
+  }
+
+  for (const [slot, bone] of entriesOf(h['Hồn cốt'])) {
+    if (!gfIsPlainObj(bone)) continue;
+    const curY = Math.max(100, Math.round(Number(bone['Niên hạn']) || 1000));
+    const nextB = BONE_YEAR_LADDER.find((s) => exPickProp(s, 'Mục tiêu', 'target', '目标') > curY) || null;
+    const nextBName = nextB ? exPickProp(nextB, 'Tên', 'name', '名') : '';
+    const nextBTarget = nextB ? exPickProp(nextB, 'Mục tiêu', 'target', '目标') : 0;
+    pushTrack({
+      id: `bone:${slot}`,
+      group: exGroupKey('Hoàn cốt', '环骨'),
+      sonarCat: 'Thể phách',
+      name: `Hồn cốt ${slot} · ${bone['Tên gọi'] || slot}`,
+      stageText: !nextB ? 'Thần cốt Cực Đạo triệu năm' : `${exVnYear(curY)} năm → ${nextBName}`,
+      baseCost: nextB ? exPickProp(nextB, 'Phí', 'cost', '费') : 460,
+      gateText: nextB ? exGateReason(h, exPickProp(nextB, 'Ngưỡng', 'gate', '门槛'), nextBName) : null,
+      maxed: !nextB,
+      onBreak: !nextB ? null : (st) => {
+        const tb = st['Nhân vật chính']['Hồn cốt'][slot];
+        tb['Niên hạn'] = nextBTarget;
+        if (nextBTarget >= 100000 && Array.isArray(tb['Kỹ năng']) && tb['Kỹ năng'].length < 2) {
+          tb['Kỹ năng'].push({
+            'Tên gọi': `${slot} cốt · Kỹ năng diễn sinh 10 vạn năm`,
+            'Hiệu quả': 'Kỹ năng thứ hai thức tỉnh khi niên hạn Hồn cốt đột phá 10 vạn năm',
+          });
+        }
+        return {
+          summary: `«${bone['Tên gọi'] || 'Hồn cốt ' + slot}» tôi luyện tấn thăng → ${nextBName}`,
+          'Điểm rơi': 'Hồn cốt',
+          'Phẩm cấp': nextBTarget >= 1000000 ? 'Thải' : 'Kim',
+        };
+      },
+    });
+  }
+
+  // ── IV. Tinh thần thức hải, Hồn hạch, Công pháp, Tự sáng tạo Hồn kỹ, Lĩnh vực, Dung hợp kỹ ──
+  const spObj = h['Tinh thần lực'] || {};
+  if (spObj['Thần thức']) {
+    pushTrack({
+      id: 'spirit:Tinh thần lực',
+      group: exGroupKey('Thần thức', '神识'),
+      sonarCat: 'Tinh thần',
+      name: 'Tinh thần thức hải',
+      stageText: `Đã khai mở Thần thức (${spObj['Thần thức']} · +45%)`,
+      baseCost: 450,
+      maxed: true,
+    });
+  } else {
+    const curPts = Math.max(0, Math.round(finiteOr(spObj['Điểm số'], 50)));
+    const curRealm = spiritRealm(curPts, part) || 'Linh Nguyên cảnh';
+    const nextSea = SPIRIT_SEA_LADDER.find((s) => exPickProp(s, 'Mục tiêu', 'target', '目标') > curPts) || null;
+    if (nextSea) {
+      const nextSeaName = exPickProp(nextSea, 'Tên', 'name', '名');
+      const nextSeaTarget = exPickProp(nextSea, 'Mục tiêu', 'target', '目标');
+      pushTrack({
+        id: 'spirit:Tinh thần lực',
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Tinh thần',
+        name: 'Tinh thần thức hải',
+        stageText: `${curRealm} (${curPts} điểm) → ${nextSeaName} (${nextSeaTarget} điểm)`,
+        baseCost: exPickProp(nextSea, 'Phí', 'cost', '费'),
+        gateText: exGateReason(h, exPickProp(nextSea, 'Ngưỡng', 'gate', '门槛'), nextSeaName),
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Tinh thần lực']['Điểm số'] = nextSeaTarget;
+          return {
+            summary: `Tinh thần thức hải khuếch trương → ${nextSeaName} (${nextSeaTarget} điểm)`,
+            'Điểm rơi': 'Tinh thần lực',
+            'Phẩm cấp': nextSeaTarget >= 26000 ? 'Kim' : 'Tím',
+          };
+        },
+      });
+    } else {
+      pushTrack({
+        id: 'spirit:Tinh thần lực',
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Tinh thần',
+        name: 'Tinh thần thức hải',
+        stageText: `Thần Nguyên cảnh (${curPts} điểm) → Lột xác Phàm Thân Thần Thức (+45%)`,
+        baseCost: 420,
+        gateText: exGateReason(h, 85, 'Phàm Thân Thần Thức'),
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Tinh thần lực']['Thần thức'] = 'Thâm Lam Thần Thức';
+          return {
+            summary: 'Thức hải chất biến · Khai mở Phàm Thân Thần Thức (+45%)',
+            'Điểm rơi': 'Tinh thần lực',
+            'Phẩm cấp': 'Thải',
+          };
+        },
+      });
+    }
+  }
+
+  (Array.isArray(h['Hồn hạch']) ? h['Hồn hạch'] : []).forEach((core, idx) => {
+    if (!gfIsPlainObj(core)) return;
+    const topForm = idx === 0 ? 'Long hạch' : idx === 1 ? 'Âm dương bổ trợ' : 'Tam Hồn hạch';
+    const isFormed = core['Giai đoạn'] === 'Ngưng thành' || core['Giai đoạn'] === '凝成';
+    if (!isFormed) {
+      pushTrack({
+        id: `core:${idx}`,
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Tu vi',
+        name: `Hồn hạch thứ ${idx + 1} · ${core['Hình thái'] || 'Hồn hạch'}`,
+        stageText: `${core['Giai đoạn'] || 'Sơ hình'} → Ngưng thành viên mãn ổn định`,
+        baseCost: 85,
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Hồn hạch'][idx]['Giai đoạn'] = 'Ngưng thành';
+          return { summary: `Hồn hạch thứ ${idx + 1} ngưng thành ổn định`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Kim' };
+        },
+      });
+    } else {
+      const done = core['Hình thái'] === topForm;
+      const reqLv = idx === 0 ? 60 : idx === 1 ? 75 : 85;
+      pushTrack({
+        id: `core:${idx}`,
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Tu vi',
+        name: `Hồn hạch thứ ${idx + 1} · ${core['Hình thái']}`,
+        stageText: done ? `${topForm} (Cộng minh viên mãn)` : `${core['Hình thái']} → Thăng cấp «${topForm}»`,
+        baseCost: 160 + idx * 60,
+        gateText: done ? null : exGateReason(h, reqLv, topForm),
+        maxed: done,
+        onBreak: done ? null : (st) => {
+          st['Nhân vật chính']['Hồn hạch'][idx]['Hình thái'] = topForm;
+          return { summary: `Hồn hạch thứ ${idx + 1} thăng cấp → ${topForm}`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Thải' };
+        },
+      });
+    }
+  });
+
+  for (const [an, art] of entriesOf(h['Công pháp'])) {
+    if (!gfIsPlainObj(art) || an === PHYSIQUE_ART_NAME) continue;
+    const tg = art['Nhãn công pháp'] || {};
+    const curAuto = Number(exPickProp(tg, 'Tự động tu luyện', 'auto', '自动修炼')) || 0;
+    const curSpd = Number(exPickProp(tg, 'Tốc độ tu luyện tăng nhanh', 'speed', '修炼速度加快')) || 0;
+    const nextArt = ART_LADDER.find((s) => (
+      curAuto < exPickProp(s, 'Tự động', 'auto', '自动')
+      || curSpd < exPickProp(s, 'Tăng tốc', 'speed', '提速')
+    )) || null;
+    const nextArtProf = nextArt ? exPickProp(nextArt, 'Độ thuần thục', 'prof', '熟练度') : '';
+    const nextArtLayers = nextArt ? exPickProp(nextArt, 'Số tầng', 'layers', '层数') : '';
+    const nextArtSpeed = nextArt ? exPickProp(nextArt, 'Tăng tốc', 'speed', '提速') : 0;
+    const nextArtAuto = nextArt ? exPickProp(nextArt, 'Tự động', 'auto', '自动') : 0;
+    const nextArtRegen = nextArt ? exPickProp(nextArt, 'Hồi khí', 'regen', '回气') : 0;
+    pushTrack({
+      id: `art:${an}`,
+      group: exGroupKey('Thần thức', '神识'),
+      sonarCat: 'Kỹ nghệ',
+      name: `Công pháp · ${an}`,
+      stageText: !nextArt
+        ? 'Viên mãn · Cực Đạo (tăng tốc +200% / tự động 100%)'
+        : `${art['Độ thuần thục'] || 'Nhập môn'} → ${nextArtProf} (${nextArtLayers})`,
+      baseCost: nextArt ? exPickProp(nextArt, 'Phí', 'cost', '费') : 280,
+      gateText: nextArt ? exGateReason(h, exPickProp(nextArt, 'Ngưỡng', 'gate', '门槛'), nextArtProf) : null,
+      maxed: !nextArt,
+      onBreak: !nextArt ? null : (st) => {
+        const ta = st['Nhân vật chính']['Công pháp'][an];
+        ta['Độ thuần thục'] = nextArtProf;
+        ta['Số tầng'] = nextArtLayers;
+        ta['Nhãn công pháp'] = {
+          'Tốc độ tu luyện tăng nhanh': nextArtSpeed,
+          'Tự động tu luyện': nextArtAuto,
+          'Hồi phục Hồn lực tăng nhanh': nextArtRegen,
+          'Đang vận chuyển': true,
+        };
+        return {
+          summary: `Công pháp «${an}» đột phá → ${nextArtProf} (tăng tốc +${nextArtSpeed}%)`,
+          'Điểm rơi': 'Công pháp',
+          'Phẩm cấp': nextArtAuto >= 100 ? 'Thải' : 'Kim',
+        };
+      },
+    });
+  }
+
+  const primaryPhyKey = primaryPhysiqueKey(A['Bảng']);
+  for (const [mn, mv] of entriesOf(h['Tự sáng tạo Hồn kỹ'])) {
+    if (!gfIsPlainObj(mv) || mn === PHYSIQUE_MOVE_NAME) continue;
+    if (
+      A['Bảng']
+      && gfIsPlainObj(A['Bảng'][mn])
+      && !PANEL_MAIN_SKIP.has(mn)
+      && mn !== primaryPhyKey
+      && !h['Công pháp'][mn]
+      && !h['Lĩnh vực'][mn]
+      && !(h['Dung hợp kỹ'] && h['Dung hợp kỹ'][mn])
+    ) {
+      continue;
+    }
+    const prof = String(mv['Độ thuần thục'] || 'Sơ thành');
+    const curIdx = exMoveProfIdx(prof);
+    const nextM = curIdx < MOVE_LADDER.length - 1 ? MOVE_LADDER[curIdx + 1] : null;
+    const nextMProf = nextM ? exPickProp(nextM, 'Độ thuần thục', 'prof', '熟练度') : '';
+    const nextMBuff = nextM ? exPickProp(nextM, 'Tăng phúc', 'buff', '增幅') : 0;
+    pushTrack({
+      id: `move:${mn}`,
+      group: exGroupKey('Thần thức', '神识'),
+      sonarCat: 'Hồn kỹ',
+      name: `Tự sáng · ${mn}`,
+      stageText: !nextM
+        ? 'Viên mãn (thường thái +22% vô tì)'
+        : `${prof} → ${nextMProf} (thường thái +${nextMBuff}%)`,
+      baseCost: nextM ? exPickProp(nextM, 'Phí', 'cost', '费') : 155,
+      gateText: nextM ? exGateReason(h, exPickProp(nextM, 'Ngưỡng', 'gate', '门槛'), nextMProf) : null,
+      maxed: !nextM,
+      onBreak: !nextM ? null : (st) => {
+        const tmv = st['Nhân vật chính']['Tự sáng tạo Hồn kỹ'][mn];
+        tmv['Độ thuần thục'] = nextMProf;
+        if (exIsMoveMaxProf(nextMProf)) tmv['Hạn chế'] = null;
+        return {
+          summary: `Tự sáng tạo Hồn kỹ «${mn}» tinh tiến → ${nextMProf} (thường thái +${nextMBuff}%)`,
+          'Điểm rơi': 'Khác',
+          'Phẩm cấp': 'Kim',
+        };
+      },
+    });
+  }
+
+  for (const [dn, dom] of entriesOf(h['Lĩnh vực'])) {
+    if (!gfIsPlainObj(dom)) continue;
+    const pct = clampN(Math.round(finiteOr(dom['Phần trăm cộng thêm'], 0)), 0, 200);
+    const isGodDom = dom['Tầng thứ'] === 'Thần cấp' || dom['Tầng thứ'] === '神级';
+    const domMax = isGodDom && pct >= 200;
+    let nextTxt = '', baseC = 90, reqLv = 1, willGod = isGodDom, nextPct = pct;
+    if (!isGodDom && pct < 100) {
+      nextPct = Math.min(100, pct + 20);
+      nextTxt = `Phổ thông ${pct}% → Phổ thông ${nextPct}%`;
+      baseC = 45 + Math.round(pct * 0.6);
+      reqLv = nextPct >= 100 ? 50 : nextPct >= 80 ? 30 : 1;
+    } else if (!isGodDom) {
+      willGod = true; nextPct = 120;
+      nextTxt = 'Phổ thông 100% → Lột xác Lĩnh vực Thần cấp 120%';
+      baseC = 220; reqLv = 70;
+    } else {
+      nextPct = pct < 120 ? Math.min(120, Math.max(40, pct + 40)) : Math.min(200, pct + 40);
+      nextTxt = `Thần cấp ${pct}% → Thần cấp ${nextPct}%`;
+      baseC = 260 + Math.round(Math.max(0, pct - 120) * 1.5);
+      reqLv = nextPct >= 200 ? 85 : 75;
+    }
+    const domDormant = dom['Trạng thái'] !== 'Đang triển khai' && dom['Trạng thái'] !== '展开中';
+    const domTrulyMax = domMax && !domDormant;
+    pushTrack({
+      id: `dom:${dn}`,
+      group: exGroupKey('Thần thức', '神识'),
+      sonarCat: 'Hồn kỹ',
+      name: `Lĩnh vực · ${dn}`,
+      stageText: domTrulyMax
+        ? 'Lĩnh vực Thần cấp 200% (+130%)'
+        : (domMax && domDormant ? 'Thần cấp 200% (đã thu) → Triển khai thường trực (+130%)' : nextTxt),
+      baseCost: (domMax && domDormant) ? 35 : baseC,
+      gateText: domTrulyMax ? null : exGateReason(h, (domMax && domDormant) ? 1 : reqLv, willGod ? 'Lĩnh vực Thần cấp' : `Lĩnh vực ${nextPct}%`),
+      maxed: domTrulyMax,
+      onBreak: domTrulyMax ? null : (st) => {
+        const td = st['Nhân vật chính']['Lĩnh vực'][dn];
+        if (!domMax) {
+          if (!isGodDom && willGod) td['Tiến hóa'] = { 'Từ': dn };
+          td['Tầng thứ'] = willGod ? 'Thần cấp' : 'Phổ thông';
+          td['Phần trăm cộng thêm'] = nextPct;
+        }
+        td['Trạng thái'] = 'Đang triển khai';
+        return {
+          summary: `Lĩnh vực «${dn}» thăng cấp và triển khai → ${td['Tầng thứ']} (${td['Phần trăm cộng thêm']}%)`,
+          'Điểm rơi': 'Lĩnh vực',
+          'Phẩm cấp': willGod ? 'Thải' : 'Kim',
+        };
+      },
+    });
+  }
+
+  for (const [fn, fu] of entriesOf(h['Dung hợp kỹ'])) {
+    if (!gfIsPlainObj(fu)) continue;
+    const fit = clampN(Math.round(finiteOr(fu['Độ khế hợp'], 60)), 0, 100);
+    const tierRaw = inferFusionTier(fn, fu['Phẩm cấp'], fu['Hiệu quả']);
+    const fOrder = ['Phổ thông', 'Đỉnh cấp', 'Thần cấp', 'Siêu Thần cấp'];
+    const tierAlias = { '普通': 'Phổ thông', '顶级': 'Đỉnh cấp', '神级': 'Thần cấp', '超神级': 'Siêu Thần cấp' };
+    const tier = tierAlias[tierRaw] || tierRaw;
+    const fIdx = Math.max(0, fOrder.indexOf(tier));
+    if (fit < 100) {
+      const nextFit = Math.min(100, fit + 15);
+      pushTrack({
+        id: `fusion:${fn}`,
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Hồn kỹ',
+        name: `Dung hợp kỹ · ${fn}`,
+        stageText: `${tier} (Độ khế hợp ${fit}% → ${nextFit}%)`,
+        baseCost: 55,
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Dung hợp kỹ'][fn]['Độ khế hợp'] = nextFit;
+          st['Nhân vật chính']['Dung hợp kỹ'][fn]['Trạng thái'] = 'Đang thi triển';
+          return {
+            summary: `Võ Hồn dung hợp kỹ «${fn}» rèn giũa độ khế hợp → ${nextFit}%`,
+            'Điểm rơi': 'Võ Hồn',
+            'Phẩm cấp': 'Kim',
+          };
+        },
+      });
+    } else {
+      const fMax = fIdx >= fOrder.length - 1;
+      const fuDormant = fu['Trạng thái'] !== 'Đang thi triển' && fu['Trạng thái'] !== '施展中';
+      const fuTrulyMax = fMax && !fuDormant;
+      const nextFTier = !fMax ? fOrder[fIdx + 1] : tier;
+      const fCosts = { 'Đỉnh cấp': 160, 'Thần cấp': 280, 'Siêu Thần cấp': 480 };
+      const fGates = { 'Đỉnh cấp': 40, 'Thần cấp': 70, 'Siêu Thần cấp': 90 };
+      pushTrack({
+        id: `fusion:${fn}`,
+        group: exGroupKey('Thần thức', '神识'),
+        sonarCat: 'Hồn kỹ',
+        name: `Dung hợp kỹ · ${fn}`,
+        stageText: fuTrulyMax
+          ? 'Dung hợp kỹ Siêu Thần cấp (100% khế hợp)'
+          : (fMax && fuDormant ? 'Siêu Thần cấp (đã thu) → Thi triển dung hợp nhảy vọt' : `${tier} viên mãn → Tấn thăng ${nextFTier}`),
+        baseCost: (fMax && fuDormant) ? 40 : (fCosts[nextFTier] || 200),
+        gateText: fuTrulyMax ? null : exGateReason(h, (fMax && fuDormant) ? 1 : (fGates[nextFTier] || 40), `Dung hợp kỹ ${nextFTier}`),
+        maxed: fuTrulyMax,
+        onBreak: fuTrulyMax ? null : (st) => {
+          const tfu = st['Nhân vật chính']['Dung hợp kỹ'][fn];
+          if (!fMax) {
+            tfu['Phẩm cấp'] = nextFTier;
+            tfu['Độ khế hợp'] = 85;
+          }
+          tfu['Trạng thái'] = 'Đang thi triển';
+          return {
+            summary: `Dung hợp kỹ «${fn}» ${fMax ? 'thức tỉnh thi triển' : 'nhảy vọt phẩm cấp → ' + nextFTier}`,
+            'Điểm rơi': 'Võ Hồn',
+            'Phẩm cấp': nextFTier === 'Siêu Thần cấp' ? 'Thải' : 'Kim',
+          };
+        },
+      });
+    }
+  }
+
+  // ── V. Từ khóa Khí vận, Thần khí, Đấu khải/Cơ giáp và Nghề phụ trợ đã nhập môn ──
+  const luckMap = (h['Khí vận'] && h['Khí vận']['Từ khóa']) || {};
+  const rainbowCnt = Object.values(luckMap).filter((x) => x && (x['Phẩm cấp'] === 'Thải' || x['Phẩm cấp'] === '彩')).length;
+  for (const [ln, le] of entriesOf(luckMap)) {
+    if (!gfIsPlainObj(le)) continue;
+    const rawTier = le['Phẩm cấp'];
+    if (rawTier === 'Ách' || rawTier === 'Tuyệt' || rawTier === '厄' || rawTier === '绝') {
+      const isJue = rawTier === 'Tuyệt' || rawTier === '绝';
+      const tierLabel = isJue ? 'Tuyệt' : 'Ách';
+      const rec = exGetTrackRec(A, `luck:${ln}`);
+      const totalSteps = isJue ? 3 : 2;
+      const curStep = clampN(Number(exPickProp(rec, 'Bậc', 'tier', '阶')) || 0, 0, totalSteps - 1);
+      const stepTexts = isJue
+        ? ['Sơ áp kiếp khí (áp chế tử kiếp)', 'Chặt đứt khe nứt kiếp số', 'Hóa giải triệt để, xóa bỏ tử kiếp']
+        : ['Áp chế phản phệ ách vận', 'Hóa giải triệt để, gột sạch ách vận'];
+      const stepCosts = isJue ? [80, 110, 150] : [45, 65];
+      const reqLv = (isJue && curStep >= 1) ? 30 : 1;
+      pushTrack({
+        id: `luck:${ln}`,
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Tinh thần',
+        name: `Hóa kiếp · ${ln} [${tierLabel}]`,
+        stageText: `Bậc ${curStep + 1}/${totalSteps}: ${stepTexts[curStep]}`,
+        baseCost: stepCosts[curStep],
+        gateText: exGateReason(h, reqLv, 'Hóa giải tuyệt kiếp'),
+        maxed: false,
+        onBreak: (st) => {
+          const rRec = exGetTrackRec(st['Bàn tay vàng']['Cộng điểm'], `luck:${ln}`);
+          const entry = st['Nhân vật chính']['Khí vận']['Từ khóa'][ln];
+          if (curStep < totalSteps - 1) {
+            rRec['Bậc'] = curStep + 1;
+            entry['Trạng thái'] = 'Áp chế';
+            if (entry['Tử kiếp']) entry['Tử kiếp']['Kiếp triệu'] = 'Chưa hiện';
+            return {
+              summary: `«${ln}» hóa kiếp bậc ${curStep + 1}/${totalSteps} đạt thành (kiếp khí đã áp chế)`,
+              'Điểm rơi': 'Khí vận',
+              'Phẩm cấp': 'Kim',
+            };
+          }
+          delete st['Nhân vật chính']['Khí vận']['Từ khóa'][ln];
+          delete st['Bàn tay vàng']['Cộng điểm']['Nhật ký rãnh'][`luck:${ln}`];
+          if (
+            st['Nhân vật chính']['Khí vận']['Kết cục']
+            && !st['Nhân vật chính']['Khí vận']['Kết cục']['Đã kết thúc']
+            && st['Nhân vật chính']['Khí vận']['Kết cục']['Từ khóa'] === ln
+          ) {
+            st['Nhân vật chính']['Khí vận']['Kết cục'] = null;
+          }
+          return {
+            summary: `Nghịch mệnh thành công · Hóa giải triệt để vận ${tierLabel} «${ln}»`,
+            'Điểm rơi': 'Khí vận',
+            'Phẩm cấp': isJue ? 'Thải' : 'Kim',
+            customRemind: `Túc chủ vừa thông qua Thâm Lam tiệm tiến suy diễn hóa giải và xóa bỏ hoàn toàn khí vận tiêu cực cấp ${tierLabel} «${ln}». Lượt này trong chính văn phải viết rõ kiếp tan vận mở, nghiêm cấm viết lại từ khóa này vào bảng khí vận.`,
+          };
+        },
+      });
+    } else {
+      const luckAlias = { '白': 'Trắng', '黄': 'Vàng', '紫': 'Tím', '红': 'Đỏ', '金': 'Kim', '彩': 'Thải' };
+      const curLT = luckAlias[rawTier] || rawTier;
+      const lIdx = LUCK_UP_ORDER.indexOf(curLT);
+      const lMax = lIdx < 0 || lIdx >= LUCK_UP_ORDER.length - 1;
+      const nextLT = !lMax ? LUCK_UP_ORDER[lIdx + 1] : curLT;
+      const meta = LUCK_UP_META[nextLT] || {};
+      const mFee = exPickProp(meta, 'Phí', 'cost', '费') || 200;
+      const mGate = exPickProp(meta, 'Ngưỡng', 'gate', '门槛') || 1;
+      let gate = lMax ? null : exGateReason(h, mGate, `Khí vận bậc ${nextLT}`);
+      if (!lMax && (nextLT === 'Thải' || nextLT === '彩') && rainbowCnt >= 2) {
+        gate = 'Khí vận chí cao bậc Thải đã đạt giới hạn 2 dòng';
+      }
+      pushTrack({
+        id: `luck:${ln}`,
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Tinh thần',
+        name: `Khí vận · ${ln}`,
+        stageText: lMax ? 'Mệnh cách chí cao bậc Thải' : `Bậc ${curLT} → Mệnh cách bậc ${nextLT}`,
+        baseCost: mFee,
+        gateText: gate,
+        maxed: lMax,
+        onBreak: lMax ? null : (st) => {
+          const entry = st['Nhân vật chính']['Khí vận']['Từ khóa'][ln];
+          entry['Phẩm cấp'] = nextLT;
+          entry['Trạng thái'] = 'Hiệu lực';
+          entry['Cái giá'] = null;
+          entry['Nguồn gốc'] = 'Tấn giai';
+          entry['Tấn giai'] = null;
+          if (
+            entry['Hạng mục'] !== 'Thể chất'
+            && entry['Hạng mục'] !== 'Huyết mạch'
+            && !LUCK_COMBAT_RE.test(entry['Hiệu quả'] || '')
+          ) {
+            entry['Hiệu quả'] = `${String(entry['Hiệu quả'] || '').replace(/[。；.;\s]+$/u, '')}; gia trì phá hạn Thâm Lam, chiến lực vượt cấp khi giao chiến bội tăng`.slice(0, 140);
+          }
+          return { summary: `Khí vận «${ln}» tấn giai → bậc ${nextLT}`, 'Điểm rơi': 'Khí vận', 'Phẩm cấp': nextLT };
+        },
+      });
+    }
+  }
+
+  for (const [wn, wp] of entriesOf(h['Thần đồ'] && h['Thần đồ']['Thần khí'])) {
+    if (!gfIsPlainObj(wp)) continue;
+    const wpDesc = wp['Thuyết minh'] !== undefined ? wp['Thuyết minh'] : (wp['Mô tả'] || '');
+    const tierRaw = inferArtifactTier(wn, wp['Phẩm cấp'], wpDesc);
+    const tierAlias = { '半神器': 'Bán Thần khí', '神器': 'Thần khí', '超神器': 'Siêu Thần khí' };
+    const tier = tierAlias[tierRaw] || tierRaw;
+    const aff = clampN(Math.round(finiteOr(wp['Độ thân hòa'], 50)), 0, 100);
+    if (aff < 100) {
+      const nextAff = Math.min(100, aff + 15);
+      pushTrack({
+        id: `wp:${wn}`,
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Kỹ nghệ',
+        name: `${tier} · ${wn}`,
+        stageText: `Ôn dưỡng độ thân hòa ${aff}% → ${nextAff}%`,
+        baseCost: tier === 'Siêu Thần khí' ? 75 : 50,
+        maxed: false,
+        onBreak: (st) => {
+          const target = st['Nhân vật chính']['Thần đồ']['Thần khí'][wn];
+          target['Độ thân hòa'] = nextAff;
+          target['Đang trang bị'] = true;
+          return { summary: `«${wn}» ôn dưỡng độ thân hòa → ${nextAff}% (đã trang bị)`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Kim' };
+        },
+      });
+    } else {
+      const wpMax = tier === 'Siêu Thần khí';
+      const wpUnequipped = wp['Đang trang bị'] === false;
+      const wpTrulyMax = wpMax && !wpUnequipped;
+      const nextWT = tier === 'Bán Thần khí' ? 'Thần khí' : 'Siêu Thần khí';
+      const reqLv = nextWT === 'Siêu Thần khí' ? 90 : 70;
+      pushTrack({
+        id: `wp:${wn}`,
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Kỹ nghệ',
+        name: `${tier} · ${wn}`,
+        stageText: wpTrulyMax
+          ? 'Siêu Thần khí (100% thân hòa, không phản phệ)'
+          : (wpMax && wpUnequipped ? 'Siêu Thần khí (chưa đeo) → Đeo kích hoạt chiến lực' : `100% thân hòa → Trọng chú tấn thăng ${nextWT}`),
+        baseCost: (wpMax && wpUnequipped) ? 30 : (nextWT === 'Siêu Thần khí' ? 480 : 230),
+        gateText: wpTrulyMax ? null : exGateReason(h, (wpMax && wpUnequipped) ? 1 : reqLv, nextWT),
+        maxed: wpTrulyMax,
+        onBreak: wpTrulyMax ? null : (st) => {
+          const target = st['Nhân vật chính']['Thần đồ']['Thần khí'][wn];
+          if (!wpMax) {
+            target['Phẩm cấp'] = nextWT;
+            target['Độ thân hòa'] = 85;
+            const curDesc = target['Thuyết minh'] !== undefined ? target['Thuyết minh'] : (target['Mô tả'] || '');
+            if (nextWT === 'Siêu Thần khí' && !/Siêu Thần khí/iu.test(curDesc)) {
+              const nextDesc = `${curDesc ? curDesc + '; ' : ''}Bản nguyên Thâm Lam trọng chú Siêu Thần khí`.slice(0, 120);
+              if (target['Thuyết minh'] !== undefined) target['Thuyết minh'] = nextDesc;
+              else target['Mô tả'] = nextDesc;
+            }
+          }
+          target['Đang trang bị'] = true;
+          return {
+            summary: `Thần binh «${wn}» ${wpMax ? 'đeo kích hoạt' : 'trọng chú tấn thăng → ' + nextWT}`,
+            'Điểm rơi': 'Khác',
+            'Phẩm cấp': nextWT === 'Siêu Thần khí' ? 'Thải' : 'Kim',
+          };
+        },
+      });
+    }
+  }
+
+  if (h['Trang bị'] && h['Trang bị']['Đấu khải']) {
+    const dk = h['Trang bị']['Đấu khải'];
+    const maxW = (part === 'Đấu 4' || part === 'Thần Giới' || part === 'Anh Hùng' || part === '斗4' || part === '神界' || part === '英雄') ? 6 : 4;
+    const curW = clampN(Math.round(Number(dk['Số chữ']) || 1), 1, maxW);
+    const fit = clampN(Math.round(finiteOr(dk['Độ khế hợp'], 70)), 0, 100);
+    const isCore = /Cốt lõi|Lõi|核心/iu.test(dk['Hình thái'] || '');
+    if (isCore) {
+      pushTrack({
+        id: 'dk:Đấu khải',
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Kỹ nghệ',
+        name: `Đấu khải · ${dk['Tên gọi'] || 'Đấu khải'}`,
+        stageText: `Linh kiện cốt lõi ${curW} chữ → Bổ hoàn hình thái đầy đủ`,
+        baseCost: 75,
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Trang bị']['Đấu khải']['Hình thái'] = 'Hoàn chỉnh';
+          st['Nhân vật chính']['Trang bị']['Đấu khải']['Trạng thái'] = 'Đang trang bị';
+          return { summary: `Đấu khải ${curW} chữ tôi luyện thành hình thái đầy đủ và mặc lên`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Đỏ' };
+        },
+      });
+    } else if (fit < 100) {
+      const nextFit = Math.min(100, fit + 15);
+      pushTrack({
+        id: 'dk:Đấu khải',
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Kỹ nghệ',
+        name: `Đấu khải · ${dk['Tên gọi'] || 'Đấu khải'}`,
+        stageText: `Độ khế hợp ${curW} chữ: ${fit}% → ${nextFit}%`,
+        baseCost: 48 + curW * 12,
+        maxed: false,
+        onBreak: (st) => {
+          st['Nhân vật chính']['Trang bị']['Đấu khải']['Độ khế hợp'] = nextFit;
+          st['Nhân vật chính']['Trang bị']['Đấu khải']['Trạng thái'] = 'Đang trang bị';
+          return { summary: `Đấu khải ${curW} chữ tăng độ khế hợp → ${nextFit}%`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Kim' };
+        },
+      });
+    } else {
+      const dkMax = curW >= maxW;
+      const dkDormant = dk['Trạng thái'] !== 'Đang trang bị' && dk['Trạng thái'] !== 'Đang mặc' && dk['Trạng thái'] !== '穿戴中';
+      const dkTrulyMax = dkMax && !dkDormant;
+      const nextW = Math.min(maxW, curW + 1);
+      const dkGates = { 2: 30, 3: 50, 4: 70, 5: 90, 6: 99 };
+      const dkCosts = { 2: 140, 3: 220, 4: 340, 5: 480, 6: 650 };
+      pushTrack({
+        id: 'dk:Đấu khải',
+        group: exGroupKey('Khí vận', '气运'),
+        sonarCat: 'Kỹ nghệ',
+        name: `Đấu khải · ${dk['Tên gọi'] || 'Đấu khải'}`,
+        stageText: dkTrulyMax
+          ? `Đấu khải ${curW} chữ khế hợp đầy`
+          : (dkMax && dkDormant ? `${curW} chữ (đã thu) → Khoác lên người` : `${curW} chữ viên mãn → Rèn đúc Đấu khải ${nextW} chữ`),
+        baseCost: (dkMax && dkDormant) ? 30 : (dkCosts[nextW] || 220),
+        gateText: dkTrulyMax ? null : exGateReason(h, (dkMax && dkDormant) ? 1 : (dkGates[nextW] || 30), `Đấu khải ${nextW} chữ`),
+        maxed: dkTrulyMax,
+        onBreak: dkTrulyMax ? null : (st) => {
+          if (!dkMax) {
+            st['Nhân vật chính']['Trang bị']['Đấu khải']['Số chữ'] = nextW;
+            st['Nhân vật chính']['Trang bị']['Đấu khải']['Độ khế hợp'] = 85;
+          }
+          st['Nhân vật chính']['Trang bị']['Đấu khải']['Trạng thái'] = 'Đang trang bị';
+          return {
+            summary: `Đấu khải ${dkMax ? 'khoác lên người' : 'tấn thăng → Đấu khải ' + nextW + ' chữ'}`,
+            'Điểm rơi': 'Khác',
+            'Phẩm cấp': nextW >= 4 ? 'Thải' : 'Kim',
+          };
+        },
+      });
+    }
+  }
+
+  if (h['Trang bị'] && h['Trang bị']['Cơ giáp']) {
+    const mc = h['Trang bị']['Cơ giáp'];
+    const mechColAlias = { '白': MECH_ORDER[0], '黄': MECH_ORDER[1], '紫': MECH_ORDER[2], '黑': MECH_ORDER[3], '红': MECH_ORDER[MECH_ORDER.length - 1] };
+    const curColRaw = mc['Màu sắc'] || MECH_ORDER[0];
+    const curCol = MECH_ORDER.includes(curColRaw) ? curColRaw : (mechColAlias[curColRaw] || MECH_ORDER[0]);
+    const mIdx = MECH_ORDER.indexOf(curCol);
+    const mMax = mIdx < 0 || mIdx >= MECH_ORDER.length - 1;
+    const mcActive = /Điều khiển|Xuất chiến|Khởi động|Kích hoạt|Tác chiến|驾驶|出战|启动|启用|作战/iu.test(mc['Trạng thái'] || '');
+    const mcTrulyMax = mMax && mcActive;
+    const nextCol = !mMax ? MECH_ORDER[mIdx + 1] : curCol;
+    const meta = MECH_META[nextCol] || {};
+    const mFee = exPickProp(meta, 'Phí', 'cost', '费') || 200;
+    const mGate = exPickProp(meta, 'Ngưỡng', 'gate', '门槛') || 30;
+    const topMechCol = MECH_ORDER[MECH_ORDER.length - 1];
+    pushTrack({
+      id: 'mc:Cơ giáp',
+      group: exGroupKey('Khí vận', '气运'),
+      sonarCat: 'Kỹ nghệ',
+      name: `Cơ giáp · ${mc['Tên gọi'] || 'Cơ giáp'}`,
+      stageText: mcTrulyMax
+        ? `Cơ giáp Thần cấp cấp ${topMechCol}`
+        : (mMax && !mcActive ? `Cơ giáp cấp ${topMechCol} (đã thu) → Điều khiển xuất chiến` : `Cấp ${curCol} → Cơ giáp cấp ${nextCol}`),
+      baseCost: (mMax && !mcActive) ? 30 : mFee,
+      gateText: mcTrulyMax ? null : exGateReason(h, (mMax && !mcActive) ? 1 : mGate, `Cơ giáp cấp ${nextCol}`),
+      maxed: mcTrulyMax,
+      onBreak: mcTrulyMax ? null : (st) => {
+        if (!mMax) st['Nhân vật chính']['Trang bị']['Cơ giáp']['Màu sắc'] = nextCol;
+        st['Nhân vật chính']['Trang bị']['Cơ giáp']['Trạng thái'] = 'Đang điều khiển';
+        return {
+          summary: `Cơ giáp «${mc['Tên gọi'] || 'Cơ giáp'}» ${mMax ? 'khởi động xuất chiến' : 'cải trang thăng cấp → cấp ' + nextCol}`,
+          'Điểm rơi': 'Khác',
+          'Phẩm cấp': nextCol === topMechCol ? 'Thải' : 'Kim',
+        };
+      },
+    });
+  }
+
+  // ── VI. Bảng rèn thể & kỹ nghệ tùy chỉnh (hàng rèn thể chính 6 bậc + kỹ nghệ/thân pháp khác ánh xạ trực tiếp sang Tự sáng tạo Hồn kỹ 4 bậc) ──
+  const layers = ptsLayers(null);
+  const layerCosts = ptsLayerCosts(null);
+  const selfSkillCount = Object.keys(h['Tự sáng tạo Hồn kỹ'] || {}).length;
+  for (const [pName, it] of entriesOf(A['Bảng'])) {
+    if (!gfIsPlainObj(it)) continue;
+    if (PANEL_MAIN_SKIP.has(pName)) continue;
+    if (pName === PHYSIQUE_ART_NAME || pName === PHYSIQUE_MOVE_NAME) continue;
+    const isPhyRow = pName === primaryPhyKey;
+    if (!isPhyRow && (h['Công pháp'][pName] || h['Lĩnh vực'][pName] || (h['Dung hợp kỹ'] && h['Dung hợp kỹ'][pName]))) continue;
+
+    if (isPhyRow) {
+      const lIdx = Math.max(0, layers.indexOf(it['Tầng bậc']));
+      const pMax = lIdx >= layers.length - 1;
+      const nextLayer = !pMax ? layers[lIdx + 1] : it['Tầng bậc'];
+      const baseC = layerCosts[Math.min(layerCosts.length - 1, lIdx)] || 140;
+      const reqLv = lIdx >= 5 ? 70 : lIdx >= 4 ? 50 : lIdx >= 3 ? 30 : 1;
+      const curPhy = lIdx > 0 ? PHYSIQUE_STAGES[Math.min(6, lIdx)] : null;
+      const nxtPhy = !pMax ? PHYSIQUE_STAGES[Math.min(6, lIdx + 1)] : null;
+      const curPhyBuff = curPhy ? exPickProp(curPhy, 'Tăng thường thái', 'baseBuff', '常态增幅') : 0;
+      const nxtPhyBuff = nxtPhy ? exPickProp(nxtPhy, 'Tăng thường thái', 'baseBuff', '常态增幅') : 0;
+      const nxtPhySpeed = nxtPhy ? exPickProp(nxtPhy, 'Tăng tốc', 'speed', '提速') : 0;
+      const phyStageText = pMax
+        ? `${it['Tầng bậc']} (thường thái +30% · tăng tốc +200% · tự tu cả ngày)`
+        : `${it['Tầng bậc']}${curPhy ? ` (+${curPhyBuff}%)` : ''} → ${nextLayer} (thường thái +${nxtPhyBuff}% · tăng tốc +${nxtPhySpeed}%)`;
+      pushTrack({
+        id: `panel:${pName}`,
+        group: exGroupKey('Kỹ nghệ', '技艺'),
+        sonarCat: PTS_CATS.includes(it['Hạng mục']) ? it['Hạng mục'] : 'Thể phách',
+        name: pName,
+        stageText: phyStageText,
+        baseCost: baseC,
+        gateText: pMax ? null : exGateReason(h, reqLv, `${pName} · ${nextLayer}`),
+        maxed: pMax,
+        panelItem: it,
+        onBreak: pMax ? null : (st) => {
+          const rowIt = st['Bàn tay vàng']['Cộng điểm']['Bảng'][pName];
+          rowIt['Tầng bậc'] = nextLayer;
+          exSyncPhysiqueToHero(st['Nhân vật chính'], st['Bàn tay vàng']['Cộng điểm']);
+          return {
+            summary: `«${pName}» tôi luyện đột phá → ${nextLayer} (thường thái +${nxtPhyBuff}% · tăng tốc tu luyện +${nxtPhySpeed}%)`,
+            'Điểm rơi': 'Bảng',
+            'Phẩm cấp': lIdx + 1 >= 6 ? 'Thải' : lIdx + 1 >= 4 ? 'Kim' : 'Tím',
+          };
+        },
+      });
+      continue;
+    }
+
+    const mv = h['Tự sáng tạo Hồn kỹ'] && gfIsPlainObj(h['Tự sáng tạo Hồn kỹ'][pName]) ? h['Tự sáng tạo Hồn kỹ'][pName] : null;
+    if (!mv) {
+      const capFull = selfSkillCount >= 12;
+      pushTrack({
+        id: `panel:${pName}`,
+        group: exGroupKey('Kỹ nghệ', '技艺'),
+        sonarCat: PTS_CATS.includes(it['Hạng mục']) ? it['Hạng mục'] : 'Kỹ nghệ',
+        name: pName,
+        stageText: 'Nhập môn → Sơ thành (thường thái +4%)',
+        baseCost: layerCosts[0] || 10,
+        gateText: capFull ? 'Ô Tự sáng tạo Hồn kỹ đã đầy giới hạn 12 mục, không thể chuyển tiếp vào vùng nhân chiến lực' : null,
+        maxed: false,
+        panelItem: it,
+        onBreak: (st) => {
+          const rowIt = st['Bàn tay vàng']['Cộng điểm']['Bảng'][pName];
+          rowIt['Tầng bậc'] = 'Sơ thành';
+          st['Nhân vật chính']['Tự sáng tạo Hồn kỹ'][pName] = {
+            'Hạng mục': rowIt['Hạng mục'],
+            'Loại hình': ['Tinh tu'],
+            'Hiệu quả': 'Khổ tu tiệm tiến Thâm Lam đột phá đến bản mệnh chiến kỹ Sơ thành',
+            'Tiêu hao': 'Lượng Hồn lực vừa phải',
+            'Hạn chế': null,
+            'Độ thuần thục': 'Sơ thành',
+            'Người sáng tạo': null,
+            'Chỗ dựa': null,
+          };
+          return {
+            summary: `«${pName}» từ Nhập môn đột phá → Sơ thành (nhập hàng Tự sáng tạo Hồn kỹ · thường thái +4%)`,
+            'Điểm rơi': 'Bảng',
+            'Phẩm cấp': 'Tím',
+          };
+        },
+      });
+    } else {
+      const prof = String(mv['Độ thuần thục'] || 'Sơ thành');
+      const curIdx = exMoveProfIdx(prof);
+      const curBonus = curIdx === 2 ? 22 : curIdx === 1 ? 14 : curIdx === 0 ? 8 : 4;
+      const nextM = curIdx < MOVE_LADDER.length - 1 ? MOVE_LADDER[curIdx + 1] : null;
+      const nextMProf = nextM ? exPickProp(nextM, 'Độ thuần thục', 'prof', '熟练度') : '';
+      const nextMBuff = nextM ? exPickProp(nextM, 'Tăng phúc', 'buff', '增幅') : 0;
+      pushTrack({
+        id: `panel:${pName}`,
+        group: exGroupKey('Kỹ nghệ', '技艺'),
+        sonarCat: PTS_CATS.includes(it['Hạng mục']) ? it['Hạng mục'] : 'Kỹ nghệ',
+        name: pName,
+        stageText: !nextM
+          ? 'Viên mãn (thường thái +22% vô tì)'
+          : `${prof} (+${curBonus}%) → ${nextMProf} (thường thái +${nextMBuff}%)`,
+        baseCost: nextM ? exPickProp(nextM, 'Phí', 'cost', '费') : 155,
+        gateText: nextM ? exGateReason(h, exPickProp(nextM, 'Ngưỡng', 'gate', '门槛'), `${pName} · ${nextMProf}`) : null,
+        maxed: !nextM,
+        panelItem: it,
+        onBreak: !nextM ? null : (st) => {
+          const rowIt = st['Bàn tay vàng']['Cộng điểm']['Bảng'][pName];
+          rowIt['Tầng bậc'] = nextMProf;
+          const tmv = st['Nhân vật chính']['Tự sáng tạo Hồn kỹ'][pName];
+          tmv['Độ thuần thục'] = nextMProf;
+          tmv['Hiệu quả'] = `Khổ tu tiệm tiến Thâm Lam đột phá đến bản mệnh chiến kỹ ${nextMProf}`;
+          if (exIsMoveMaxProf(nextMProf)) tmv['Hạn chế'] = null;
+          return {
+            summary: `«${pName}» tinh tiến đột phá → ${nextMProf} (thường thái +${nextMBuff}%)`,
+            'Điểm rơi': 'Bảng',
+            'Phẩm cấp': exIsMoveMaxProf(nextMProf) ? 'Thải' : 'Kim',
+          };
+        },
+      });
+    }
+  }
+
+  return tracks;
+}
+
+function exPickProp(obj, ...keys) {
+  if (!obj) return undefined;
+  for (const k of keys) {
+    if (obj[k] !== undefined) return obj[k];
+  }
+  return undefined;
+}
+
+function exGroupKey(vnKey, cnKey) {
+  if (typeof BOARD_GROUPS !== 'undefined' && Array.isArray(BOARD_GROUPS)) {
+    if (BOARD_GROUPS.includes(vnKey)) return vnKey;
+    if (BOARD_GROUPS.includes(cnKey)) return cnKey;
+  }
+  return vnKey;
+}
+
+function exVnYear(n) {
+  const num = Number(n) || 0;
+  if (num >= 10000) {
+    const van = num / 10000;
+    return `${Number.isInteger(van) ? van : Math.round(van * 10) / 10} vạn`;
+  }
+  return String(num);
+}
+
+function exMoveProfIdx(prof) {
+  const raw = String(prof || '');
+  const low = raw.toLowerCase();
+  if (low.includes('viên mãn') || raw.includes('圆满')) return 2;
+  if (low.includes('đại thành') || raw.includes('大成')) return 1;
+  if (low.includes('tiểu thành') || low.includes('tinh thông') || raw.includes('小成') || raw.includes('精通')) return 0;
+  return -1;
+}
+
+function exIsMoveMaxProf(prof) {
+  const raw = String(prof || '');
+  return raw.toLowerCase().includes('viên mãn') || raw.includes('圆满');
+}
+
+function exLockText(lk) {
+  if (!lk) return 'Chưa đủ điều kiện phá cảnh';
+  return lk['Mô tả'] || lk['Giải thích'] || lk.reason || lk.msg || lk.说明 || 'Chưa đủ điều kiện phá cảnh';
+}
+
+/** Rót điểm thuần túy 0% -> 100%: chưa đầy 100% chỉ đẩy thanh tiến độ, đầy 100% vừa vặn đột phá 1 tiểu giai và lập tức đồng bộ chiến lực tuyến chính */
+function exSpendOnTrack(stat, payload) {
+  const G = stat && stat['Bàn tay vàng'];
+  const A = G && G['Cộng điểm'];
+  if (!G || !A) return { ok: false, why: 'Không tìm thấy biến Thâm Lam Cộng Điểm' };
+  if ((A['Khả dụng'] || 0) < 1) return { ok: false, why: 'Điểm khả dụng không đủ' };
+
+  const tracks = exBuildOwnedTracks(stat);
+  const rawKey = String((payload && (
+    payload.id
+    || payload['Tên mục']
+    || payload['项名']
+    || payload.name
+    || payload['Mục tiêu']
+    || payload['目标']
+    || payload['Rãnh']
+    || payload['轨']
+    || payload['Mục']
+    || payload['项']
+  )) || '').trim();
+  const tr = tracks.find((t) => (
+    t.id === rawKey
+    || t.name === rawKey
+    || t.id === `panel:${rawKey}`
+    || (rawKey.startsWith('move:') && t.id === `panel:${rawKey.slice(5)}`)
+    || ((rawKey === 'Hồn lực' || rawKey === '魂力') && t.id === 'soul:Hồn lực')
+    || ((rawKey === 'Tinh thần lực' || rawKey === '精神力') && t.id === 'spirit:Tinh thần lực')
+  ));
+  if (!tr) return { ok: false, why: `Trên bảng hiện tại không tìm thấy mục có thể cộng điểm «${rawKey}»` };
+  if (tr.maxed) return { ok: false, lock: true, why: `${tr.name} đã đạt cảnh giới viên mãn cực đỉnh` };
+  if (tr.lock) return { ok: false, lock: true, why: exLockText(tr.lock) };
+
+  const rec = tr.panelItem || exGetTrackRec(A, tr.id);
+  const need = Math.max(1, tr.need);
+  const curPts = Math.min(need, Math.round(((Number(rec['Tiến độ']) || 0) / 100) * need));
+  const rawPt = payload && (payload.spend !== undefined ? payload.spend : (payload['Điểm'] !== undefined ? payload['Điểm'] : (payload['点'] !== undefined ? payload['点'] : payload.points)));
+  const rawWant = (rawPt === 'Phá bậc' || rawPt === 'Phá giai' || rawPt === '破阶')
+    ? Math.max(1, need - curPts)
+    : Math.max(1, Math.floor(Number(rawPt) || 1));
+  const want = Math.min(rawWant, A['Khả dụng']);
+
+  const hero = stat['Nhân vật chính'];
+  const prevPower = (hero && hero['Chiến lực'] && (hero['Chiến lực']['Thực chiến'] !== undefined ? hero['Chiến lực']['Thực chiến'] : hero['Chiến lực'].实战)) || 0;
+  let spent = 0;
+  let broke = null;
+  let hitLock = null;
+
+  for (let i = 0; i < want && A['Khả dụng'] > 0; i += 1) {
+    const nextPts = curPts + spent + 1;
+    if (nextPts >= need && tr.lock) {
+      // Chạm bình cảnh: đẩy lên đầy 100% khóa dừng, không lãng phí điểm dư
+      A['Khả dụng'] -= 1;
+      A['Tích lũy'] = (A['Tích lũy'] || 0) + 1;
+      rec['Đã đầu tư'] = (Number(rec['Đã đầu tư']) || 0) + 1;
+      spent += 1;
+      rec['Tiến độ'] = 100;
+      hitLock = tr.lock;
+      break;
+    }
+    A['Khả dụng'] -= 1;
+    A['Tích lũy'] = (A['Tích lũy'] || 0) + 1;
+    rec['Đã đầu tư'] = (Number(rec['Đã đầu tư']) || 0) + 1;
+    spent += 1;
+    if (nextPts >= need) {
+      // Tích đầy 100%: vừa vặn đột phá 1 tiểu giai, tiến độ về 0 bước sang giai tiếp theo (tuyệt đối không nhảy liền nhiều giai)
+      rec['Tiến độ'] = 0;
+      if (typeof tr.onBreak === 'function') {
+        broke = tr.onBreak(stat) || { summary: `${tr.name} đột phá giai tiếp theo`, 'Điểm rơi': 'Khác', 'Phẩm cấp': 'Tím' };
+      }
+      break;
+    } else {
+      rec['Tiến độ'] = Math.round((nextPts / need) * 10000) / 100;
+    }
+  }
+
+  if (spent === 0 && hitLock) return { ok: false, lock: true, why: exLockText(hitLock) };
+
+  let newPw = (hero && hero['Chiến lực']) || { 'Thực chiến': prevPower, 'Văn bản thực chiến': fmtPower(prevPower) };
+  if (broke) {
+    newPw = recalcHeroDerived(stat, { topUp: !!broke.topUp });
+    const pwTextNow = newPw['Văn bản thực chiến'] !== undefined ? newPw['Văn bản thực chiến'] : (newPw.实战文本 || fmtPower(prevPower));
+    const today = (stat['Thời không'] && stat['Thời không']['Ngày giới ngoại']) || '';
+    const part = (stat['Thời không'] && stat['Thời không']['Phần hiện tại']) || null;
+    const list = Array.isArray(G['Tóm tắt nhập thẳng']) ? G['Tóm tắt nhập thẳng'].slice() : [];
+    const tag = String(broke.summary).slice(0, 64);
+    if (!list.includes(tag)) list.push(tag);
+    G['Tóm tắt nhập thẳng'] = list.slice(-120);
+    G['Nhắc nhở'] = (
+      broke.customRemind
+      || `Túc chủ vừa dùng bảng Thâm Lam tích đầy tiến độ phá giai: ${broke.summary} (chiến lực thực chiến hiện là ${pwTextNow}). Lượt này trong chính văn phải viết rõ cảm nhận đột phá và thông báo <system>, nghiêm cấm hạ thấp trị số đã đột phá.`
+    ).slice(0, 320);
+
+    const tierMap = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng' };
+    const rawDropTier = exPickProp(broke, 'Phẩm cấp', 'tier', '品阶');
+    const dropTier = tierMap[rawDropTier] || rawDropTier;
+    const validTiers = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];
+
+    const targetMap = {
+      '武魂': 'Võ Hồn', '魂环': 'Hồn hoàn', '魂骨': 'Hồn cốt',
+      '魂力等级': 'Cấp bậc Hồn lực', '精神力': 'Tinh thần lực',
+      '功法': 'Công pháp', '领域': 'Lĩnh vực', '气运': 'Khí vận',
+      '面板': 'Bảng', '其他': 'Khác',
+    };
+    const rawDropTarget = exPickProp(broke, 'Điểm rơi', 'dropTarget', '落点');
+    const dropTarget = targetMap[rawDropTarget] || rawDropTarget;
+    const safeDropTarget = (typeof GF_DROP_TARGETS !== 'undefined' && Array.isArray(GF_DROP_TARGETS) && GF_DROP_TARGETS.includes(dropTarget))
+      ? dropTarget
+      : (typeof GF_DROP_TARGETS !== 'undefined' && Array.isArray(GF_DROP_TARGETS) && GF_DROP_TARGETS.includes('Khác') ? 'Khác' : (GF_DROP_TARGETS && GF_DROP_TARGETS[GF_DROP_TARGETS.length - 1]) || 'Khác');
+
+    gfPushPending(G, {
+      'Tên gọi': String(broke.summary).slice(0, 48),
+      'Phẩm cấp': validTiers.includes(dropTier) ? dropTier : 'Tím',
+      'Nguồn gốc': 'Cộng điểm',
+      'Xuất xứ': 'Đấu La',
+      'Giải thích': `${broke.summary} (trị số tuyến chính đã kết toán tức thì, lượt sau thể hiện tiến cảnh trong chính văn)`.slice(0, 140),
+      'Điểm rơi': safeDropTarget,
+      'Ngày tháng': today,
+      'Trạng thái': 'Chờ nhập sổ',
+    }, part);
+  }
+
+  const pwVal = newPw['Thực chiến'] !== undefined ? newPw['Thực chiến'] : (newPw.实战 !== undefined ? newPw.实战 : prevPower);
+  const pwText = newPw['Văn bản thực chiến'] !== undefined ? newPw['Văn bản thực chiến'] : (newPw.实战文本 || fmtPower(pwVal));
+
+  return {
+    ok: true,
+    trackId: tr.id,
+    spent,
+    broke: broke ? 1 : 0,
+    locked: hitLock,
+    prevPower,
+    newPower: pwVal,
+    powerText: pwText,
+    msg: broke
+      ? `${broke.summary} (Thực chiến ${fmtPower(prevPower)} → ${pwText})`
+      : hitLock
+        ? `${tr.name} đã tích đầy 100% (${exLockText(hitLock)})`
+        : `${tr.name} +${spent} điểm (tiến độ ${Math.floor(rec['Tiến độ'])}%)`,
+  };
+}
+
 function ptsAddRow(stat, payload) {
   const A = stat && stat['Bàn tay vàng'] && stat['Bàn tay vàng']['Cộng điểm'];
   if (!A || !gfIsPlainObj(A['Bảng'])) return { ok: false, why: 'Không tìm thấy bảng cộng điểm' };
-  const rawName = payload && (payload['Tên mục'] !== undefined ? payload['Tên mục'] : payload['项名']);
+  const rawName = payload && (
+    payload['Tên'] !== undefined ? payload['Tên']
+      : (payload['Tên mục'] !== undefined ? payload['Tên mục']
+        : (payload['名'] !== undefined ? payload['名'] : payload['项名']))
+  );
   const clipped = [...String(rawName || '').trim()].slice(0, 48).join('');
-  if (!clipped) return { ok: false, why: 'Vui lòng điền tên mục trước' };
+  if (!clipped) return { ok: false, why: 'Vui lòng điền tên kỹ nghệ hoặc chiêu thức đã học trong cốt truyện trước' };
+  if (PANEL_MAIN_SKIP.has(clipped)) return { ok: false, why: `«${clipped}» đã do rãnh chính Tu vi hoặc Thần thức trực tiếp quản lý` };
   if (A['Bảng'][clipped]) return { ok: false, why: `Trên bảng đã có mục «${clipped}»` };
-  if (Object.keys(A['Bảng']).length >= 24) return { ok: false, why: 'Bảng đã đầy tối đa 24 mục' };
+  const hero = stat['Nhân vật chính'];
+  if (hero && ((hero['Công pháp'] && hero['Công pháp'][clipped]) || (hero['Tự sáng tạo Hồn kỹ'] && hero['Tự sáng tạo Hồn kỹ'][clipped]))) {
+    return { ok: false, why: `«${clipped}» đã nằm trong rãnh Công pháp hoặc Tự sáng tạo Hồn kỹ, có thể cộng điểm trực tiếp` };
+  }
+  if (Object.keys(A['Bảng']).length >= 24) return { ok: false, why: 'Bảng kỹ nghệ tùy chỉnh đã đầy tối đa 24 mục' };
+  const catAlias = typeof PTS_CAT_ALIAS !== 'undefined'
+    ? PTS_CAT_ALIAS
+    : { '修为': 'Tu vi', '体魄': 'Thể phách', '精神': 'Tinh thần', '魂技': 'Hồn kỹ', '技艺': 'Kỹ nghệ' };
   const rawCat = payload && (payload['Hạng mục'] !== undefined ? payload['Hạng mục'] : payload['类别']);
-  const cat = PTS_CATS.includes(PTS_CAT_ALIAS[rawCat] || rawCat) ? (PTS_CAT_ALIAS[rawCat] || rawCat) : 'Kỹ nghệ';
-  A['Bảng'][clipped] = { "Hạng mục": cat, "Tầng bậc": 'Nhập môn', "Tiến độ": 0, "Đã đầu tư": 0 };
-  return { ok: true, "Tên mục": clipped, it: { ...A['Bảng'][clipped] } };
+  const mappedCat = catAlias[rawCat] || rawCat;
+  const cat = PTS_CATS.includes(mappedCat) ? mappedCat : 'Kỹ nghệ';
+  A['Bảng'][clipped] = { 'Hạng mục': cat, 'Tầng bậc': 'Nhập môn', 'Tiến độ': 0, 'Đã đầu tư': 0 };
+  return { ok: true, 'Tên mục': clipped, it: { ...A['Bảng'][clipped] }, msg: `Đã thêm vào bảng: ${clipped}` };
+}
+
+function exCountRingsAndBones(h) {
+  if (!gfIsPlainObj(h)) return 0;
+  let n = Object.keys(h['Hồn cốt'] || {}).length;
+  for (const [, w] of entriesOf(h['Võ Hồn'])) {
+    if (w && w['Hình thái'] !== 'Huyết mạch' && w['Hình thái'] !== '血脉' && Array.isArray(w['Hồn hoàn'])) {
+      n += w['Hồn hoàn'].length;
+    }
+  }
+  return n;
 }
 
 const GF_DEF = {
   schema(z, K, tones) {
+    const catAlias = typeof PTS_CAT_ALIAS !== 'undefined'
+      ? PTS_CAT_ALIAS
+      : { '修为': 'Tu vi', '体魄': 'Thể phách', '精神': 'Tinh thần', '魂技': 'Hồn kỹ', '技艺': 'Kỹ nghệ' };
+    const priceAlias = typeof EX_PRICE_ALIAS !== 'undefined'
+      ? EX_PRICE_ALIAS
+      : { '爽文': 'Sảng văn', '标准': 'Tiêu chuẩn', '慢热': 'Chậm nhiệt' };
+
     const itemShape = z.object({
-      "Hạng mục": K.pick(PTS_CATS, 'Kỹ nghệ', PTS_CAT_ALIAS),
-      "Tầng bậc": K.str('Nhập môn', 48),
-      "Tiến độ": K.num(0, 0, 100, 2),
-      "Đã đầu tư": K.int(0, 0, 999999),
+      'Hạng mục': K.pick(PTS_CATS, 'Kỹ nghệ', catAlias),
+      'Tầng bậc': K.str('Nhập môn', 48),
+      'Tiến độ': K.num(0, 0, 100, 2),
+      'Đã đầu tư': K.int(0, 0, 9999999),
     });
     const panelShape = K.pre((v) => {
       if (!gfIsPlainObj(v)) return {};
@@ -3066,41 +5115,159 @@ const GF_DEF = {
         const nk = [...String(k).trim()].slice(0, 48).join('');
         if (!nk || !gfIsPlainObj(val)) continue;
         out[nk] = {
-          "Hạng mục": val['Hạng mục'] !== undefined ? val['Hạng mục'] : val['类别'],
-          "Tầng bậc": val['Tầng bậc'] !== undefined ? val['Tầng bậc'] : val['层次'],
-          "Tiến độ": val['Tiến độ'] !== undefined ? val['Tiến độ'] : val['进度'],
-          "Đã đầu tư": val['Đã đầu tư'] !== undefined ? val['Đã đầu tư'] : val['投入'],
+          'Hạng mục': val['Hạng mục'] !== undefined ? val['Hạng mục'] : val['类别'],
+          'Tầng bậc': val['Tầng bậc'] !== undefined ? val['Tầng bậc'] : val['层次'],
+          'Tiến độ': val['Tiến độ'] !== undefined ? val['Tiến độ'] : val['进度'],
+          'Đã đầu tư': val['Đã đầu tư'] !== undefined ? val['Đã đầu tư'] : val['投入'],
         };
       }
       return out;
     }, z.record(z.string(), itemShape));
-    const ptsShape = K.pre((v) => (gfIsPlainObj(v) ? v : {}), z.object({
-      "Khả dụng": K.int(0, 0, 99999),
-      "Tích lũy": K.int(0, 0, 999999),
-      "Bảng": panelShape,
+    const trackRecShape = K.pre((v) => {
+      if (!gfIsPlainObj(v)) return {};
+      const legacyTrackIds = {
+        'soul:魂力': 'soul:Hồn lực',
+        'innate:先天魂力': 'innate:Hồn lực tiên thiên',
+        'beast:修为年限': 'beast:Niên hạn tu vi',
+        'god:野神凝位': 'god:Dã thần ngưng vị',
+        'god:神位神格': 'god:Thần vị Thần cách',
+        'spirit:精神力': 'spirit:Tinh thần lực',
+        'dk:斗铠': 'dk:Đấu khải',
+        'mc:机甲': 'mc:Cơ giáp',
+      };
+      const out = {};
+      for (const [k, val] of Object.entries(v).slice(0, 120)) {
+        const rawK = String(k).trim().slice(0, 64);
+        const nk = legacyTrackIds[rawK] || rawK;
+        if (!nk || !gfIsPlainObj(val)) continue;
+        out[nk] = {
+          'Tiến độ': val['Tiến độ'] !== undefined ? val['Tiến độ'] : val['进度'],
+          'Đã đầu tư': val['Đã đầu tư'] !== undefined ? val['Đã đầu tư'] : val['投入'],
+          'Bậc': val['Bậc'] !== undefined ? val['Bậc'] : val['阶'],
+        };
+      }
+      return out;
+    }, z.record(z.string(), z.object({
+      'Tiến độ': K.num(0, 0, 100, 2),
+      'Đã đầu tư': K.int(0, 0, 9999999),
+      'Bậc': K.int(0, 0, 20),
+    })));
+    const markShape = K.pre((v) => {
+      if (!gfIsPlainObj(v)) return {};
+      return {
+        'Khởi đầu': v['Khởi đầu'] !== undefined ? v['Khởi đầu'] : v['首启'],
+        'Số ngày': v['Số ngày'] !== undefined ? v['Số ngày'] : v['日序'],
+        'Số hoàn cốt': v['Số hoàn cốt'] !== undefined ? v['Số hoàn cốt'] : v['环骨数'],
+        'Bậc mười cấp': v['Bậc mười cấp'] !== undefined ? v['Bậc mười cấp'] : v['十级阶'],
+        'Số hồ điệp': v['Số hồ điệp'] !== undefined ? v['Số hồ điệp'] : v['蝴蝶数'],
+        'Đang giao chiến': v['Đang giao chiến'] !== undefined ? v['Đang giao chiến'] : v['交战中'],
+      };
+    }, z.object({
+      'Khởi đầu': K.bool(false),
+      'Số ngày': K.int(-999999999, -999999999, 999999999),
+      'Số hoàn cốt': K.int(0, 0, 999),
+      'Bậc mười cấp': K.int(0, 0, 30),
+      'Số hồ điệp': K.int(0, 0, 999),
+      'Đang giao chiến': K.bool(false),
     }));
-    return gfBlockSchema(z, 'Thâm Lam Cộng Điểm', { "Cộng điểm": ptsShape }, null, tones);
+    const ptsShape = K.pre((v) => {
+      if (!gfIsPlainObj(v)) return {};
+      return {
+        'Khả dụng': v['Khả dụng'] !== undefined ? v['Khả dụng'] : v['可用'],
+        'Tích lũy': v['Tích lũy'] !== undefined ? v['Tích lũy'] : v['累计'],
+        'Mức tỉ lệ': v['Mức tỉ lệ'] !== undefined ? v['Mức tỉ lệ'] : v['倍率档'],
+        'Ấn ký bảo đảm': v['Ấn ký bảo đảm'] !== undefined ? v['Ấn ký bảo đảm'] : v['保底印记'],
+        'Nhật ký rãnh': v['Nhật ký rãnh'] !== undefined ? v['Nhật ký rãnh'] : v['轨记'],
+        'Bảng': v['Bảng'] !== undefined ? v['Bảng'] : v['面板'],
+      };
+    }, z.object({
+      'Khả dụng': K.int(0, 0, 999999),
+      'Tích lũy': K.int(0, 0, 9999999),
+      'Mức tỉ lệ': K.pick(EX_PRICE_TIERS, 'Tiêu chuẩn', priceAlias),
+      'Ấn ký bảo đảm': markShape,
+      'Nhật ký rãnh': trackRecShape,
+      'Bảng': panelShape,
+    }));
+    return gfBlockSchema(z, 'Thâm Lam Cộng Điểm', { 'Cộng điểm': ptsShape }, null, tones, { 'Khí vận tri tình': true });
   },
 
   onUpdated(after, before) {
     const G = after && after['Bàn tay vàng'];
     if (!G || normGfId(G['Loại hình']) !== 'Thâm Lam Cộng Điểm' || !G['Cộng điểm']) return;
+    G['Khí vận tri tình'] = true;
     const A = G['Cộng điểm'];
     const prevA = before && gfIsPlainObj(before['Bàn tay vàng']) && normGfId(before['Bàn tay vàng']['Loại hình']) === 'Thâm Lam Cộng Điểm' && gfIsPlainObj(before['Bàn tay vàng']['Cộng điểm'])
       ? before['Bàn tay vàng']['Cộng điểm'] : null;
     const rules = ptsRulesObj(null);
-    const turnCap = (rules && Number.isFinite(rules['Giới hạn mỗi lượt'])) ? rules['Giới hạn mỗi lượt'] : 30;
+    const band = gfStrengthBand(gfHeroEq(after));
+    const aiTurnCap = EX_TURN_CAPS[band] || 120;
+    const catAlias = typeof PTS_CAT_ALIAS !== 'undefined'
+      ? PTS_CAT_ALIAS
+      : { '修为': 'Tu vi', '体魄': 'Thể phách', '精神': 'Tinh thần', '魂技': 'Hồn kỹ', '技艺': 'Kỹ nghệ' };
 
-    if (!prevA) {
-      if (!gfIsPlainObj(A['Bảng']) || !Object.keys(A['Bảng']).length) A['Bảng'] = ptsDefaultPanelFor(after, rules);
-      if (A['Khả dụng'] > turnCap) A['Khả dụng'] = turnCap;
+    const h = (after && after['Nhân vật chính']) || {};
+    const curDateKey = dateKey((after['Thời không'] && after['Thời không']['Ngày giới ngoại']) || '');
+    const curDay = curDateKey != null ? dayNo(curDateKey) : -999999999;
+    const curRB = exCountRingsAndBones(h);
+    const curTen = isNum(h['Cấp bậc Hồn lực']) ? Math.floor(h['Cấp bậc Hồn lực'] / 10) : 0;
+    const curBf = gfIsPlainObj(after['Hiệu ứng hồ điệp']) ? Object.keys(after['Hiệu ứng hồ điệp']).length : 0;
+    const curInBattle = !!(after['Chiến đấu'] && after['Chiến đấu']['Đang giao chiến']);
+
+    const rawPrevMark = prevA && gfIsPlainObj(prevA['Ấn ký bảo đảm']) ? prevA['Ấn ký bảo đảm'] : null;
+    const isFreshOpening = !prevA || (
+      !(rawPrevMark && rawPrevMark['Khởi đầu'])
+      && (!rawPrevMark || !(rawPrevMark['Số ngày'] > -900000000))
+      && (Number(prevA['Tích lũy']) || 0) === 0
+      && (Number(prevA['Khả dụng']) || 0) === 0
+    );
+
+    if (isFreshOpening) {
+      if (prevA && EX_PRICE_TIERS.includes(prevA['Mức tỉ lệ'])) A['Mức tỉ lệ'] = prevA['Mức tỉ lệ'];
+      else if (!EX_PRICE_TIERS.includes(A['Mức tỉ lệ'])) A['Mức tỉ lệ'] = 'Tiêu chuẩn';
+      if (prevA && gfIsPlainObj(prevA['Bảng']) && Object.keys(prevA['Bảng']).length) {
+        const mergedPanel = JSON.parse(JSON.stringify(prevA['Bảng']));
+        if (gfIsPlainObj(A['Bảng'])) {
+          for (const [k, v] of Object.entries(A['Bảng'])) {
+            if (!(k in mergedPanel) && Object.keys(mergedPanel).length < 24 && gfIsPlainObj(v)) {
+              const rawCat = v['Hạng mục'] !== undefined ? v['Hạng mục'] : v['类别'];
+              const mappedCat = catAlias[rawCat] || rawCat;
+              const cat = PTS_CATS.includes(mappedCat) ? mappedCat : 'Kỹ nghệ';
+              mergedPanel[k] = { 'Hạng mục': cat, 'Tầng bậc': 'Nhập môn', 'Tiến độ': 0, 'Đã đầu tư': 0 };
+            }
+          }
+        }
+        A['Bảng'] = mergedPanel;
+      } else if (!gfIsPlainObj(A['Bảng']) || !Object.keys(A['Bảng']).length) {
+        A['Bảng'] = ptsDefaultPanelFor(after, rules);
+      }
+      A['Nhật ký rãnh'] = (prevA && gfIsPlainObj(prevA['Nhật ký rãnh']))
+        ? JSON.parse(JSON.stringify(prevA['Nhật ký rãnh']))
+        : (gfIsPlainObj(A['Nhật ký rãnh']) ? A['Nhật ký rãnh'] : {});
+      A['Tích lũy'] = (prevA && Number(prevA['Tích lũy'])) || 0;
+
+      const starterPts = Math.round(45 * exGainMul(A));
+      const prevAvail0 = prevA ? (Number(prevA['Khả dụng']) || 0) : 0;
+      const aiDelta = prevA ? Math.max(0, Math.min(aiTurnCap, (Number(A['Khả dụng']) || 0) - prevAvail0)) : 0;
+      A['Khả dụng'] = prevA
+        ? Math.min(aiTurnCap * 2, starterPts + aiDelta)
+        : Math.min(aiTurnCap * 2, Math.max(Number(A['Khả dụng']) || 0, starterPts));
+      A['Ấn ký bảo đảm'] = {
+        'Khởi đầu': true,
+        'Số ngày': curDay,
+        'Số hoàn cốt': curRB,
+        'Bậc mười cấp': curTen,
+        'Số hồ điệp': curBf,
+        'Đang giao chiến': curInBattle,
+      };
+      G['Nhắc nhở'] = `Thức hải Thâm Lam sơ tỉnh: đã rót nguồn điểm khởi đầu +${starterPts}${aiDelta > 0 ? ` (kèm nguồn điểm cốt truyện lượt đầu +${aiDelta})` : ''}, hiện khả dụng ${A['Khả dụng']} điểm.`.slice(0, 280);
     } else {
-      // 1. Bảo vệ Tích lũy
       A['Tích lũy'] = prevA['Tích lũy'] || 0;
-      // 2. Trần tổng tăng ròng Khả dụng mỗi lượt = 30 điểm; trừ điểm vẫn cho qua
+      A['Mức tỉ lệ'] = EX_PRICE_TIERS.includes(prevA['Mức tỉ lệ']) ? prevA['Mức tỉ lệ'] : 'Tiêu chuẩn';
+      A['Nhật ký rãnh'] = gfIsPlainObj(prevA['Nhật ký rãnh']) ? JSON.parse(JSON.stringify(prevA['Nhật ký rãnh'])) : {};
+
       const prevAvail = Number(prevA['Khả dụng']) || 0;
-      if (A['Khả dụng'] > prevAvail + turnCap) A['Khả dụng'] = prevAvail + turnCap;
-      // 3. Bảo vệ Tầng bậc/Tiến độ/Đã đầu tư của mục sẵn có; cho phép AI thêm mục mới tới 24 (mặc định Nhập môn/0/0)
+      if (A['Khả dụng'] > prevAvail + aiTurnCap) A['Khả dụng'] = prevAvail + aiTurnCap;
+
       const nextPanel = {};
       const prevPanel = gfIsPlainObj(prevA['Bảng']) ? prevA['Bảng'] : {};
       for (const [k, v] of Object.entries(prevPanel)) {
@@ -3112,43 +5279,141 @@ const GF_DEF = {
         if (Object.keys(nextPanel).length >= 24) break;
         if (!gfIsPlainObj(v)) continue;
         const rawCat = v['Hạng mục'] !== undefined ? v['Hạng mục'] : v['类别'];
-        const cat = PTS_CATS.includes(PTS_CAT_ALIAS[rawCat] || rawCat) ? (PTS_CAT_ALIAS[rawCat] || rawCat) : 'Kỹ nghệ';
-        nextPanel[k] = { "Hạng mục": cat, "Tầng bậc": 'Nhập môn', "Tiến độ": 0, "Đã đầu tư": 0 };
+        const mappedCat = catAlias[rawCat] || rawCat;
+        const cat = PTS_CATS.includes(mappedCat) ? mappedCat : 'Kỹ nghệ';
+        nextPanel[k] = { 'Hạng mục': cat, 'Tầng bậc': 'Nhập môn', 'Tiến độ': 0, 'Đã đầu tư': 0 };
       }
       A['Bảng'] = nextPanel;
+
+      // Tương thích save cũ: nếu kỹ nghệ trên bảng từng lưu tiến độ ở Nhật ký rãnh move:<Tên mục>, hợp nhất lại về hàng trên bảng
+      if (gfIsPlainObj(A['Nhật ký rãnh'])) {
+        for (const [pName, pRow] of Object.entries(A['Bảng'])) {
+          const legacyMoveRec = A['Nhật ký rãnh'][`move:${pName}`];
+          if (legacyMoveRec && (Number(pRow['Tiến độ']) || 0) === 0 && (Number(legacyMoveRec['Tiến độ']) || 0) > 0) {
+            pRow['Tiến độ'] = clampN(Number(legacyMoveRec['Tiến độ']) || 0, 0, 100);
+            pRow['Đã đầu tư'] = (Number(pRow['Đã đầu tư']) || 0) + (Number(legacyMoveRec['Đã đầu tư']) || 0);
+            delete A['Nhật ký rãnh'][`move:${pName}`];
+          }
+        }
+      }
+
+      const pm = gfIsPlainObj(prevA['Ấn ký bảo đảm']) ? prevA['Ấn ký bảo đảm'] : {
+        'Khởi đầu': true,
+        'Số ngày': curDay,
+        'Số hoàn cốt': curRB,
+        'Bậc mười cấp': curTen,
+        'Số hồ điệp': curBf,
+        'Đang giao chiến': false,
+      };
+      let bonus = 0;
+      const reasons = [];
+      if (curDay > -900000000 && pm['Số ngày'] > -900000000 && curDay > pm['Số ngày']) {
+        const dPts = Math.min(120, (curDay - pm['Số ngày']) * 3);
+        bonus += dPts;
+        reasons.push(`Qua ngày thổ nạp +${dPts}`);
+      }
+      if (pm['Đang giao chiến'] && !curInBattle) {
+        const bPts = 18 * band;
+        bonus += bPts;
+        reasons.push(`Thu hoạch sau chiến đấu +${bPts}`);
+      } else if (curInBattle) {
+        const fPts = 6 * band;
+        bonus += fPts;
+        reasons.push(`Tôi luyện kịch chiến +${fPts}`);
+      }
+      if (curRB > pm['Số hoàn cốt']) {
+        const rbPts = (curRB - pm['Số hoàn cốt']) * (15 * band);
+        bonus += rbPts;
+        reasons.push(`Nạp hoàn dung cốt +${rbPts}`);
+      }
+      if (curTen > pm['Bậc mười cấp'] && pm['Bậc mười cấp'] >= 0 && (pm['Bậc mười cấp'] > 0 || (before && before['Nhân vật chính'] && isNum(before['Nhân vật chính']['Cấp bậc Hồn lực'])))) {
+        const tPts = (curTen - pm['Bậc mười cấp']) * 25;
+        bonus += tPts;
+        reasons.push(`Hồng lợi phá giai +${tPts}`);
+      }
+      if (curBf > pm['Số hồ điệp']) {
+        const bfPts = (curBf - pm['Số hồ điệp']) * 35;
+        bonus += bfPts;
+        reasons.push(`Hồ điệp cải mệnh +${bfPts}`);
+      }
+      if (bonus > 0) {
+        const scaled = Math.max(1, Math.round(bonus * exGainMul(A)));
+        A['Khả dụng'] = Math.min(999999, (A['Khả dụng'] || 0) + scaled);
+        G['Nhắc nhở'] = `Lượt này script tự động nhập sổ nguồn điểm bảo đảm +${scaled} (${reasons.join(', ')}), hiện khả dụng ${A['Khả dụng']} điểm.`.slice(0, 280);
+      }
+      A['Ấn ký bảo đảm'] = {
+        'Khởi đầu': true,
+        'Số ngày': curDay > -900000000 ? curDay : pm['Số ngày'],
+        'Số hoàn cốt': Math.max(pm['Số hoàn cốt'] || 0, curRB),
+        'Bậc mười cấp': Math.max(pm['Bậc mười cấp'] || 0, curTen),
+        'Số hồ điệp': Math.max(pm['Số hồ điệp'] || 0, curBf),
+        'Đang giao chiến': curInBattle,
+      };
     }
 
-    // 4. Nếu Cấp bậc Hồn lực tuyến chính tự tăng cao hơn bảng (hấp hoàn phá cảnh / định cấp ban đầu), đồng bộ nâng mục Hồn lực
-    const h = after['Nhân vật chính'];
-    const mainLv = Number(h && h['Cấp bậc Hồn lực']);
+    const mainLv = Number(after['Nhân vật chính'] && after['Nhân vật chính']['Cấp bậc Hồn lực']);
     const soulKey = A['Bảng'] && (A['Bảng']['Hồn lực'] ? 'Hồn lực' : (A['Bảng']['魂力'] ? '魂力' : null));
-    if (Number.isFinite(mainLv) && soulKey && ptsIsSoulRow(soulKey, A['Bảng'][soulKey])) {
-      const pLv = ptsSoulLevel(A['Bảng'][soulKey], after);
-      if (mainLv > pLv) {
-        A['Bảng'][soulKey]['Tầng bậc'] = `Cấp ${Math.min(99, Math.round(mainLv))}`;
+    if (Number.isFinite(mainLv) && soulKey) {
+      const m = /(\d+)/.exec(String(A['Bảng'][soulKey]['Tầng bậc'] || ''));
+      const pLv = m ? Number(m[1]) : 0;
+      const roundLv = Math.round(mainLv);
+      if (roundLv > pLv) {
+        const oldProg = clampN(Number(A['Bảng'][soulKey]['Tiến độ']) || 0, 0, 100);
+        if (oldProg > 0) {
+          const oldNeed = exCost(ptsSoulBaseCost(pLv), A);
+          const refund = Math.max(1, Math.round((oldProg / 100) * oldNeed));
+          A['Khả dụng'] = Math.min(999999, (A['Khả dụng'] || 0) + refund);
+          A['Tích lũy'] = Math.max(0, (A['Tích lũy'] || 0) - refund);
+          A['Bảng'][soulKey]['Đã đầu tư'] = Math.max(0, (Number(A['Bảng'][soulKey]['Đã đầu tư']) || 0) - refund);
+        }
+        A['Bảng'][soulKey]['Tầng bậc'] = `Cấp ${roundLv}`;
         A['Bảng'][soulKey]['Tiến độ'] = 0;
+        if (A['Nhật ký rãnh'] && A['Nhật ký rãnh']['soul:Hồn lực']) A['Nhật ký rãnh']['soul:Hồn lực']['Tiến độ'] = 0;
+      } else {
+        A['Bảng'][soulKey]['Tầng bậc'] = `Cấp ${roundLv}`;
       }
+    }
+    if (after['Nhân vật chính']) {
+      recalcHeroDerived(after);
     }
   },
 
   act(action, payload, stat) {
-    if (action === 'Cộng điểm' || action === '加点') return ptsSpend(stat, payload, ptsRulesObj(null));
+    const G = stat && stat['Bàn tay vàng'];
+    const A = G && G['Cộng điểm'];
+    if (!G || !A) return { ok: false, why: 'Không tìm thấy dữ liệu Thâm Lam Cộng Điểm' };
+    G['Khí vận tri tình'] = true;
+    exEnsureHero(stat);
+
+    if (action === 'Đổi tỉ lệ' || action === '切倍率') {
+      const priceAlias = typeof EX_PRICE_ALIAS !== 'undefined'
+        ? EX_PRICE_ALIAS
+        : { '爽文': 'Sảng văn', '标准': 'Tiêu chuẩn', '慢热': 'Chậm nhiệt' };
+      const rawT = payload && (payload['Mức'] || payload['档']);
+      const t = priceAlias[rawT] || rawT;
+      if (!EX_PRICE_TIERS.includes(t)) return { ok: false, why: 'Mức tỉ lệ không hợp lệ' };
+      A['Mức tỉ lệ'] = t;
+      return { ok: true, msg: `Đã chuyển sang mức «${t}»: ${EX_RATE_DESC[t]}` };
+    }
+    if (action === 'Cộng điểm' || action === '加点') return exSpendOnTrack(stat, payload);
     if (action === 'Thêm mục mới' || action === '加新项') return ptsAddRow(stat, payload);
     return { ok: false, why: `Thâm Lam Cộng Điểm không hỗ trợ thao tác: ${action}` };
   },
 
   pageData() {
-    const rules = ptsRulesObj(null);
     return {
-      rules,
-      costOf: (name, it, stat) => ptsCostOf(name, it, stat, rules),
-      lockOf: (name, it, stat) => ptsLockOf(name, it, stat, rules),
+      buildTracks: exBuildOwnedTracks,
+      groups: BOARD_GROUPS,
+      groupLabels: BOARD_GROUP_LABELS,
+      priceTiers: EX_PRICE_TIERS,
+      priceMul: EX_PRICE_MUL,
+      gainMul: EX_GAIN_MUL,
+      rateDesc: EX_RATE_DESC,
     };
   },
 };
 
-
-const GF_PAGE = "function DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];\n  const TIER_CN_MAP = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng' };\n  const SYS_KEY = {\n    'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero',\n    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat',\n  };\n  const GF_CN_ALIAS = {\n    '未来模拟器': 'Mô Phỏng Tương Lai',\n    '深蓝加点': 'Thâm Lam Cộng Điểm',\n    '诸天代打': 'Chư Thiên Đánh Thuê',\n    '签到打卡': 'Điểm Danh Check-in',\n    '抽奖': 'Quay Thưởng',\n    '跨时代聊天群': 'Nhóm Chat Xuyên Thời Đại',\n    '无金手指': 'Không có Bàn tay vàng',\n  };\n  const normGfId = (g) => {\n    if (typeof g !== 'string') return '';\n    const t = g.trim();\n    return GF_CN_ALIAS[t] || t;\n  };\n  function parseViDate(text) {\n    const raw = String(text == null ? '' : text).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();\n    const mCn = raw.replace(/\\s+/g, '').replace(/^斗罗历/u, '').match(/^(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日$/u);\n    if (mCn) return { bc: !!mCn[1], y: +mCn[2], m: +mCn[3], d: +mCn[4] };\n    const s = raw.replace(/\\s+/g, ' ').toLowerCase();\n    if (!/^(?:đấu la lịch\\s*)?(?:trước|ngày|tháng|năm|\\d)/u.test(s)) return null;\n    const bc = /trước/u.test(s);\n    let m;\n    if ((m = s.match(/ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[3], m: +m[2], d: +m[1] };\n    if ((m = s.match(/tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[2], m: +m[1], d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*tháng\\s*(\\d{1,2})\\s*ngày\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[3], d: +m[2] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*ngày/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng/u))) return { bc, y: +m[1], m: +m[2], d: null };\n    if ((m = s.match(/(\\d{1,9})\\s*năm/u))) return { bc, y: +m[1], m: null, d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})/u))) return { bc, y: +m[1], m: null, d: null };\n    return null;\n  }\n  function dateKey(text) {\n    if (typeof text === 'number' && Number.isFinite(text)) return Math.trunc(text);\n    if (typeof text !== 'string') return null;\n    const p = parseViDate(text);\n    if (!p) return null;\n    const y = (p.bc ? -1 : 1) * p.y, mo = p.m || 1, d = p.d || 1;\n    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;\n    return y * 10000 + mo * 100 + d;\n  }\n  function splitKey(k) {\n    const y = Math.floor(k / 10000), md = k - y * 10000;\n    return [y, Math.floor(md / 100), md % 100];\n  }\n  function dayNo(k) {\n    const [y0, m, d] = splitKey(k);\n    const y = y0 - (m <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  function normalizeGfToneList(list, info) {\n    if (!Array.isArray(list)) return [];\n    const defName = (info && (info['Tên mặc định'] || info['默认名'])) || 'Hệ thống';\n    const defCall = (info && (info['Xưng hô mặc định'] || info['默认称呼'])) || 'Ký chủ';\n    return list\n      .filter((p) => p && typeof p === 'object')\n      .map((p) => {\n        const preset = String(p['Thiết lập'] || p['预设'] || p['Tên gọi'] || p['名称'] || p['名'] || '').trim();\n        if (!preset) return null;\n        const selfName = String(p['Tự xưng'] || p['自称'] || p['Tên gọi'] || p['名字'] || defName).trim();\n        const callName = String(p['Xưng hô'] || p['称呼'] || defCall).trim();\n        const desc = String(p['Mô tả'] || p['描述'] || p['述'] || '').trim();\n        return { ...p, \"Thiết lập\": preset, \"Tự xưng\": selfName, \"Tên gọi\": selfName, \"Xưng hô\": callName, \"Mô tả\": desc };\n      })\n      .filter(Boolean);\n  }\n  const gfOf = (st) => (st && st['Bàn tay vàng'] && typeof st['Bàn tay vàng'] === 'object' ? st['Bàn tay vàng'] : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && normGfId(g['Loại hình']) === GF; };\n\n  function dayNoText(s) {\n    const k = dateKey(s);\n    return k == null ? null : dayNo(k);\n  }\n  const daysTo = (from, to) => { const a = dayNoText(from), b = dayNoText(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const k = dateKey(s); if (k == null) return '—'; const [, m, d] = splitKey(k); return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };\n  const year = (s) => { const k = dateKey(s); if (k == null) return '—'; const [y] = splitKey(k); return y < 0 ? 'Tr.' + -y : String(y); };\n  const tierIn = (text) => {\n    const m = /(?:bậc|phẩm)\\s+(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\b|(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\s*(?:giai|bậc)|([彩金红紫黄白])阶/iu.exec(String(text || ''));\n    if (!m) return null;\n    const raw = m[1] || m[2] || m[3];\n    if (TIER_CN_MAP[raw]) return TIER_CN_MAP[raw];\n    return TIER.find((t) => t.toLowerCase() === raw.toLowerCase()) || raw;\n  };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn tay vàng chưa sẵn sàng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác trên bảng sẽ ghi vào tầng AI mới nhất; khi tạo lại hoặc lướt sang phương án khác ở tầng đó, các thao tác điểm danh, quay thưởng, cộng điểm đã làm ở tầng này sẽ hoàn tác cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  function head(G, o, kit) {\n    const tone = (G && G['Khẩu vị']) || {};\n    const lock = disabled(kit);\n    const nameStr = tone['Tên gọi'] || o['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n    const presetStr = tone['Thiết lập'] ? ' · ' + esc(tone['Thiết lập']) : ' · Tự đặt khẩu vị';\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(nameStr)}</b><span>${esc(G['Loại hình'])}${presetStr}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu vị</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    let curG = G;\n    root._syncSharedG = (nextG) => { if (nextG) curG = nextG; };\n    const notifyStat = (stat, action, extra) => {\n      if (stat && stat['Bàn tay vàng']) curG = stat['Bàn tay vàng'];\n      if (typeof root._dlSetStat === 'function') root._dlSetStat(stat);\n      if (typeof root._onStatUpdate === 'function') root._onStatUpdate(stat, { action, ...(extra || {}) });\n      try {\n        if (typeof CustomEvent === 'function' && root.dispatchEvent) {\n          root.dispatchEvent(new CustomEvent('dl-gf-stat', { detail: { action, stat, ...(extra || {}) } }));\n        }\n      } catch (_) { /* ignore */ }\n    };\n    if (root && root.classList && root.classList.contains('jp-in')) {\n      const kids = root.children ? root.children.length : 0;\n      const waitMs = still(kit) ? 0 : (560 + Math.max(0, kids - 1) * 60);\n      if (waitMs <= 0) root.classList.remove('jp-in');\n      else setTimeout(() => { if (root && root.classList) root.classList.remove('jp-in'); }, waitMs);\n    }\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (btn && box) {\n      const customPresets = INFO && (INFO['Khẩu vị thiết lập'] || INFO['口吻预设']);\n      const isChat = (curG && (curG['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || curG['Loại hình'] === 'Nhóm Chat Chư Thiên')) || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';\n      const rawPresets = Array.isArray(customPresets)\n        ? customPresets\n        : ((BRIDGE && BRIDGE.tones && (isChat ? (BRIDGE.tones['Bot Quản Nhóm'] || BRIDGE.tones['群主机器人']) : (BRIDGE.tones['Hệ thống'] || BRIDGE.tones['系统']))) || []);\n      const presets = normalizeGfToneList(rawPresets, INFO);\n      let open = false;\n      function renderBox() {\n        if (!open) { box.hidden = true; box.replaceChildren(); return; }\n        const tone = (curG && curG['Khẩu vị']) || {};\n        box.hidden = false;\n        box.innerHTML = `<div class=\"jp-tone-in\">\n          <div class=\"jp-tone-row\">\n            <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"Tên gọi\" maxlength=\"40\" value=\"${esc(tone['Tên gọi'] || '')}\"></label>\n            <label><span>Xưng hô ${isChat ? 'bạn nhóm' : 'với bạn'}</span><input type=\"text\" data-tk=\"Xưng hô\" maxlength=\"40\" value=\"${esc(tone['Xưng hô'] || '')}\"></label>\n          </div>\n          ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone['Thiết lập'] === p['Thiết lập'])}\">${esc(p['Thiết lập'])}</button>`).join('')}</div>` : ''}\n          <label class=\"jp-tone-desc\"><span>Tính cách & giọng điệu</span><textarea data-tk=\"Mô tả\" maxlength=\"300\" rows=\"2\">${esc(tone['Mô tả'] || '')}</textarea></label>\n          <div class=\"jp-tone-acts\">\n            <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n            <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu vị</button>\n          </div>\n        </div>`;\n        let curPreset = tone['Thiết lập'] || null;\n        const nmIn = box.querySelector('[data-tk=\"Tên gọi\"]');\n        const callIn = box.querySelector('[data-tk=\"Xưng hô\"]');\n        const descIn = box.querySelector('[data-tk=\"Mô tả\"]');\n        box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n          const p = presets[Number(b.dataset.tp)];\n          if (!p) return;\n          curPreset = p['Thiết lập'];\n          nmIn.value = (isChat ? p['Tên gọi'] : (p['Tự xưng'] || p['Tên gọi'])) || nmIn.value;\n          callIn.value = p['Xưng hô'] || callIn.value;\n          descIn.value = p['Mô tả'] || '';\n          box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n        }));\n        descIn.addEventListener('input', () => {\n          curPreset = null;\n          box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n        });\n        box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n        box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n          const r = await act('Đổi khẩu vị', { \"Tên gọi\": nmIn.value, \"Xưng hô\": callIn.value, \"Thiết lập\": curPreset, \"Mô tả\": descIn.value }, { deferRefresh: true });\n          if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n          if (r.stat && r.stat['Bàn tay vàng']) {\n            curG = r.stat['Bàn tay vàng'];\n            const t2 = curG['Khẩu vị'] || {};\n            const nmEl = root.querySelector('.jp-nm b');\n            const subEl = root.querySelector('.jp-nm span');\n            if (nmEl) nmEl.textContent = t2['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n            if (subEl) subEl.textContent = `${curG['Loại hình']}${t2['Thiết lập'] ? ' · ' + t2['Thiết lập'] : ' · Tự đặt khẩu vị'}`;\n            notifyStat(r.stat, 'Đổi khẩu vị');\n          }\n          open = false;\n          renderBox();\n          toast(root, 'Đã cập nhật khẩu vị, có hiệu lực từ lượt chính văn tiếp theo');\n        });\n      }\n      btn.addEventListener('click', () => {\n        if (btn.disabled) return;\n        open = !open;\n        renderBox();\n      });\n    }\n    if (!root.__dlLedgerBound) {\n      root.__dlLedgerBound = true;\n      root.addEventListener('click', async (e) => {\n        const tkDel = e.target && e.target.closest ? e.target.closest('[data-tk-del]') : null;\n        if (tkDel && !tkDel.disabled) {\n          const lock = disabled(kit);\n          if (lock) { toast(root, lock); return; }\n          const wrap = tkDel.closest('[data-tk-ctrl]');\n          if (!wrap) return;\n          const step = tkDel.dataset.tkDel;\n          if (step === 'arm') {\n            root.querySelectorAll('[data-tk-confirm]:not([hidden])').forEach((c) => {\n              c.hidden = true;\n              const arm = c.parentElement && c.parentElement.querySelector('[data-tk-del=\"arm\"]');\n              if (arm) arm.hidden = false;\n            });\n            tkDel.hidden = true;\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = false;\n            return;\n          }\n          if (step === 'cancel') {\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = true;\n            const arm = wrap.querySelector('[data-tk-del=\"arm\"]');\n            if (arm) arm.hidden = false;\n            return;\n          }\n          if (step === 'ok') {\n            tkDel.disabled = true;\n            const idx = Number(wrap.dataset.tkIdx);\n            const title = wrap.dataset.tkTitle || '';\n            const r = await act('Xóa nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, \"Tiêu đề\": title }, { deferRefresh: true });\n            if (!r.ok) {\n              tkDel.disabled = false;\n              toast(root, r.why || 'Xóa nhiệm vụ thất bại');\n              return;\n            }\n            toast(root, `Đã xóa nhiệm vụ «${r['Tiêu đề'] || title}»`);\n            if (r.stat && r.stat['Bàn tay vàng']) {\n              swap(root, 'tasks', tasks(r.stat['Bàn tay vàng'], r.stat, kit));\n              notifyStat(r.stat, 'Xóa nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, \"Tiêu đề\": r['Tiêu đề'] || title });\n            }\n          }\n          return;\n        }\n        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;\n        if (!dropBtn || dropBtn.disabled) return;\n        const lock = disabled(kit);\n        if (lock) { toast(root, lock); return; }\n        const rawIdx = Number(dropBtn.dataset.dropIdx);\n        const name = dropBtn.dataset.dropName || '';\n        dropBtn.disabled = true;\n        const r = await act('Bỏ qua chờ nhập sổ', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, \"Tên gọi\": name }, { deferRefresh: true });\n        if (!r.ok) {\n          dropBtn.disabled = false;\n          toast(root, r.why || 'Bỏ qua thất bại');\n          return;\n        }\n        toast(root, `Đã bỏ qua 「${r['Tên gọi'] || name}」`);\n        if (r.stat && r.stat['Bàn tay vàng']) {\n          const lim = root._dlLedgerLimit != null ? root._dlLedgerLimit : 30;\n          swap(root, 'ledger', ledger(r.stat['Bàn tay vàng'], 0, lim));\n          notifyStat(r.stat, 'Bỏ qua chờ nhập sổ', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, \"Tên gọi\": r['Tên gọi'] || name });\n        }\n      });\n    }\n  }\n\n  function tasks(G, S, kit) {\n    const list = Array.isArray(G['Nhiệm vụ']) ? G['Nhiệm vụ'] : [];\n    const on = list.filter((t) => t['Trạng thái'] === 'Đang tiến hành').length;\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const sysName = (G['Khẩu vị'] && G['Khẩu vị']['Tên gọi']) || 'Hệ thống';\n    const lock = disabled(kit);\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>Đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t, idx) => {\n        const isUnlimited = !t['Thời hạn'] || t['Thời hạn'] === 'Không hạn' || t['Thời hạn'] === '不限';\n        const d = isUnlimited ? null : daysTo(today, t['Thời hạn']);\n        const due = isUnlimited ? 'Không hạn' : d == null ? short(t['Thời hạn']) : d < 0 ? 'Đã quá hạn' : d === 0 ? 'Hết hạn hôm nay' : `Còn ${d} ngày`;\n        const tier = tierIn(t['Phần thưởng']);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t['Hạng mục'])}\" data-s=\"${esc(t['Trạng thái'])}\">\n          <span class=\"jp-tk-k\">${esc(t['Hạng mục'])}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t['Tiêu đề'])}</b>${t['Trạng thái'] === 'Đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t['Nội dung'])}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\"` : ''}>${esc(t['Phần thưởng'])}</span>${t['Thất bại'] && t['Thất bại'] !== 'Không' && t['Thất bại'] !== '无' ? `<span class=\"l\">${esc(t['Thất bại'])}</span>` : ''}<span class=\"jp-tk-del\" data-tk-ctrl data-tk-idx=\"${idx}\" data-tk-title=\"${esc(t['Tiêu đề'])}\"><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"arm\" ${lock ? 'disabled' : ''}>Xóa</button><span data-tk-confirm hidden><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"ok\" ${lock ? 'disabled' : ''}>Xác nhận xóa</button><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"cancel\">Hủy</button></span></span></div>\n          </div>\n          ${t['Trạng thái'] !== 'Đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t['Trạng thái'] === 'Đã hoàn thành' ? 'Xong' : 'Hỏng'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc(sysName)} chưa giao nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  function rewardCard(r, cls = '', opts = null) {\n    const cross = r['Xuất xứ'] && r['Xuất xứ'] !== 'Đấu La';\n    const canDrop = !!(opts && opts.canDrop && r['Trạng thái'] === 'Chờ nhập sổ');\n    const dropLabel = r['Điểm rơi'] === 'Công pháp' ? 'Không học / Bỏ qua' : 'Bỏ qua';\n    return `<article class=\"jp-rw ${cls}\"${r['Phẩm cấp'] ? ` data-tier=\"${esc(r['Phẩm cấp'])}\"` : ''}>\n      <div class=\"jp-rw-h\">${r['Phẩm cấp'] ? `<span class=\"jp-rw-t\">${esc(r['Phẩm cấp'])}</span>` : ''}<b>${esc(r['Tên gọi'])}</b>${cross ? `<span class=\"jp-rw-x\">${r['Phục sinh'] ? 'Phục sinh · ' : 'Xuyên giới · '}${esc(r['Xuất xứ'])}</span>` : ''}</div>\n      ${r['Giải thích'] ? `<p>${esc(r['Giải thích'])}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class=\"wait\">Chờ nhập sổ chính văn</span>' : ''}${canDrop ? `<button type=\"button\" class=\"jp-rw-drop\" data-drop-pending=\"1\" data-drop-idx=\"${opts.rawIdx}\" data-drop-name=\"${esc(r['Tên gọi'])}\" title=\"Xóa trực tiếp khỏi danh sách chờ nhập sổ (không hoàn phiếu, không quy đổi tiền)\">${dropLabel}</button>` : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    const raw = Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : [];\n    const list = [];\n    for (let i = raw.length - 1; i >= 0; i -= 1) {\n      if (raw[i] && raw[i]['Trạng thái'] === 'Chờ nhập sổ') list.push({ r: raw[i], rawIdx: i });\n    }\n    const log = Array.isArray(G['Nhật ký nhập sổ']) ? G['Nhật ký nhập sổ'] : [];\n    const autoList = Array.isArray(G['Tóm tắt nhập thẳng']) ? G['Tóm tắt nhập thẳng'] : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập sổ<em>${list.length} mục chờ xử lý${autoList.length ? ` · Tầng này đã nhập thẳng ${autoList.length} mục` : ' · Sẽ vào sổ ở lượt chính văn tiếp theo'}</em></h5>\n      ${autoList.length ? `<p class=\"jp-none\" style=\"margin-bottom:8px;color:var(--ok)\">Đã tự động vào túi (đã hiệu lực ở Hành trang / Ví tiền / Khí vận, lượt chính văn kế tiếp lướt qua): ${esc(autoList.slice(-12).join(', '))}${autoList.length > 12 ? ` và ${autoList.length - 12} mục khác` : ''}</p>` : ''}\n      ${list.length ? `<div class=\"jp-lg\">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class=\"jp-none\">Không có phần thưởng đang chờ nhập sổ.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 8).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (nu && typeof nu.setAttribute === 'function') nu.setAttribute('data-swapped', '1');\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  const BLOCK_META_ALIASES = new Map([\n    ['hạng mục', 'Hạng mục'], ['loại', 'Hạng mục'], ['loại hình', 'Hạng mục'], ['phân loại', 'Hạng mục'], ['mục', 'Hạng mục'], ['类别', 'Hạng mục'], ['类型', 'Hạng mục'],\n    ['tiêu đề', 'Tiêu đề'], ['chủ đề', 'Tiêu đề'], ['tên', 'Tiêu đề'], ['标题', 'Tiêu đề'],\n    ['nhân vật', 'Nhân vật'], ['tên nhân vật', 'Nhân vật'], ['人物', 'Nhân vật'],\n    ['xuất xứ', 'Xuất xứ'], ['nguồn', 'Xuất xứ'], ['nguồn gốc', 'Xuất xứ'], ['出处', 'Xuất xứ'],\n    ['giai đoạn', 'Giai đoạn'], ['màn', 'Giai đoạn'], ['阶段', 'Giai đoạn'],\n  ]);\n  const BLOCK_META_KEYS = new Set(['Hạng mục', 'Tiêu đề', 'Nhân vật', 'Xuất xứ', 'Giai đoạn', '类别', '类型', '标题', '人物', '出处', '阶段']);\n  function normBlockMetaKey(raw) {\n    const clean = String(raw || '').replace(/^[\\s*_【\\[]+|[\\s*_】\\]]+$/gu, '').trim().toLowerCase();\n    return BLOCK_META_ALIASES.get(clean) || '';\n  }\n  function stripMetaValWrap(v) {\n    let s = String(v || '').trim();\n    if (/^\\*{2}[^*]+\\*{2}$/u.test(s)) s = s.slice(2, -2).trim();\n    return s;\n  }\n  const SYS_CAT_CANON = new Map([\n    ['giao nhiệm vụ', 'Giao nhiệm vụ'],\n    ['hoàn thành nhiệm vụ', 'Hoàn thành nhiệm vụ'],\n    ['nhiệm vụ thất bại', 'Nhiệm vụ thất bại'],\n    ['nhập sổ phần thưởng', 'Nhập sổ phần thưởng'],\n    ['cảnh báo', 'Cảnh báo'],\n    ['nhắc nhở', 'Nhắc nhở'],\n  ]);\n  function canonSysCat(v) {\n    const k = String(v || '').replace(/^[\\s*_【\\[「『]+|[\\s*_】\\]」』]+$/gu, '').trim().toLowerCase();\n    return SYS_CAT_CANON.get(k) || '';\n  }\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner)\n      .replace(/^\\n+|\\n+$/gu, '')\n      .split('\\n')\n      .flatMap((ln) => {\n        const t = ln.trim();\n        if (!t) return [ln];\n        const parts = t.split(/[ \\t]*[｜|][ \\t]*(?=(?:\\*{2}|【|\\[)?(?:Hạng\\s+mục|Tiêu\\s+đề|Nhân\\s+vật|Xuất\\s+xứ|Giai\\s+đoạn|Loại(?:\\s+hình)?|Phân\\s+loại|Chủ\\s+đề|标题|人物|出处|阶段)(?:\\*{2}|】|\\])?(?:[ \\t]*[｜|：:]|[ \\t]+))/iu);\n        return parts.length > 1 && /^(?:[-•*]+\\s+)?(?:\\*{2}|【|\\[)?(?:Hạng\\s+mục|Loại(?:\\s+hình)?|Phân\\s+loại|Tiêu\\s+đề|Chủ\\s+đề|Nhân\\s+vật|Xuất\\s+xứ|Giai\\s+đoạn|类别|类型|标题|人物|出处|阶段)/iu.test(parts[0]) ? parts : [ln];\n      });\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const rawLine = lines[i].trim();\n      if (!rawLine) continue;\n      let line = rawLine.replace(/^[-•*]+\\s+/u, '').trim();\n      if (/^\\*{2}[\\s\\S]+\\*{2}$/u.test(line)) line = line.slice(2, -2).trim();\n      let mk = '', mv = '';\n      const mSep = /^([^｜|:\\r\\n]{1,32}?)[\\t ]*[｜|：:][\\t ]*(?![/\\\\])(.*)$/u.exec(line);\n      if (mSep) {\n        mk = normBlockMetaKey(mSep[1]);\n        mv = mSep[2];\n      } else {\n        const mBr = /^(?:【([^】\\r\\n]{1,32})】|\\[([^\\]\\r\\n]{1,32})\\])[\\t ]*(?:[:：]\\s*)?(.*)$/u.exec(line);\n        if (mBr) {\n          mk = normBlockMetaKey(mBr[1] || mBr[2]);\n          mv = mBr[3];\n        } else {\n          const mSp = /^(\\*{2})?(Hạng\\s+mục|Tiêu\\s+đề|Xuất\\s+xứ|Giai\\s+đoạn|Loại(?:\\s+hình)?|Phân\\s+loại|Chủ\\s+đề|类别|类型|标题|出处|阶段)(?:\\*{2})?[\\t ]+(.+)$/iu.exec(line);\n          if (mSp) {\n            const cand = normBlockMetaKey(mSp[2]);\n            if (cand && !(cand in meta)) { mk = cand; mv = mSp[3]; }\n          } else if (!Object.keys(meta).length) {\n            const bareCat = canonSysCat(line);\n            if (bareCat) { mk = 'Hạng mục'; mv = bareCat; }\n          }\n        }\n      }\n      if (!mk) break;\n      meta[mk] = stripMetaValWrap(mv);\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const attrsIn = (seg && seg.attrs) || {};\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st['Bàn tay vàng']) || { \"Loại hình\": GF, \"Khẩu vị\": { \"Tên gọi\": INFO['Tên mặc định'] } };\n      const key = (INFO && INFO.key) || SYS_KEY[normGfId(G['Loại hình'])] || 'sim';\n      const tone = G['Khẩu vị'] || {};\n      const cat = meta['Hạng mục'] || meta['类别'] || attrsIn['hạng mục'] || attrsIn.cat || attrsIn.type || attrsIn.category || 'Nhắc nhở';\n      const title = meta['Tiêu đề'] || meta['标题'] || attrsIn['tiêu đề'] || attrsIn.title || '';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Đinh' }),\n          kit.h('span', { class: 'sx-nm', text: tone['Tên gọi'] || G['Loại hình'] || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        title ? kit.h('h5', { class: 'qt-sx-t', text: title }) : null,\n        lines.map((l) => kit.h('div', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  const extraSysColor = INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO['Màu'])\n    ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO['Màu'][0] || '#5FE3F0'};--s2:${INFO['Màu'][1] || '#04141c'};--sg:color-mix(in srgb,${INFO['Màu'][0] || '#5FE3F0'} 45%,transparent);--s3:${INFO['Màu'][2] || '#FFD36B'}}`\n    : '';\n\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${extraSysColor}\n\n#dl-root .jp :is([data-tier=\"Trắng\"],[data-tier=\"白\"]){--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp :is([data-tier=\"Vàng\"],[data-tier=\"黄\"]){--c1:#FFF066;--c2:#C9A818;--cg:rgba(255,240,102,.38)}\n#dl-root .jp :is([data-tier=\"Tím\"],[data-tier=\"紫\"]){--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp :is([data-tier=\"Đỏ\"],[data-tier=\"红\"]){--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp :is([data-tier=\"Kim\"],[data-tier=\"金\"]){--c1:#FFAE34;--c2:#9E5608;--cg:rgba(255,174,52,.55)}\n#dl-root .jp :is([data-tier=\"Thải\"],[data-tier=\"彩\"]){--c1:#7CE8FF;--c2:#C97BFF;--cg:rgba(124,232,255,.48);--rb:linear-gradient(98deg,#FF6B8B 0%,#FFB84D 24%,#5CE6A0 50%,#4DC9FF 76%,#C97BFF 100%);--rb-tx:linear-gradient(95deg,#FF85A1 0%,#FFD166 26%,#6FF2B3 52%,#66D9FF 78%,#D896FF 100%)}\n#dl-root .jp :is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){--c1:#FF8AD8;--c2:#9B5DE5;--cg:rgba(255,138,216,.42);--rb:linear-gradient(98deg,#FF7EB3 0%,#FFB86C 52%,#C98BFF 100%);--rb-tx:linear-gradient(95deg,#FF94C2 0%,#FFD08A 52%,#D8A6FF 100%)}\n#dl-root .jp :is([data-tier=\"Ách\"],[data-tier=\"厄\"]){--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp :is([data-tier=\"Tuyệt\"],[data-tier=\"绝\"]){--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Playfair Display\",\"Noto Serif\",Georgia,serif;--sans:\"Be Vietnam Pro\",\"Inter\",system-ui,-apple-system,sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp.jp-in>:not([data-swapped]){animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"\\u201c\" \"\\u201d\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.12em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.08em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.12em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.1em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n#dl-root .jp-chip:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(98deg,rgba(255,107,139,.15),rgba(255,184,77,.12) 25%,rgba(92,230,160,.12) 50%,rgba(77,201,255,.15) 75%,rgba(201,123,255,.17));color:#8BE9FF;font-weight:700}\n#dl-root .jp-chip:is([data-tier=\"Thải\"],[data-tier=\"彩\"])>span{display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}\n#dl-root .jp-chip:is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(98deg,rgba(255,126,179,.15),rgba(255,184,108,.12) 52%,rgba(201,139,255,.16));color:#FF94C2;font-weight:700}\n#dl-root .jp-chip:is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"])>span{display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk:is([data-c=\"Chính tuyến\"],[data-c=\"主线\"]){--kc:var(--s1)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]){--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 10.5px/1 var(--serif);letter-spacing:.12em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk:is([data-c=\"Thường nhật\"],[data-c=\"日常\"]) .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]) .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.04em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g[data-tier]{color:var(--c1)}#dl-root .jp-tk-f .g:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700}#dl-root .jp-tk-f .g::before{content:\"Thưởng \";color:var(--kc);-webkit-text-fill-color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"Phạt \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk-del{margin-left:auto;display:inline-flex;align-items:center;gap:4px}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"],[data-s=\"Đã thất bại\"],[data-s=\"已失败\"]){opacity:.55}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.15em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-stamp{color:var(--ok)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(100deg,rgba(255,107,139,.11),rgba(77,201,255,.10) 42%,rgba(201,123,255,.11) 70%,transparent 88%),rgba(0,0,0,.28)}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::before{background:linear-gradient(180deg,#FF6B8B,#FFB84D,#5CE6A0,#4DC9FF,#C97BFF);box-shadow:0 0 10px rgba(124,232,255,.55)}\n#dl-root .jp-rw:is([data-tier=\"Kim\"],[data-tier=\"金\"])::after,#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root :is([data-tier=\"Thải\"],[data-tier=\"彩\"],[data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]) .jp-rw-t,#dl-root .jp-rw-t:is([data-tier=\"Thải\"],[data-tier=\"彩\"],[data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){background:var(--rb);color:#0b0c10}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.06em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.05em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}\n#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}\n#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.04em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n[data-dlp-theme] .sx{position:relative;max-width:640px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Cảnh báo\"],[data-cat=\"警告\"]) .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Nhiệm vụ thất bại\"],[data-cat=\"任务失败\"]) .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:5px 0 0;min-height:1.5em}[data-dlp-theme] .sx-line > p{margin:0}[data-dlp-theme] .sx-line > p.dlp-lead::first-letter{font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;color:inherit;padding-right:0}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"KÝ\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 20px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#FFF066 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#FFAE34 0 83.3%,#FF6B8B 83.3%,#FFB84D 87.5%,#5CE6A0 91.6%,#4DC9FF 95.8%,#C97BFF 100%)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.08em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo: dayNoText, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n\nfunction DLGF_PAGE_2(GF, INFO, BRIDGE, U) {\n  const CATS = ['Tu vi', 'Thể phách', 'Tinh thần', 'Hồn kỹ', 'Kỹ nghệ'];\n  const CAT_ALIAS = { '修为': 'Tu vi', '体魄': 'Thể phách', '精神': 'Tinh thần', '魂技': 'Hồn kỹ', '技艺': 'Kỹ nghệ' };\n  const ANG = { 'Tu vi': 0, 'Thể phách': 72, 'Tinh thần': 144, 'Hồn kỹ': 216, 'Kỹ nghệ': 288 };\n  const normCat = (c) => CAT_ALIAS[c] || c;\n  const SWEEP = 4.2;\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 12 18 6\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\">\n    <circle r=\"26\" opacity=\".5\"/><circle r=\"17\" opacity=\".35\"/><circle r=\"8\" opacity=\".3\"/>\n    <g class=\"pts-mk-sw\"><path d=\"M0 0 L0 -26 A26 26 0 0 1 18.4 -18.4 Z\" fill=\"currentColor\" stroke=\"none\" opacity=\".35\"/><path d=\"M0 0V-26\"/></g>\n    <circle cx=\"9\" cy=\"-12\" r=\"1.8\" fill=\"currentColor\" stroke=\"none\" class=\"pts-mk-b\"/>\n  </svg>`;\n\n  const lockOf = (name, it, S) => (BRIDGE.data && typeof BRIDGE.data.lockOf === 'function' ? BRIDGE.data.lockOf(name, it, S) : null);\n  const costOf = (name, it, S) => (BRIDGE.data && typeof BRIDGE.data.costOf === 'function' ? BRIDGE.data.costOf(name, it, S) : 10);\n  const fmtPct = (p) => {\n    const n = Number(p) || 0;\n    if (n > 0 && n < 1) return n.toFixed(1);\n    return String(Math.floor(n));\n  };\n\n  function sonar(A) {\n    const items = Object.entries(A['Bảng'] || A['面板'] || {});\n    const per = {};\n    items.forEach(([, it]) => {\n      const cat = normCat(it['Hạng mục'] || it['类别']);\n      per[cat] = (per[cat] || 0) + 1;\n    });\n    const seen = {};\n    const blips = items.map(([n, it]) => {\n      const cat = normCat(it['Hạng mục'] || it['类别']);\n      const k = seen[cat] = (seen[cat] || 0) + 1;\n      const a = (ANG[cat] || 0) + (k - ((per[cat] || 1) + 1) / 2) * 22;\n      const prog = Number(it['Tiến độ'] != null ? it['Tiến độ'] : it['进度']) || 0;\n      const r = 84 - prog * 0.62;\n      const rad = (a - 90) * Math.PI / 180;\n      const x = (Math.cos(rad) * r).toFixed(1), y = (Math.sin(rad) * r).toFixed(1);\n      const d = (((a % 360) + 360) % 360) / 360 * SWEEP;\n      return `<g class=\"pts-bl\" data-n=\"${U.esc(n)}\" transform=\"translate(${x} ${y})\" style=\"--d:${d.toFixed(2)}s\"><circle r=\"7\" class=\"pg\"/><circle r=\"2.6\" class=\"pd\"/></g>`;\n    }).join('');\n    const labels = CATS.map((c) => {\n      const rad = (ANG[c] - 90) * Math.PI / 180;\n      return `<text x=\"${(Math.cos(rad) * 106).toFixed(1)}\" y=\"${(Math.sin(rad) * 106 + 3).toFixed(1)}\">${c}</text>`;\n    }).join('');\n    return `<svg class=\"pts-sonar\" viewBox=\"-132 -124 264 248\" aria-hidden=\"true\">\n      <defs><radialGradient id=\"dl-pts-rg\"><stop offset=\"0\" stop-color=\"#4C9BFF\" stop-opacity=\".18\"/><stop offset=\"1\" stop-color=\"#4C9BFF\" stop-opacity=\"0\"/></radialGradient>\n      <linearGradient id=\"dl-pts-sw\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#9FF3FF\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#9FF3FF\" stop-opacity=\".55\"/></linearGradient></defs>\n      <circle r=\"92\" fill=\"url(#dl-pts-rg)\"/>\n      ${[30, 60, 92].map((r) => `<circle r=\"${r}\" class=\"ring\"/>`).join('')}\n      ${CATS.map((c) => { const rad = (ANG[c] - 90) * Math.PI / 180; return `<line x2=\"${(Math.cos(rad) * 92).toFixed(1)}\" y2=\"${(Math.sin(rad) * 92).toFixed(1)}\" class=\"sp\"/>`; }).join('')}\n      <g class=\"sweep\" style=\"--t:${SWEEP}s\"><path d=\"M0 0 L0 -92 A92 92 0 0 1 65 -65 Z\" fill=\"url(#dl-pts-sw)\"/><line y2=\"-92\" class=\"beam\"/></g>\n      ${blips}${labels}\n      <circle r=\"3\" class=\"core\"/>\n    </svg>`;\n  }\n\n  function row(name, it, S, avail, pageLock) {\n    const lk = lockOf(name, it, S);\n    const prog = Number(it['Tiến độ'] != null ? it['Tiến độ'] : it['进度']) || 0;\n    const tier = it['Tầng bậc'] || it['层次'] || 'Nhập môn';\n    const cat = normCat(it['Hạng mục'] || it['类别'] || 'Kỹ nghệ');\n    const spent = it['Đã đầu tư'] != null ? it['Đã đầu tư'] : (it['投入'] || 0);\n    const capped = !!(lk && prog >= 100);\n    const need = costOf(name, it, S);\n    const dis = !!pageLock || avail < 1 || capped;\n    const lkDesc = (lk && (lk['Giải thích'] || lk['说明'])) || '';\n    return `<li class=\"pts-r\" data-n=\"${U.esc(name)}\" data-cat=\"${U.esc(cat)}\"${capped ? ' data-lock=\"1\"' : ''} style=\"--p:${prog}\">\n      <div class=\"pts-r-n\"><b>${U.esc(name)}</b><span>${U.esc(tier)} · Cần ${need} điểm</span></div>\n      <div class=\"pts-g\" role=\"meter\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"${Math.floor(prog)}\" aria-label=\"Tiến độ ${U.esc(name)}\"><i class=\"f\"></i>${Array.from({ length: 19 }, (_, i) => `<i class=\"t\" style=\"left:${(i + 1) * 5}%\"></i>`).join('')}${lk ? `<em class=\"lk\" title=\"${U.esc(lkDesc)}\">Bình cảnh</em>` : ''}</div>\n      <span class=\"pts-r-p\"><b>${fmtPct(prog)}</b>%</span>\n      <span class=\"pts-r-i\">Đã dồn <b>${spent}</b></span>\n      <span class=\"pts-r-b\"><button type=\"button\" class=\"pts-add\" data-v=\"1\" ${dis ? 'disabled' : ''} aria-label=\"Cộng 1 điểm cho ${U.esc(name)}\">+1</button><button type=\"button\" class=\"pts-add\" data-v=\"5\" ${dis ? 'disabled' : ''} aria-label=\"Cộng 5 điểm cho ${U.esc(name)}\">+5</button></span>\n      ${capped ? `<p class=\"pts-r-lock\">${U.esc(lkDesc)}</p>` : ''}\n    </li>`;\n  }\n\n  function board(A, S, pageLock) {\n    const items = Object.entries(A['Bảng'] || A['面板'] || {});\n    const full = items.length >= 24;\n    const avail = Number(A['Khả dụng'] != null ? A['Khả dụng'] : A['可用']) || 0;\n    return `<section class=\"jp-sec pts-bd\" data-part=\"board\">\n      <div class=\"pts-bd-hd\">\n        <h5 class=\"jp-st\">Bảng thuộc tính<em>${items.length}/24 mục · 7 tầng 10→1500 · Hồn lực tăng dần theo cấp</em></h5>\n        ${!pageLock && !full ? '<button type=\"button\" class=\"jp-btn pts-new-btn\" data-new-open>+ Thêm mục mới</button>' : ''}\n      </div>\n      <div class=\"pts-new\" hidden>\n        <input class=\"jp-in\" data-new-name maxlength=\"48\" placeholder=\"Tên mục (vd: Quỷ Ảnh Mê Tung, Loạn Phi Phong Chùy Pháp)\">\n        <select class=\"jp-in\" data-new-cat>${CATS.map((c) => `<option value=\"${c}\">${c}</option>`).join('')}</select>\n        <button type=\"button\" class=\"jp-btn pri\" data-new-save>Thêm vào bảng</button>\n        <button type=\"button\" class=\"jp-btn\" data-new-cancel>Hủy</button>\n      </div>\n      ${CATS.filter((c) => items.some(([, it]) => normCat(it['Hạng mục'] || it['类别']) === c)).map((c) => `<div class=\"pts-cat\"><h6>${c}</h6><ol>${items.filter(([, it]) => normCat(it['Hạng mục'] || it['类别']) === c).map(([n, it]) => row(n, it, S, avail, pageLock)).join('')}</ol></div>`).join('') || '<p class=\"jp-none\">Chưa có mục nào để cộng điểm.</p>'}\n    </section>`;\n  }\n\n  function say(G) {\n    const A = G['Cộng điểm'] || {};\n    const c = (G['Khẩu vị'] && G['Khẩu vị']['Xưng hô']) || 'Ký chủ';\n    const items = Object.entries(A['Bảng'] || A['面板'] || {});\n    const near = items.filter(([, it]) => ((it['Tiến độ'] != null ? it['Tiến độ'] : it['进度']) || 0) >= 80).map(([n]) => n);\n    const avail = A['Khả dụng'] != null ? A['Khả dụng'] : (A['可用'] || 0);\n    return `${c} hiện có ${avail} điểm khả dụng. ${near.length ? `Sắp đột phá: ${near.slice(0, 2).join(', ')}.` : 'Tu luyện, thực chiến và hoàn thành nhiệm vụ đều quy đổi thành điểm.'}`;\n  }\n\n  function page(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Cộng điểm']) return U.frag('<div class=\"jp\" data-sys=\"pts\"><p class=\"jp-none\">Tầng hiện tại không có dữ liệu Thâm Lam Cộng Điểm.</p></div>');\n    const A = G['Cộng điểm'];\n    const avail = A['Khả dụng'] || 0;\n    const cum = A['Tích lũy'] || 0;\n    const lock = U.disabled(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"pts\" data-motion=\"${U.motionOf(kit)}\">\n      <div class=\"pts-bub\" aria-hidden=\"true\">${Array.from({ length: 14 }, (_, i) => `<i style=\"--x:${(i * 37) % 100}%;--s:${4 + (i % 4) * 2}px;--d:${(i * 0.9) % 7}s;--t:${7 + (i % 5)}s\"></i>`).join('')}</div>\n      ${U.head(G, { mark, stats: [{ k: 'cum', v: cum, label: 'Điểm tích lũy' }] }, kit)}\n      ${U.lockBanner(lock)}\n      <section class=\"jp-sec pts-top\">\n        <div class=\"pts-sn-wrap\" data-part=\"sonar\">${sonar(A)}</div>\n        <div class=\"pts-pool\">\n          <span class=\"pts-pool-k\">Điểm khả dụng</span>\n          <b class=\"pts-pool-n\" data-k=\"pool\">${avail}</b>\n          <p class=\"pts-pool-d\">Độ sâu lặn biển <b data-k=\"depth\">${cum * 10}</b> m</p>\n          <p class=\"pts-pool-h\">Tu luyện, thực chiến và hoàn thành nhiệm vụ sẽ đổi thành điểm; ${U.esc((G['Khẩu vị'] && G['Khẩu vị']['Tên gọi']) || 'Thâm Lam')} mỗi lượt phát tối đa 30 điểm, đột phá xong sẽ ghi vào Chờ nhập sổ để chính văn cụ thể hóa.</p>\n        </div>\n      </section>\n      ${board(A, S, lock)}\n      ${U.tasks(G, S, kit)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    bind(el, S, kit);\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G), kit), 120);\n    return el;\n  }\n\n  function bind(el, initialS, kit) {\n    let curS = initialS;\n    let busy = false;\n    el.addEventListener('click', async (e) => {\n      const openBtn = e.target.closest('[data-new-open]');\n      if (openBtn) {\n        const f = el.querySelector('.pts-new');\n        if (f) { f.hidden = !f.hidden; if (!f.hidden) { const inp = f.querySelector('[data-new-name]'); if (inp) inp.focus(); } }\n        return;\n      }\n      if (e.target.closest('[data-new-cancel]')) {\n        const f = el.querySelector('.pts-new'); if (f) f.hidden = true;\n        return;\n      }\n      if (e.target.closest('[data-new-save]')) {\n        if (busy) return;\n        const lock = U.disabled(kit);\n        if (lock) { U.toast(el, lock); return; }\n        const f = el.querySelector('.pts-new');\n        const tenMuc = f.querySelector('[data-new-name]').value.trim();\n        const hangMuc = f.querySelector('[data-new-cat]').value;\n        busy = true;\n        try {\n          const r = await U.act('Thêm mục mới', { \"Tên mục\": tenMuc, \"Hạng mục\": hangMuc });\n          if (!r || !r.ok) { U.toast(el, (r && r.why) || 'Thêm thất bại'); return; }\n          U.toast(el, `Đã thêm vào bảng: ${r['Tên mục'] || r['项名']}`);\n        } finally { busy = false; }\n        return;\n      }\n\n      const b = e.target.closest('.pts-add');\n      if (!b || busy) return;\n      const lock = U.disabled(kit);\n      if (lock) { U.toast(el, lock); return; }\n      const li = b.closest('.pts-r');\n      const name = li && li.dataset.n;\n      const avail = Number(curS && curS['Bàn tay vàng'] && curS['Bàn tay vàng']['Cộng điểm'] && curS['Bàn tay vàng']['Cộng điểm']['Khả dụng']) || 0;\n      const v = Math.min(Number(b.dataset.v) || 1, avail);\n      if (v <= 0) { U.toast(el, 'Không còn điểm khả dụng'); return; }\n\n      busy = true;\n      const still = U.still(kit);\n      try {\n        const r = await U.act('Cộng điểm', { \"Mục\": name, \"Điểm\": v }, { deferRefresh: true });\n        if (!r || !r.ok) {\n          U.toast(el, (r && r.why) || 'Cộng điểm thất bại');\n          if (r && r.lock && !still) shake(li);\n          return;\n        }\n        curS = r.stat || curS;\n        const nextG = curS['Bàn tay vàng'], nextA = nextG['Cộng điểm'];\n        const nextAvail = nextA['Khả dụng'] || 0;\n        const nextCum = nextA['Tích lũy'] || 0;\n        const nu = U.frag(row(name, r.it, curS, nextAvail, null));\n        li.replaceWith(nu);\n        if (nextAvail < 1) el.querySelectorAll('.pts-add').forEach((btn) => { btn.disabled = true; });\n        U.roll(el.querySelector('[data-k=\"pool\"]'), nextAvail, kit, 420);\n        U.roll(el.querySelector('[data-k=\"depth\"]'), nextCum * 10, kit, 420);\n        const cumEl = el.querySelector('[data-k=\"cum\"]');\n        if (cumEl) U.roll(cumEl, nextCum, kit, 420);\n        const snWrap = el.querySelector('[data-part=\"sonar\"]');\n        if (snWrap) snWrap.innerHTML = sonar(nextA);\n        const bl = el.querySelector(`.pts-bl[data-n=\"${CSS.escape(name)}\"]`);\n        if (bl && !still) { bl.classList.remove('hit'); try { void bl.getBBox(); } catch (_) {} bl.classList.add('hit'); }\n        bubbles(el, nu.querySelector('.pts-add'), kit);\n        const leveled = r['Đã tăng'] || r['升'] || 0;\n        const stuck = r['Bị kẹt'] || r['卡'];\n        if (leveled) {\n          shock(el, nu, kit);\n          const nextTier = r.it['Tầng bậc'] || r.it['层次'];\n          U.toast(el, `${name} đột phá → ${nextTier} (đã vào Chờ nhập sổ)`);\n          U.swap(el, 'ledger', U.ledger(nextG, 1));\n          U.typeIn(el.querySelector('.jp-say'), `${name} đã đột phá lên ${nextTier}, bản ghi đột phá đã đưa vào Chờ nhập sổ.`, kit);\n        } else if (stuck) {\n          if (!still) shake(nu);\n          U.toast(el, stuck['Giải thích'] || stuck['说明'] || 'Đang chạm bình cảnh');\n        }\n        setTimeout(() => U.syncBar(), still ? 0 : 650);\n      } finally {\n        busy = false;\n      }\n    });\n  }\n\n  function bubbles(el, from, kit) {\n    if (U.still(kit) || !from) return;\n    const host = el.getBoundingClientRect(), b = from.getBoundingClientRect();\n    for (let i = 0; i < 6; i += 1) {\n      const s = document.createElement('i'); s.className = 'pts-pop';\n      const sz = 3 + Math.random() * 5; s.style.width = s.style.height = sz + 'px';\n      s.style.left = (b.left - host.left + b.width / 2 + (Math.random() - 0.5) * 20) + 'px';\n      s.style.top = (b.top - host.top) + 'px';\n      el.appendChild(s);\n      if (s.animate) {\n        s.animate([{ transform: 'translateY(0)', opacity: 0.9 }, { transform: `translate(${(Math.random() - 0.5) * 30}px, ${-40 - Math.random() * 50}px)`, opacity: 0 }], { duration: 850 + Math.random() * 450, easing: 'ease-out' }).onfinish = () => s.remove();\n      } else { s.remove(); }\n    }\n  }\n  function shock(el, li, kit) {\n    if (U.still(kit)) return;\n    el.classList.remove('pts-shock'); void el.offsetWidth; el.classList.add('pts-shock');\n    const host = el.getBoundingClientRect(), r = li.getBoundingClientRect();\n    const ring = document.createElement('i'); ring.className = 'pts-ring';\n    ring.style.left = (r.left - host.left + r.width / 2) + 'px'; ring.style.top = (r.top - host.top + r.height / 2) + 'px';\n    el.appendChild(ring);\n    setTimeout(() => ring.remove(), 1150);\n    setTimeout(() => el.classList.remove('pts-shock'), 650);\n  }\n  function shake(li) {\n    if (li && li.animate) li.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 340 });\n  }\n\n  function dock(S, kit) {\n    const G = U.gfOf(S);\n    if (!G || !G['Cộng điểm']) return null;\n    const avail = Number(G['Cộng điểm']['Khả dụng']) || 0;\n    return U.dockMark('pts', iconPath, `+${avail}`, avail > 0 ? 'hot' : 'dim', `Thâm Lam Cộng Điểm · Khả dụng ${avail} điểm`, kit, INFO['Thẻ tab']);\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"pts\"]{background:linear-gradient(180deg,#06173a 0%,#030b1c 45%,#01050e 100%)}\n#dl-root .pts-bub{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}\n#dl-root .pts-bub i{position:absolute;left:var(--x);bottom:-20px;width:var(--s);height:var(--s);border:1px solid rgba(159,243,255,.35);border-radius:50%;animation:ptsRise var(--t) linear infinite;animation-delay:calc(var(--d) * -1)}\n@keyframes ptsRise{to{transform:translate(12px,-110vh)}}\n#dl-root .pts-mk-sw{transform-origin:0 0;animation:jpSpin 4.2s linear infinite}\n#dl-root .pts-mk-b{animation:jpPulse 4.2s ease-in-out infinite}\n#dl-root .pts-top{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:center}\n#dl-root .pts-sonar{width:100%;height:auto;overflow:visible;display:block}\n#dl-root .pts-sonar .ring{fill:none;stroke:rgba(76,155,255,.28)}\n#dl-root .pts-sonar .sp{stroke:rgba(76,155,255,.16);stroke-dasharray:2 4}\n#dl-root .pts-sonar .sweep{transform-origin:0 0;animation:jpSpin var(--t) linear infinite}\n#dl-root .pts-sonar .beam{stroke:#9FF3FF;stroke-width:1.2;filter:drop-shadow(0 0 4px #9FF3FF)}\n#dl-root .pts-sonar .core{fill:#9FF3FF}\n#dl-root .pts-sonar text{font:700 9.5px var(--serif);fill:rgba(159,243,255,.78);text-anchor:middle;letter-spacing:.04em}\n#dl-root .pts-bl .pd{fill:#9FF3FF;animation:ptsDot 4.2s linear infinite;animation-delay:var(--d)}\n#dl-root .pts-bl .pg{fill:#9FF3FF;opacity:0;animation:ptsBlip 4.2s linear infinite;animation-delay:var(--d)}\n@keyframes ptsBlip{0%{opacity:.6;transform:scale(.4)}30%{opacity:0;transform:scale(1.6)}100%{opacity:0}}\n@keyframes ptsDot{0%{opacity:1;filter:drop-shadow(0 0 4px #9FF3FF)}60%{opacity:.35}100%{opacity:.35}}\n#dl-root .pts-bl.hit .pd{animation:ptsHit .9s ease-out}\n@keyframes ptsHit{0%{fill:#fff;transform:scale(2.4)}100%{transform:scale(1)}}\n#dl-root .pts-pool-k{font:700 11px/1 var(--mono);letter-spacing:.18em;color:rgba(159,243,255,.72)}\n#dl-root .pts-pool-n{display:block;margin:6px 0 2px;font:800 58px/1 var(--mono);color:#fff;text-shadow:0 0 22px rgba(76,155,255,.8),0 0 2px #9FF3FF;font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n#dl-root .pts-pool-d{margin:0;font:600 12px/1.6 var(--mono);color:rgba(244,239,230,.72)}\n#dl-root .pts-pool-d b{color:#9FF3FF}\n#dl-root .pts-pool-h{margin:8px 0 0;font-size:12px;color:rgba(244,239,230,.54);max-width:34em}\n#dl-root .pts-bd-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n#dl-root .pts-bd-hd .jp-st{margin:0;flex:1}\n#dl-root .pts-new-btn{height:26px;padding:0 10px;font-size:11.5px}\n#dl-root .pts-new{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:8px 10px;border:1px solid rgba(76,155,255,.28);border-radius:3px;background:rgba(6,20,48,.7)}\n#dl-root .pts-new[hidden]{display:none}\n#dl-root .pts-new input{flex:1;min-width:140px}\n#dl-root .pts-new select{width:118px}\n#dl-root .pts-cat+.pts-cat{margin-top:14px}\n#dl-root .pts-cat h6{margin:0 0 6px;font:800 12px/1 var(--serif);letter-spacing:.18em;color:#9FF3FF;text-transform:uppercase}\n#dl-root .pts-cat ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}\n#dl-root .pts-r{position:relative;display:grid;grid-template-columns:minmax(130px,1.25fr) minmax(110px,2fr) 46px 76px auto;gap:10px;align-items:center;padding:7px 10px;background:rgba(76,155,255,.04);border:1px solid rgba(76,155,255,.14);border-radius:3px;transition:background .25s,border-color .25s}\n#dl-root .pts-r:hover{background:rgba(76,155,255,.09);border-color:rgba(76,155,255,.32)}\n#dl-root .pts-r-n b{display:block;font:700 13px/1.3 var(--serif);color:#fff}\n#dl-root .pts-r-n span{font:500 10.5px/1.4 var(--mono);color:rgba(244,239,230,.68)}\n#dl-root .pts-g{position:relative;height:12px;background:#020814;border:1px solid rgba(76,155,255,.32);overflow:hidden;border-radius:2px}\n#dl-root .pts-g .f{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p) * 1%);background:linear-gradient(90deg,#1E4FA8,#4C9BFF 70%,#9FF3FF);box-shadow:0 0 10px rgba(76,155,255,.6);transition:width .5s cubic-bezier(.2,.7,.2,1)}\n#dl-root .pts-g .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:ptsFlow 2.4s linear infinite}\n@keyframes ptsFlow{from{background-position:-40% 0}to{background-position:140% 0}}\n#dl-root .pts-g .t{position:absolute;top:0;bottom:0;width:1px;background:rgba(3,11,28,.8)}\n#dl-root .pts-g .lk{position:absolute;right:0;top:-1px;bottom:-1px;padding:0 5px;font:700 9px/12px var(--mono);font-style:normal;letter-spacing:.04em;color:#fff;background:repeating-linear-gradient(-45deg,#7a2a3c 0 4px,#4a1626 4px 8px)}\n#dl-root .pts-r[data-lock] .pts-g{border-color:#FF7A86}\n#dl-root .pts-r[data-lock] .pts-g .f{background:linear-gradient(90deg,#1E4FA8,#4C9BFF 60%,#FF7A86)}\n#dl-root .pts-r-p{font:700 12px/1 var(--mono);color:rgba(244,239,230,.72);text-align:right}#dl-root .pts-r-p b{color:#9FF3FF}\n#dl-root .pts-r-i{font:500 11px/1 var(--mono);color:rgba(244,239,230,.52)}#dl-root .pts-r-i b{color:#fff}\n#dl-root .pts-r-b{display:inline-flex;gap:3px}\n#dl-root .pts-add{min-width:34px;height:28px;font:700 12px/1 var(--mono);color:#9FF3FF;border:1px solid rgba(76,155,255,.45);border-radius:3px;background:rgba(76,155,255,.08);cursor:pointer;transition:background .2s,color .2s}\n#dl-root .pts-add:hover:not([disabled]){color:#030b1c;background:#4C9BFF}\n#dl-root .pts-add[disabled]{opacity:.36;cursor:not-allowed}\n#dl-root .pts-r-lock{grid-column:1/-1;margin:0;font-size:11.5px;color:#FF9AA4}\n#dl-root .pts-pop{position:absolute;z-index:20;border:1px solid #9FF3FF;border-radius:50%;pointer-events:none}\n#dl-root .pts-ring{position:absolute;z-index:20;width:20px;height:20px;margin:-10px 0 0 -10px;border:2px solid #9FF3FF;border-radius:50%;pointer-events:none;animation:ptsRing 1.1s cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes ptsRing{to{transform:scale(40);opacity:0;border-width:.2px}}\n#dl-root .jp.pts-shock{animation:ptsShock .6s cubic-bezier(.3,0,.3,1)}\n@keyframes ptsShock{0%{transform:none;filter:none}10%{transform:translate(0,4px) scale(.995);filter:brightness(1.5) hue-rotate(-8deg)}25%{transform:translate(-3px,-2px)}40%{transform:translate(3px,1px)}60%{transform:translate(-1px,0);filter:none}100%{transform:none}}\n@container jp (max-width:560px){\n#dl-root .pts-top{grid-template-columns:136px 1fr;gap:14px}\n#dl-root .pts-pool-n{font-size:42px}#dl-root .pts-pool-h{display:none}\n#dl-root .pts-r{grid-template-columns:1fr auto;gap:6px 10px}\n#dl-root .pts-g{grid-column:1/-1;grid-row:2}\n#dl-root .pts-r-p{display:none}\n#dl-root .pts-r-i{display:none}\n#dl-root .pts-r-b{grid-row:1;grid-column:2}\n}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bub{display:none!important}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-g .f::after,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-sonar .sweep,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bl .pg,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bl .pd{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { 'system': U.systemBlock, 'hệ_thống': U.systemBlock, '\\u7cfb\\u7edf': U.systemBlock },\n    bar: { tab: INFO['Thẻ tab'], iconPath, when: U.mine, page, dock },\n  };\n}\n\n\nreturn DLGF_PAGE_2(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
+const GF_PAGE = "function DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Đỏ', 'Tím', 'Vàng', 'Trắng'];\n  const TIER_CN_MAP = { '彩': 'Thải', '金': 'Kim', '红': 'Đỏ', '紫': 'Tím', '黄': 'Vàng', '白': 'Trắng' };\n  const SYS_KEY = {\n    'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero',\n    'Điểm Danh Check-in': 'sign', 'Quay Thưởng': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat',\n  };\n  const GF_CN_ALIAS = {\n    '未来模拟器': 'Mô Phỏng Tương Lai',\n    '深蓝加点': 'Thâm Lam Cộng Điểm',\n    '诸天代打': 'Chư Thiên Đánh Thuê',\n    '签到打卡': 'Điểm Danh Check-in',\n    '抽奖': 'Quay Thưởng',\n    '跨时代聊天群': 'Nhóm Chat Xuyên Thời Đại',\n    '无金手指': 'Không có Bàn tay vàng',\n  };\n  const normGfId = (g) => {\n    if (typeof g !== 'string') return '';\n    const t = g.trim();\n    return GF_CN_ALIAS[t] || t;\n  };\n  function parseViDate(text) {\n    const raw = String(text == null ? '' : text).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();\n    const mCn = raw.replace(/\\s+/g, '').replace(/^斗罗历/u, '').match(/^(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日$/u);\n    if (mCn) return { bc: !!mCn[1], y: +mCn[2], m: +mCn[3], d: +mCn[4] };\n    const s = raw.replace(/\\s+/g, ' ').toLowerCase();\n    if (!/^(?:đấu la lịch\\s*)?(?:trước|ngày|tháng|năm|\\d)/u.test(s)) return null;\n    const bc = /trước/u.test(s);\n    let m;\n    if ((m = s.match(/ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[3], m: +m[2], d: +m[1] };\n    if ((m = s.match(/tháng\\s*(\\d{1,2})\\s*năm\\s*(\\d{1,9})/u))) return { bc, y: +m[2], m: +m[1], d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*tháng\\s*(\\d{1,2})\\s*ngày\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/năm\\s*(\\d{1,9})\\s*ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})/u))) return { bc, y: +m[1], m: +m[3], d: +m[2] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})\\s*ngày/u))) return { bc, y: +m[1], m: +m[2], d: +m[3] };\n    if ((m = s.match(/(\\d{1,9})\\s*năm\\s*(\\d{1,2})\\s*tháng/u))) return { bc, y: +m[1], m: +m[2], d: null };\n    if ((m = s.match(/(\\d{1,9})\\s*năm/u))) return { bc, y: +m[1], m: null, d: null };\n    if ((m = s.match(/năm\\s*(\\d{1,9})/u))) return { bc, y: +m[1], m: null, d: null };\n    return null;\n  }\n  function dateKey(text) {\n    if (typeof text === 'number' && Number.isFinite(text)) return Math.trunc(text);\n    if (typeof text !== 'string') return null;\n    const p = parseViDate(text);\n    if (!p) return null;\n    const y = (p.bc ? -1 : 1) * p.y, mo = p.m || 1, d = p.d || 1;\n    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;\n    return y * 10000 + mo * 100 + d;\n  }\n  function splitKey(k) {\n    const y = Math.floor(k / 10000), md = k - y * 10000;\n    return [y, Math.floor(md / 100), md % 100];\n  }\n  function dayNo(k) {\n    const [y0, m, d] = splitKey(k);\n    const y = y0 - (m <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  function normalizeGfToneList(list, info) {\n    if (!Array.isArray(list)) return [];\n    const defName = (info && (info['Tên mặc định'] || info['默认名'])) || 'Hệ thống';\n    const defCall = (info && (info['Xưng hô mặc định'] || info['默认称呼'])) || 'Ký chủ';\n    return list\n      .filter((p) => p && typeof p === 'object')\n      .map((p) => {\n        const preset = String(p['Thiết lập'] || p['预设'] || p['Tên gọi'] || p['名称'] || p['名'] || '').trim();\n        if (!preset) return null;\n        const selfName = String(p['Tự xưng'] || p['自称'] || p['Tên gọi'] || p['名字'] || defName).trim();\n        const callName = String(p['Xưng hô'] || p['称呼'] || defCall).trim();\n        const desc = String(p['Mô tả'] || p['描述'] || p['述'] || '').trim();\n        return { ...p, \"Thiết lập\": preset, \"Tự xưng\": selfName, \"Tên gọi\": selfName, \"Xưng hô\": callName, \"Mô tả\": desc };\n      })\n      .filter(Boolean);\n  }\n  const gfOf = (st) => (st && st['Bàn tay vàng'] && typeof st['Bàn tay vàng'] === 'object' ? st['Bàn tay vàng'] : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && normGfId(g['Loại hình']) === GF; };\n\n  function dayNoText(s) {\n    const k = dateKey(s);\n    return k == null ? null : dayNo(k);\n  }\n  const daysTo = (from, to) => { const a = dayNoText(from), b = dayNoText(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const k = dateKey(s); if (k == null) return '—'; const [, m, d] = splitKey(k); return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };\n  const year = (s) => { const k = dateKey(s); if (k == null) return '—'; const [y] = splitKey(k); return y < 0 ? 'Tr.' + -y : String(y); };\n  const tierIn = (text) => {\n    const m = /(?:bậc|phẩm)\\s+(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\b|(Thải|Kim|Đỏ|Tím|Vàng|Trắng)\\s*(?:giai|bậc)|([彩金红紫黄白])阶/iu.exec(String(text || ''));\n    if (!m) return null;\n    const raw = m[1] || m[2] || m[3];\n    if (TIER_CN_MAP[raw]) return TIER_CN_MAP[raw];\n    return TIER.find((t) => t.toLowerCase() === raw.toLowerCase()) || raw;\n  };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn tay vàng chưa sẵn sàng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác trên bảng sẽ ghi vào tầng AI mới nhất; khi tạo lại hoặc lướt sang phương án khác ở tầng đó, các thao tác điểm danh, quay thưởng, cộng điểm đã làm ở tầng này sẽ hoàn tác cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  function head(G, o, kit) {\n    const tone = (G && G['Khẩu vị']) || {};\n    const lock = disabled(kit);\n    const nameStr = tone['Tên gọi'] || o['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n    const presetStr = tone['Thiết lập'] ? ' · ' + esc(tone['Thiết lập']) : ' · Tự đặt khẩu vị';\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(nameStr)}</b><span>${esc(G['Loại hình'])}${presetStr}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu vị</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    let curG = G;\n    root._syncSharedG = (nextG) => { if (nextG) curG = nextG; };\n    const notifyStat = (stat, action, extra) => {\n      if (stat && stat['Bàn tay vàng']) curG = stat['Bàn tay vàng'];\n      if (typeof root._dlSetStat === 'function') root._dlSetStat(stat);\n      if (typeof root._onStatUpdate === 'function') root._onStatUpdate(stat, { action, ...(extra || {}) });\n      try {\n        if (typeof CustomEvent === 'function' && root.dispatchEvent) {\n          root.dispatchEvent(new CustomEvent('dl-gf-stat', { detail: { action, stat, ...(extra || {}) } }));\n        }\n      } catch (_) { /* ignore */ }\n    };\n    if (root && root.classList && root.classList.contains('jp-in')) {\n      const kids = root.children ? root.children.length : 0;\n      const waitMs = still(kit) ? 0 : (560 + Math.max(0, kids - 1) * 60);\n      if (waitMs <= 0) root.classList.remove('jp-in');\n      else setTimeout(() => { if (root && root.classList) root.classList.remove('jp-in'); }, waitMs);\n    }\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (btn && box) {\n      const customPresets = INFO && (INFO['Khẩu vị thiết lập'] || INFO['口吻预设']);\n      const isChat = (curG && (curG['Loại hình'] === 'Nhóm Chat Xuyên Thời Đại' || curG['Loại hình'] === 'Nhóm Chat Chư Thiên')) || customPresets === 'Bot Quản Nhóm' || customPresets === '群主机器人';\n      const rawPresets = Array.isArray(customPresets)\n        ? customPresets\n        : ((BRIDGE && BRIDGE.tones && (isChat ? (BRIDGE.tones['Bot Quản Nhóm'] || BRIDGE.tones['群主机器人']) : (BRIDGE.tones['Hệ thống'] || BRIDGE.tones['系统']))) || []);\n      const presets = normalizeGfToneList(rawPresets, INFO);\n      let open = false;\n      function renderBox() {\n        if (!open) { box.hidden = true; box.replaceChildren(); return; }\n        const tone = (curG && curG['Khẩu vị']) || {};\n        box.hidden = false;\n        box.innerHTML = `<div class=\"jp-tone-in\">\n          <div class=\"jp-tone-row\">\n            <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"Tên gọi\" maxlength=\"40\" value=\"${esc(tone['Tên gọi'] || '')}\"></label>\n            <label><span>Xưng hô ${isChat ? 'bạn nhóm' : 'với bạn'}</span><input type=\"text\" data-tk=\"Xưng hô\" maxlength=\"40\" value=\"${esc(tone['Xưng hô'] || '')}\"></label>\n          </div>\n          ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone['Thiết lập'] === p['Thiết lập'])}\">${esc(p['Thiết lập'])}</button>`).join('')}</div>` : ''}\n          <label class=\"jp-tone-desc\"><span>Tính cách & giọng điệu</span><textarea data-tk=\"Mô tả\" maxlength=\"300\" rows=\"2\">${esc(tone['Mô tả'] || '')}</textarea></label>\n          <div class=\"jp-tone-acts\">\n            <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n            <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu vị</button>\n          </div>\n        </div>`;\n        let curPreset = tone['Thiết lập'] || null;\n        const nmIn = box.querySelector('[data-tk=\"Tên gọi\"]');\n        const callIn = box.querySelector('[data-tk=\"Xưng hô\"]');\n        const descIn = box.querySelector('[data-tk=\"Mô tả\"]');\n        box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n          const p = presets[Number(b.dataset.tp)];\n          if (!p) return;\n          curPreset = p['Thiết lập'];\n          nmIn.value = (isChat ? p['Tên gọi'] : (p['Tự xưng'] || p['Tên gọi'])) || nmIn.value;\n          callIn.value = p['Xưng hô'] || callIn.value;\n          descIn.value = p['Mô tả'] || '';\n          box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n        }));\n        descIn.addEventListener('input', () => {\n          curPreset = null;\n          box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n        });\n        box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n        box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n          const r = await act('Đổi khẩu vị', { \"Tên gọi\": nmIn.value, \"Xưng hô\": callIn.value, \"Thiết lập\": curPreset, \"Mô tả\": descIn.value }, { deferRefresh: true });\n          if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n          if (r.stat && r.stat['Bàn tay vàng']) {\n            curG = r.stat['Bàn tay vàng'];\n            const t2 = curG['Khẩu vị'] || {};\n            const nmEl = root.querySelector('.jp-nm b');\n            const subEl = root.querySelector('.jp-nm span');\n            if (nmEl) nmEl.textContent = t2['Tên gọi'] || INFO['Tên mặc định'] || 'Hệ thống';\n            if (subEl) subEl.textContent = `${curG['Loại hình']}${t2['Thiết lập'] ? ' · ' + t2['Thiết lập'] : ' · Tự đặt khẩu vị'}`;\n            notifyStat(r.stat, 'Đổi khẩu vị');\n          }\n          open = false;\n          renderBox();\n          toast(root, 'Đã cập nhật khẩu vị, có hiệu lực từ lượt chính văn tiếp theo');\n        });\n      }\n      btn.addEventListener('click', () => {\n        if (btn.disabled) return;\n        open = !open;\n        renderBox();\n      });\n    }\n    if (!root.__dlLedgerBound) {\n      root.__dlLedgerBound = true;\n      root.addEventListener('click', async (e) => {\n        const tkDel = e.target && e.target.closest ? e.target.closest('[data-tk-del]') : null;\n        if (tkDel && !tkDel.disabled) {\n          const lock = disabled(kit);\n          if (lock) { toast(root, lock); return; }\n          const wrap = tkDel.closest('[data-tk-ctrl]');\n          if (!wrap) return;\n          const step = tkDel.dataset.tkDel;\n          if (step === 'arm') {\n            root.querySelectorAll('[data-tk-confirm]:not([hidden])').forEach((c) => {\n              c.hidden = true;\n              const arm = c.parentElement && c.parentElement.querySelector('[data-tk-del=\"arm\"]');\n              if (arm) arm.hidden = false;\n            });\n            tkDel.hidden = true;\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = false;\n            return;\n          }\n          if (step === 'cancel') {\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = true;\n            const arm = wrap.querySelector('[data-tk-del=\"arm\"]');\n            if (arm) arm.hidden = false;\n            return;\n          }\n          if (step === 'ok') {\n            tkDel.disabled = true;\n            const idx = Number(wrap.dataset.tkIdx);\n            const title = wrap.dataset.tkTitle || '';\n            const r = await act('Xóa nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, \"Tiêu đề\": title }, { deferRefresh: true });\n            if (!r.ok) {\n              tkDel.disabled = false;\n              toast(root, r.why || 'Xóa nhiệm vụ thất bại');\n              return;\n            }\n            toast(root, `Đã xóa nhiệm vụ «${r['Tiêu đề'] || title}»`);\n            if (r.stat && r.stat['Bàn tay vàng']) {\n              swap(root, 'tasks', tasks(r.stat['Bàn tay vàng'], r.stat, kit));\n              notifyStat(r.stat, 'Xóa nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, \"Tiêu đề\": r['Tiêu đề'] || title });\n            }\n          }\n          return;\n        }\n        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;\n        if (!dropBtn || dropBtn.disabled) return;\n        const lock = disabled(kit);\n        if (lock) { toast(root, lock); return; }\n        const rawIdx = Number(dropBtn.dataset.dropIdx);\n        const name = dropBtn.dataset.dropName || '';\n        dropBtn.disabled = true;\n        const r = await act('Bỏ qua chờ nhập sổ', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, \"Tên gọi\": name }, { deferRefresh: true });\n        if (!r.ok) {\n          dropBtn.disabled = false;\n          toast(root, r.why || 'Bỏ qua thất bại');\n          return;\n        }\n        toast(root, `Đã bỏ qua 「${r['Tên gọi'] || name}」`);\n        if (r.stat && r.stat['Bàn tay vàng']) {\n          const lim = root._dlLedgerLimit != null ? root._dlLedgerLimit : 30;\n          swap(root, 'ledger', ledger(r.stat['Bàn tay vàng'], 0, lim));\n          notifyStat(r.stat, 'Bỏ qua chờ nhập sổ', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, \"Tên gọi\": r['Tên gọi'] || name });\n        }\n      });\n    }\n  }\n\n  function tasks(G, S, kit) {\n    const list = Array.isArray(G['Nhiệm vụ']) ? G['Nhiệm vụ'] : [];\n    const on = list.filter((t) => t['Trạng thái'] === 'Đang tiến hành').length;\n    const today = S && S['Thời không'] && S['Thời không']['Ngày giới ngoại'];\n    const sysName = (G['Khẩu vị'] && G['Khẩu vị']['Tên gọi']) || 'Hệ thống';\n    const lock = disabled(kit);\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>Đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t, idx) => {\n        const isUnlimited = !t['Thời hạn'] || t['Thời hạn'] === 'Không hạn' || t['Thời hạn'] === '不限';\n        const d = isUnlimited ? null : daysTo(today, t['Thời hạn']);\n        const due = isUnlimited ? 'Không hạn' : d == null ? short(t['Thời hạn']) : d < 0 ? 'Đã quá hạn' : d === 0 ? 'Hết hạn hôm nay' : `Còn ${d} ngày`;\n        const tier = tierIn(t['Phần thưởng']);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t['Hạng mục'])}\" data-s=\"${esc(t['Trạng thái'])}\">\n          <span class=\"jp-tk-k\">${esc(t['Hạng mục'])}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t['Tiêu đề'])}</b>${t['Trạng thái'] === 'Đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t['Nội dung'])}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\"` : ''}>${esc(t['Phần thưởng'])}</span>${t['Thất bại'] && t['Thất bại'] !== 'Không' && t['Thất bại'] !== '无' ? `<span class=\"l\">${esc(t['Thất bại'])}</span>` : ''}<span class=\"jp-tk-del\" data-tk-ctrl data-tk-idx=\"${idx}\" data-tk-title=\"${esc(t['Tiêu đề'])}\"><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"arm\" ${lock ? 'disabled' : ''}>Xóa</button><span data-tk-confirm hidden><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"ok\" ${lock ? 'disabled' : ''}>Xác nhận xóa</button><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"cancel\">Hủy</button></span></span></div>\n          </div>\n          ${t['Trạng thái'] !== 'Đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t['Trạng thái'] === 'Đã hoàn thành' ? 'Xong' : 'Hỏng'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc(sysName)} chưa giao nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  function rewardCard(r, cls = '', opts = null) {\n    const cross = r['Xuất xứ'] && r['Xuất xứ'] !== 'Đấu La';\n    const canDrop = !!(opts && opts.canDrop && r['Trạng thái'] === 'Chờ nhập sổ');\n    const dropLabel = r['Điểm rơi'] === 'Công pháp' ? 'Không học / Bỏ qua' : 'Bỏ qua';\n    return `<article class=\"jp-rw ${cls}\"${r['Phẩm cấp'] ? ` data-tier=\"${esc(r['Phẩm cấp'])}\"` : ''}>\n      <div class=\"jp-rw-h\">${r['Phẩm cấp'] ? `<span class=\"jp-rw-t\">${esc(r['Phẩm cấp'])}</span>` : ''}<b>${esc(r['Tên gọi'])}</b>${cross ? `<span class=\"jp-rw-x\">${r['Phục sinh'] ? 'Phục sinh · ' : 'Xuyên giới · '}${esc(r['Xuất xứ'])}</span>` : ''}</div>\n      ${r['Giải thích'] ? `<p>${esc(r['Giải thích'])}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(r['Điểm rơi'] || 'Khác')}</span><span>${esc(r['Nguồn gốc'] || '')} · ${short(r['Ngày tháng'])}</span>${r['Trạng thái'] === 'Chờ nhập sổ' ? '<span class=\"wait\">Chờ nhập sổ chính văn</span>' : ''}${canDrop ? `<button type=\"button\" class=\"jp-rw-drop\" data-drop-pending=\"1\" data-drop-idx=\"${opts.rawIdx}\" data-drop-name=\"${esc(r['Tên gọi'])}\" title=\"Xóa trực tiếp khỏi danh sách chờ nhập sổ (không hoàn phiếu, không quy đổi tiền)\">${dropLabel}</button>` : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    const raw = Array.isArray(G['Chờ nhập sổ']) ? G['Chờ nhập sổ'] : [];\n    const list = [];\n    for (let i = raw.length - 1; i >= 0; i -= 1) {\n      if (raw[i] && raw[i]['Trạng thái'] === 'Chờ nhập sổ') list.push({ r: raw[i], rawIdx: i });\n    }\n    const log = Array.isArray(G['Nhật ký nhập sổ']) ? G['Nhật ký nhập sổ'] : [];\n    const autoList = Array.isArray(G['Tóm tắt nhập thẳng']) ? G['Tóm tắt nhập thẳng'] : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập sổ<em>${list.length} mục chờ xử lý${autoList.length ? ` · Tầng này đã nhập thẳng ${autoList.length} mục` : ' · Sẽ vào sổ ở lượt chính văn tiếp theo'}</em></h5>\n      ${autoList.length ? `<p class=\"jp-none\" style=\"margin-bottom:8px;color:var(--ok)\">Đã tự động vào túi (đã hiệu lực ở Hành trang / Ví tiền / Khí vận, lượt chính văn kế tiếp lướt qua): ${esc(autoList.slice(-12).join(', '))}${autoList.length > 12 ? ` và ${autoList.length - 12} mục khác` : ''}</p>` : ''}\n      ${list.length ? `<div class=\"jp-lg\">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class=\"jp-none\">Không có phần thưởng đang chờ nhập sổ.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 8).map((x) => `<li><b>${esc(x['Tên gọi'])}</b><span>→ ${esc(x['Điểm rơi'])}</span><time>${short(x['Ngày tháng'])}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (nu && typeof nu.setAttribute === 'function') nu.setAttribute('data-swapped', '1');\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  const BLOCK_META_ALIASES = new Map([\n    ['hạng mục', 'Hạng mục'], ['loại', 'Hạng mục'], ['loại hình', 'Hạng mục'], ['phân loại', 'Hạng mục'], ['mục', 'Hạng mục'], ['类别', 'Hạng mục'], ['类型', 'Hạng mục'],\n    ['tiêu đề', 'Tiêu đề'], ['chủ đề', 'Tiêu đề'], ['tên', 'Tiêu đề'], ['标题', 'Tiêu đề'],\n    ['nhân vật', 'Nhân vật'], ['tên nhân vật', 'Nhân vật'], ['人物', 'Nhân vật'],\n    ['xuất xứ', 'Xuất xứ'], ['nguồn', 'Xuất xứ'], ['nguồn gốc', 'Xuất xứ'], ['出处', 'Xuất xứ'],\n    ['giai đoạn', 'Giai đoạn'], ['màn', 'Giai đoạn'], ['阶段', 'Giai đoạn'],\n  ]);\n  const BLOCK_META_KEYS = new Set(['Hạng mục', 'Tiêu đề', 'Nhân vật', 'Xuất xứ', 'Giai đoạn', '类别', '类型', '标题', '人物', '出处', '阶段']);\n  function normBlockMetaKey(raw) {\n    const clean = String(raw || '').replace(/^[\\s*_【\\[]+|[\\s*_】\\]]+$/gu, '').trim().toLowerCase();\n    return BLOCK_META_ALIASES.get(clean) || '';\n  }\n  function stripMetaValWrap(v) {\n    let s = String(v || '').trim();\n    if (/^\\*{2}[^*]+\\*{2}$/u.test(s)) s = s.slice(2, -2).trim();\n    return s;\n  }\n  const SYS_CAT_CANON = new Map([\n    ['giao nhiệm vụ', 'Giao nhiệm vụ'],\n    ['hoàn thành nhiệm vụ', 'Hoàn thành nhiệm vụ'],\n    ['nhiệm vụ thất bại', 'Nhiệm vụ thất bại'],\n    ['nhập sổ phần thưởng', 'Nhập sổ phần thưởng'],\n    ['cảnh báo', 'Cảnh báo'],\n    ['nhắc nhở', 'Nhắc nhở'],\n  ]);\n  function canonSysCat(v) {\n    const k = String(v || '').replace(/^[\\s*_【\\[「『]+|[\\s*_】\\]」』]+$/gu, '').trim().toLowerCase();\n    return SYS_CAT_CANON.get(k) || '';\n  }\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner)\n      .replace(/^\\n+|\\n+$/gu, '')\n      .split('\\n')\n      .flatMap((ln) => {\n        const t = ln.trim();\n        if (!t) return [ln];\n        const parts = t.split(/[ \\t]*[｜|][ \\t]*(?=(?:\\*{2}|【|\\[)?(?:Hạng\\s+mục|Tiêu\\s+đề|Nhân\\s+vật|Xuất\\s+xứ|Giai\\s+đoạn|Loại(?:\\s+hình)?|Phân\\s+loại|Chủ\\s+đề|标题|人物|出处|阶段)(?:\\*{2}|】|\\])?(?:[ \\t]*[｜|：:]|[ \\t]+))/iu);\n        return parts.length > 1 && /^(?:[-•*]+\\s+)?(?:\\*{2}|【|\\[)?(?:Hạng\\s+mục|Loại(?:\\s+hình)?|Phân\\s+loại|Tiêu\\s+đề|Chủ\\s+đề|Nhân\\s+vật|Xuất\\s+xứ|Giai\\s+đoạn|类别|类型|标题|人物|出处|阶段)/iu.test(parts[0]) ? parts : [ln];\n      });\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const rawLine = lines[i].trim();\n      if (!rawLine) continue;\n      let line = rawLine.replace(/^[-•*]+\\s+/u, '').trim();\n      if (/^\\*{2}[\\s\\S]+\\*{2}$/u.test(line)) line = line.slice(2, -2).trim();\n      let mk = '', mv = '';\n      const mSep = /^([^｜|:\\r\\n]{1,32}?)[\\t ]*[｜|：:][\\t ]*(?![/\\\\])(.*)$/u.exec(line);\n      if (mSep) {\n        mk = normBlockMetaKey(mSep[1]);\n        mv = mSep[2];\n      } else {\n        const mBr = /^(?:【([^】\\r\\n]{1,32})】|\\[([^\\]\\r\\n]{1,32})\\])[\\t ]*(?:[:：]\\s*)?(.*)$/u.exec(line);\n        if (mBr) {\n          mk = normBlockMetaKey(mBr[1] || mBr[2]);\n          mv = mBr[3];\n        } else {\n          const mSp = /^(\\*{2})?(Hạng\\s+mục|Tiêu\\s+đề|Xuất\\s+xứ|Giai\\s+đoạn|Loại(?:\\s+hình)?|Phân\\s+loại|Chủ\\s+đề|类别|类型|标题|出处|阶段)(?:\\*{2})?[\\t ]+(.+)$/iu.exec(line);\n          if (mSp) {\n            const cand = normBlockMetaKey(mSp[2]);\n            if (cand && !(cand in meta)) { mk = cand; mv = mSp[3]; }\n          } else if (!Object.keys(meta).length) {\n            const bareCat = canonSysCat(line);\n            if (bareCat) { mk = 'Hạng mục'; mv = bareCat; }\n          }\n        }\n      }\n      if (!mk) break;\n      meta[mk] = stripMetaValWrap(mv);\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const attrsIn = (seg && seg.attrs) || {};\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st['Bàn tay vàng']) || { \"Loại hình\": GF, \"Khẩu vị\": { \"Tên gọi\": INFO['Tên mặc định'] } };\n      const key = (INFO && INFO.key) || SYS_KEY[normGfId(G['Loại hình'])] || 'sim';\n      const tone = G['Khẩu vị'] || {};\n      const cat = meta['Hạng mục'] || meta['类别'] || attrsIn['hạng mục'] || attrsIn.cat || attrsIn.type || attrsIn.category || 'Nhắc nhở';\n      const title = meta['Tiêu đề'] || meta['标题'] || attrsIn['tiêu đề'] || attrsIn.title || '';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Đinh' }),\n          kit.h('span', { class: 'sx-nm', text: tone['Tên gọi'] || G['Loại hình'] || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        title ? kit.h('h5', { class: 'qt-sx-t', text: title }) : null,\n        lines.map((l) => kit.h('div', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  const extraSysColor = INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO['Màu'])\n    ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO['Màu'][0] || '#5FE3F0'};--s2:${INFO['Màu'][1] || '#04141c'};--sg:color-mix(in srgb,${INFO['Màu'][0] || '#5FE3F0'} 45%,transparent);--s3:${INFO['Màu'][2] || '#FFD36B'}}`\n    : '';\n\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${extraSysColor}\n\n#dl-root .jp :is([data-tier=\"Trắng\"],[data-tier=\"白\"]){--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp :is([data-tier=\"Vàng\"],[data-tier=\"黄\"]){--c1:#FFF066;--c2:#C9A818;--cg:rgba(255,240,102,.38)}\n#dl-root .jp :is([data-tier=\"Tím\"],[data-tier=\"紫\"]){--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp :is([data-tier=\"Đỏ\"],[data-tier=\"红\"]){--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp :is([data-tier=\"Kim\"],[data-tier=\"金\"]){--c1:#FFAE34;--c2:#9E5608;--cg:rgba(255,174,52,.55)}\n#dl-root .jp :is([data-tier=\"Thải\"],[data-tier=\"彩\"]){--c1:#7CE8FF;--c2:#C97BFF;--cg:rgba(124,232,255,.48);--rb:linear-gradient(98deg,#FF6B8B 0%,#FFB84D 24%,#5CE6A0 50%,#4DC9FF 76%,#C97BFF 100%);--rb-tx:linear-gradient(95deg,#FF85A1 0%,#FFD166 26%,#6FF2B3 52%,#66D9FF 78%,#D896FF 100%)}\n#dl-root .jp :is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){--c1:#FF8AD8;--c2:#9B5DE5;--cg:rgba(255,138,216,.42);--rb:linear-gradient(98deg,#FF7EB3 0%,#FFB86C 52%,#C98BFF 100%);--rb-tx:linear-gradient(95deg,#FF94C2 0%,#FFD08A 52%,#D8A6FF 100%)}\n#dl-root .jp :is([data-tier=\"Ách\"],[data-tier=\"厄\"]){--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp :is([data-tier=\"Tuyệt\"],[data-tier=\"绝\"]){--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Playfair Display\",\"Noto Serif\",Georgia,serif;--sans:\"Be Vietnam Pro\",\"Inter\",system-ui,-apple-system,sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp.jp-in>:not([data-swapped]){animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.08em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"\\u201c\" \"\\u201d\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.12em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.08em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.12em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.1em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n#dl-root .jp-chip:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(98deg,rgba(255,107,139,.15),rgba(255,184,77,.12) 25%,rgba(92,230,160,.12) 50%,rgba(77,201,255,.15) 75%,rgba(201,123,255,.17));color:#8BE9FF;font-weight:700}\n#dl-root .jp-chip:is([data-tier=\"Thải\"],[data-tier=\"彩\"])>span{display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}\n#dl-root .jp-chip:is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(98deg,rgba(255,126,179,.15),rgba(255,184,108,.12) 52%,rgba(201,139,255,.16));color:#FF94C2;font-weight:700}\n#dl-root .jp-chip:is([data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"])>span{display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk:is([data-c=\"Chính tuyến\"],[data-c=\"主线\"]){--kc:var(--s1)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]){--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 10.5px/1 var(--serif);letter-spacing:.12em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk:is([data-c=\"Thường nhật\"],[data-c=\"日常\"]) .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk:is([data-c=\"Đột xuất\"],[data-c=\"突发\"]) .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.04em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g[data-tier]{color:var(--c1)}#dl-root .jp-tk-f .g:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){display:inline-block;background:var(--rb-tx);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700}#dl-root .jp-tk-f .g::before{content:\"Thưởng \";color:var(--kc);-webkit-text-fill-color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"Phạt \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk-del{margin-left:auto;display:inline-flex;align-items:center;gap:4px}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"],[data-s=\"Đã thất bại\"],[data-s=\"已失败\"]){opacity:.55}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.15em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk:is([data-s=\"Đã hoàn thành\"],[data-s=\"已完成\"]) .jp-tk-stamp{color:var(--ok)}\n#dl-root .jp-tk:is([data-s=\"Đã thất bại\"],[data-s=\"已失败\"]) .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(100deg,rgba(255,107,139,.11),rgba(77,201,255,.10) 42%,rgba(201,123,255,.11) 70%,transparent 88%),rgba(0,0,0,.28)}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::before{background:linear-gradient(180deg,#FF6B8B,#FFB84D,#5CE6A0,#4DC9FF,#C97BFF);box-shadow:0 0 10px rgba(124,232,255,.55)}\n#dl-root .jp-rw:is([data-tier=\"Kim\"],[data-tier=\"金\"])::after,#dl-root .jp-rw:is([data-tier=\"Thải\"],[data-tier=\"彩\"])::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root :is([data-tier=\"Thải\"],[data-tier=\"彩\"],[data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]) .jp-rw-t,#dl-root .jp-rw-t:is([data-tier=\"Thải\"],[data-tier=\"彩\"],[data-tier=\"Kỷ niệm\"],[data-tier=\"纪念\"]){background:var(--rb);color:#0b0c10}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.06em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.05em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}\n#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}\n#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.04em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n[data-dlp-theme] .sx{position:relative;max-width:640px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Cảnh báo\"],[data-cat=\"警告\"]) .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx:is([data-cat=\"Nhiệm vụ thất bại\"],[data-cat=\"任务失败\"]) .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:5px 0 0;min-height:1.5em}[data-dlp-theme] .sx-line > p{margin:0}[data-dlp-theme] .sx-line > p.dlp-lead::first-letter{font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;color:inherit;padding-right:0}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"KÝ\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 20px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#FFF066 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#FFAE34 0 83.3%,#FF6B8B 83.3%,#FFB84D 87.5%,#5CE6A0 91.6%,#4DC9FF 95.8%,#C97BFF 100%)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.08em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo: dayNoText, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\nfunction DLGF_PAGE_ThamLamCongDiem(GF, INFO, BRIDGE, U) {\n  const CATS = ['Tu vi', 'Thể phách', 'Tinh thần', 'Hồn kỹ', 'Kỹ nghệ'];\n  const ANG = { 'Tu vi': 0, 'Thể phách': 72, 'Tinh thần': 144, 'Hồn kỹ': 216, 'Kỹ nghệ': 288 };\n  const SWEEP = 4.2;\n  const TICKS = Array.from({ length: 19 }, (_, i) => `<i class=\"t\" style=\"left:${(i + 1) * 5}%\"></i>`).join('');\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 12 18 6\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\">\n    <circle r=\"26\" opacity=\".5\"/><circle r=\"17\" opacity=\".35\"/><circle r=\"8\" opacity=\".3\"/>\n    <g class=\"pts-mk-sw\"><path d=\"M0 0 L0 -26 A26 26 0 0 1 18.4 -18.4 Z\" fill=\"currentColor\" stroke=\"none\" opacity=\".35\"/><path d=\"M0 0V-26\"/></g>\n    <circle cx=\"9\" cy=\"-12\" r=\"1.8\" fill=\"currentColor\" stroke=\"none\" class=\"pts-mk-b\"/>\n  </svg>`;\n\n  const uiMem = { group: 'Tất cả' };\n  const D = (BRIDGE && BRIDGE.data) || {};\n  const buildTracks = typeof D.buildTracks === 'function' ? D.buildTracks : () => [];\n  const allGroups = Array.isArray(D.groups) ? D.groups : ['Tu vi', 'Võ Hồn', 'Hoàn Cốt', 'Thần thức', 'Khí vận', 'Kỹ nghệ'];\n  const groupLabels = D.groupLabels || {};\n  const priceTiers = Array.isArray(D.priceTiers) ? D.priceTiers : ['Sảng văn', 'Tiêu chuẩn', 'Chậm nhiệt'];\n  const priceMul = D.priceMul || { 'Sảng văn': 0.4, 'Tiêu chuẩn': 1.0, 'Chậm nhiệt': 1.8 };\n  const gainMul = D.gainMul || { 'Sảng văn': 2.0, 'Tiêu chuẩn': 1.0, 'Chậm nhiệt': 0.8 };\n  const rateDesc = D.rateDesc || {};\n\n  const win = U.win || (typeof window !== 'undefined' ? window : globalThis);\n  const doc = U.doc || (typeof document !== 'undefined' ? document : null);\n  const cssEsc = (s) => (win && win.CSS && typeof win.CSS.escape === 'function')\n    ? win.CSS.escape(String(s))\n    : String(s).replace(/([\"\\\\])/g, '\\\\$1');\n\n  const fmtPct = (p) => {\n    const n = Number(p) || 0;\n    if (n > 0 && n < 1) return n.toFixed(1);\n    return String(Math.floor(n));\n  };\n\n  function fmtPower(n) {\n    if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return '0';\n    const v = Math.round(n);\n    if (v < 10000) return v.toLocaleString('en-US');\n    if (v < 100000000) {\n      const w = v / 10000;\n      const s = w >= 100 ? Math.round(w).toLocaleString('en-US') : w >= 10 ? w.toFixed(1).replace(/\\.0$/, '') : w.toFixed(2).replace(/\\.?0+$/, '');\n      return s + ' vạn';\n    }\n    const y = v / 100000000;\n    if (y >= 10000) {\n      const wy = y / 10000;\n      return (wy >= 100 ? Math.round(wy).toLocaleString('en-US') : wy.toFixed(1).replace(/\\.0$/, '')) + ' vạn ức';\n    }\n    const s = y >= 100 ? Math.round(y).toLocaleString('en-US') : y >= 10 ? y.toFixed(1).replace(/\\.0$/, '') : y.toFixed(2).replace(/0$/, '').replace(/\\.$/, '');\n    return s + ' ức';\n  }\n\n  function pwOf(S) {\n    const z = (S && S['Nhân vật chính'] && S['Nhân vật chính']['Chiến lực']) || {};\n    return {\n      normalText: z['Văn bản thường thái'] || fmtPower(Number(z['Thường thái']) || 0),\n      combatText: z['Văn bản thực chiến'] || fmtPower(Number(z['Thực chiến']) || 0),\n      realmText: z['Cảnh giới quy đổi'] || 'Hồn Sĩ',\n    };\n  }\n\n  const trackPct = (t) => (t.maxed ? 100 : (Number(t['Tiến độ'] != null ? t['Tiến độ'] : t.progress) || 0));\n  const trackSpent = (t) => (t['Đã đầu tư'] != null ? t['Đã đầu tư'] : (t.invested || 0));\n  const lockText = (t) => (t.lock && (t.lock['Giải thích'] || t.lock.desc || t.lock.why)) || '';\n  const gfOf = (S) => (typeof U.gfOf === 'function' ? U.gfOf(S) : null) || (S && S['Bàn tay vàng']) || null;\n  const tabTarget = () => (INFO && (INFO['Thẻ tab'] || INFO['Biển'])) || 'Cộng điểm';\n\n  function sonar(tracks) {\n    const per = {};\n    tracks.forEach((t) => {\n      const c = CATS.includes(t.sonarCat) ? t.sonarCat : 'Kỹ nghệ';\n      per[c] = (per[c] || 0) + 1;\n    });\n    const seen = {};\n    const blips = tracks.map((t) => {\n      const c = CATS.includes(t.sonarCat) ? t.sonarCat : 'Kỹ nghệ';\n      const k = seen[c] = (seen[c] || 0) + 1;\n      const spread = Math.min(20, 56 / Math.max(1, per[c]));\n      const a = (ANG[c] || 0) + (k - (per[c] + 1) / 2) * spread;\n      const pct = trackPct(t);\n      const r = 84 - pct * 0.62;\n      const rad = (a - 90) * Math.PI / 180;\n      const x = (Math.cos(rad) * r).toFixed(1), y = (Math.sin(rad) * r).toFixed(1);\n      const d = (((a % 360) + 360) % 360) / 360 * SWEEP;\n      return `<g class=\"pts-bl\" data-id=\"${U.esc(t.id)}\" transform=\"translate(${x} ${y})\" style=\"--d:${d.toFixed(2)}s\"><circle r=\"7\" class=\"pg\"/><circle r=\"2.6\" class=\"pd\"/></g>`;\n    }).join('');\n    const labels = CATS.map((c) => {\n      const rad = (ANG[c] - 90) * Math.PI / 180;\n      return `<text x=\"${(Math.cos(rad) * 106).toFixed(1)}\" y=\"${(Math.sin(rad) * 106 + 3).toFixed(1)}\">${c}</text>`;\n    }).join('');\n    return `<svg class=\"pts-sonar\" viewBox=\"-132 -124 264 248\" aria-hidden=\"true\">\n      <defs><radialGradient id=\"dl-pts-rg\"><stop offset=\"0\" stop-color=\"#4C9BFF\" stop-opacity=\".18\"/><stop offset=\"1\" stop-color=\"#4C9BFF\" stop-opacity=\"0\"/></radialGradient>\n      <linearGradient id=\"dl-pts-sw\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#9FF3FF\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#9FF3FF\" stop-opacity=\".55\"/></linearGradient></defs>\n      <circle r=\"92\" fill=\"url(#dl-pts-rg)\"/>\n      ${[30, 60, 92].map((r) => `<circle r=\"${r}\" class=\"ring\"/>`).join('')}\n      ${CATS.map((c) => { const rad = (ANG[c] - 90) * Math.PI / 180; return `<line x2=\"${(Math.cos(rad) * 92).toFixed(1)}\" y2=\"${(Math.sin(rad) * 92).toFixed(1)}\" class=\"sp\"/>`; }).join('')}\n      <g class=\"sweep\" style=\"--t:${SWEEP}s\"><path d=\"M0 0 L0 -92 A92 92 0 0 1 65 -65 Z\" fill=\"url(#dl-pts-sw)\"/><line y2=\"-92\" class=\"beam\"/></g>\n      ${blips}${labels}\n      <circle r=\"3\" class=\"core\"/>\n    </svg>`;\n  }\n\n  function row(t, avail, pageLock) {\n    const isLocked = !!(!t.maxed && t.lock);\n    const pct = trackPct(t);\n    const dis = !!pageLock || avail < 1 || isLocked || !!t.maxed;\n    const sub = t.maxed ? t.stageText : `${t.stageText} · Cần ${t.need} điểm`;\n    const lkDesc = lockText(t);\n    return `<li class=\"pts-r\" data-id=\"${U.esc(t.id)}\" data-cat=\"${U.esc(t.sonarCat)}\"${isLocked ? ' data-lock=\"1\"' : ''}${t.maxed ? ' data-max=\"1\"' : ''} style=\"--p:${pct}\">\n      <div class=\"pts-r-n\"><b>${U.esc(t.name)}</b><span>${U.esc(sub)}</span></div>\n      <div class=\"pts-g\" role=\"meter\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"${Math.floor(pct)}\" aria-label=\"Tiến độ ${U.esc(t.name)}\"><i class=\"f\"></i>${TICKS}${t.maxed ? '<em class=\"mk\">Viên mãn</em>' : (t.lock ? `<em class=\"lk\" title=\"${U.esc(lkDesc)}\">Bình cảnh</em>` : '')}</div>\n      <span class=\"pts-r-p\">${t.maxed ? '<b>MAX</b>' : `<b>${fmtPct(pct)}</b>%`}</span>\n      <span class=\"pts-r-i\">Đã dồn <b>${trackSpent(t)}</b></span>\n      <span class=\"pts-r-b\"><button type=\"button\" class=\"pts-add\" data-v=\"1\" ${dis ? 'disabled' : ''} aria-label=\"Cộng 1 điểm cho ${U.esc(t.name)}\">+1</button><button type=\"button\" class=\"pts-add\" data-v=\"5\" ${dis ? 'disabled' : ''} aria-label=\"Cộng 5 điểm cho ${U.esc(t.name)}\">+5</button><button type=\"button\" class=\"pts-add pts-brk\" data-v=\"Phá bậc\" ${dis ? 'disabled' : ''} title=\"Bù đầy tiến độ còn lại của bậc này lên 100% (chỉ đột phá 1 tiểu bậc)\" aria-label=\"Bù đầy bậc hiện tại cho ${U.esc(t.name)}\">Phá bậc</button></span>\n      ${isLocked && lkDesc ? `<p class=\"pts-r-lock\">${U.esc(lkDesc)}</p>` : ''}\n    </li>`;\n  }\n\n  function board(A, S, pageLock, tracksOpt) {\n    const tracks = tracksOpt || buildTracks(S);\n    const activeGroups = allGroups.filter((g) => tracks.some((t) => t.group === g));\n    if (uiMem.group !== 'Tất cả' && !activeGroups.includes(uiMem.group)) uiMem.group = 'Tất cả';\n    const curGroup = uiMem.group;\n    const panelCount = Object.keys((A && A['Bảng']) || {}).length;\n    const full = panelCount >= 24;\n    const avail = Number(A && A['Khả dụng']) || 0;\n    const showGroups = curGroup === 'Tất cả' ? activeGroups : activeGroups.filter((g) => g === curGroup);\n\n    return `<section class=\"jp-sec pts-bd\" data-part=\"board\">\n      <div class=\"pts-bd-hd\">\n        <h5 class=\"jp-st\">Bảng cộng điểm tiệm tiến<em>Đã quét ${tracks.length} nền tảng hiện có · Đầy 100% chỉ phá 1 tiểu bậc & đồng bộ chiến lực</em></h5>\n        ${!pageLock && !full ? '<button type=\"button\" class=\"jp-btn pts-new-btn\" data-new-open>+ Thêm kỹ nghệ</button>' : ''}\n      </div>\n      <div class=\"pts-filter-bar\">\n        <div class=\"jp-seg pts-grp-seg\" role=\"tablist\" aria-label=\"Lọc nhóm cộng điểm\">\n          <button type=\"button\" data-grp=\"Tất cả\" aria-pressed=\"${String(curGroup === 'Tất cả')}\">Tất cả (${tracks.length})</button>\n          ${activeGroups.map((g) => {\n            const cnt = tracks.filter((t) => t.group === g).length;\n            return `<button type=\"button\" data-grp=\"${U.esc(g)}\" aria-pressed=\"${String(curGroup === g)}\">${U.esc(g)} (${cnt})</button>`;\n          }).join('')}\n        </div>\n      </div>\n      <div class=\"pts-new\" hidden>\n        <input class=\"jp-in\" data-new-name maxlength=\"48\" placeholder=\"Nhập chiêu thức hoặc thân pháp đã học (vd: Quỷ Ảnh Mê Tung, Loạn Phi Phong)\">\n        <select class=\"jp-in\" data-new-cat>${CATS.map((c) => `<option value=\"${c}\">${c}</option>`).join('')}</select>\n        <button type=\"button\" class=\"jp-btn pri\" data-new-save>Thêm vào bảng</button>\n        <button type=\"button\" class=\"jp-btn\" data-new-cancel>Hủy</button>\n      </div>\n      ${showGroups.map((g) => `<div class=\"pts-cat\"><h6>${U.esc(groupLabels[g] || g)}</h6><ol>${tracks.filter((t) => t.group === g).map((t) => row(t, avail, pageLock)).join('')}</ol></div>`).join('') || '<p class=\"jp-none\">Hiện chưa có mục nào có thể cộng điểm.</p>'}\n    </section>`;\n  }\n\n  function say(G, tracks) {\n    const A = G['Cộng điểm'] || {};\n    const c = (G['Khẩu vị'] && G['Khẩu vị']['Xưng hô']) || 'Ký chủ';\n    const seal = A['Ấn ký bảo đảm'] || {};\n    const isPreTurn1 = !(seal['Khởi đầu'] || seal['Sơ khởi']) && (Number(A['Tích lũy']) || 0) === 0 && (Number(A['Khả dụng']) || 0) === 0;\n    if (isPreTurn1) {\n      return `${c}, bảng thức hải đã đồng bộ ${tracks.length} nền tảng khai cuộc; sau khi gửi lượt mở đầu sẽ tự động rót điểm khởi động sơ tỉnh (có thể chọn mức tỉ lệ nhịp độ ở trên trước).`;\n    }\n    const near = (tracks || []).filter((t) => !t.maxed && !t.lock && trackPct(t) >= 75).map((t) => t.name);\n    return `${c} hiện có ${A['Khả dụng'] || 0} điểm khả dụng, bảng đã đồng bộ ${tracks.length} nền tảng tự thân. ${near.length ? `Sắp phá bậc: ${near.slice(0, 2).join(', ')}.` : 'Mọi mục đều tích đầy 100% từng bậc để phá cảnh, tuyệt không tạo vật hư không.'}`;\n  }\n\n  function page(S, kit) {\n    const G = gfOf(S);\n    if (!G || (G['Loại hình'] !== 'Thâm Lam Cộng Điểm' && !U.mine(S)) || !G['Cộng điểm']) return null;\n    const A = G['Cộng điểm'];\n    const lock = U.disabled(kit);\n    const tracks = buildTracks(S);\n    const pw = pwOf(S);\n    const curTier = priceTiers.includes(A['Mức tỉ lệ']) ? A['Mức tỉ lệ'] : (priceTiers[1] || 'Tiêu chuẩn');\n\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"pts\" data-motion=\"${U.motionOf(kit)}\">\n      <div class=\"pts-bub\" aria-hidden=\"true\">${Array.from({ length: 14 }, (_, i) => `<i style=\"--x:${(i * 37) % 100}%;--s:${4 + (i % 4) * 2}px;--d:${(i * 0.9) % 7}s;--t:${7 + (i % 5)}s\"></i>`).join('')}</div>\n      ${U.head(G, {\n        mark,\n        stats: [\n          { k: 'combat-hd', v: pw.combatText, label: 'Chiến lực thực chiến' },\n          { k: 'cum', v: A['Tích lũy'] || 0, label: 'Điểm tích lũy' },\n        ],\n      }, kit)}\n      ${U.lockBanner(lock)}\n      <section class=\"jp-sec pts-top\">\n        <div class=\"pts-sn-wrap\" data-part=\"sonar\">${sonar(tracks)}</div>\n        <div class=\"pts-pool\">\n          <span class=\"pts-pool-k\">Điểm khả dụng</span>\n          <b class=\"pts-pool-n\" data-k=\"pool\">${A['Khả dụng'] || 0}</b>\n          <p class=\"pts-pool-d\">Độ sâu lặn biển <b data-k=\"depth\">${(A['Tích lũy'] || 0) * 10}</b> m · Thường thái <b data-k=\"norm-pw\">${U.esc(pw.normalText)}</b> / Thực chiến <b data-k=\"comb-pw\">${U.esc(pw.combatText)}</b> (<span data-k=\"realm-pw\">${U.esc(pw.realmText)}</span>)</p>\n          <div class=\"pts-rate-row\">\n            <div class=\"jp-seg pts-rate-seg\" role=\"group\" aria-label=\"Mức tỉ lệ tiêu hao theo nhịp độ\">\n              ${priceTiers.map((t) => `<button type=\"button\" data-rate=\"${U.esc(t)}\" aria-pressed=\"${String(curTier === t)}\" title=\"Hao điểm ×${priceMul[t] || 1} · Bảo đảm ×${gainMul[t] || 1}\" ${lock ? 'disabled' : ''}>${U.esc(t)} · ${priceMul[t] || 1}x</button>`).join('')}\n            </div>\n          </div>\n          <p class=\"pts-pool-h\" data-k=\"rate-desc\">${U.esc(rateDesc[curTier] || '')}; chỉ quét nền tảng nhân vật chính đã sở hữu, mỗi lần tích đủ 100% đột phá 1 tiểu bậc.</p>\n        </div>\n      </section>\n      ${board(A, S, lock, tracks)}\n      ${U.tasks(G, S, kit)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    bind(el, S, kit);\n    win.setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G, tracks), kit), 120);\n    return el;\n  }\n\n  function updatePowerLabels(el, S) {\n    const pw = pwOf(S);\n    const hd = el.querySelector('[data-k=\"combat-hd\"]');\n    if (hd) hd.textContent = pw.combatText;\n    const np = el.querySelector('[data-k=\"norm-pw\"]');\n    if (np) np.textContent = pw.normalText;\n    const cp = el.querySelector('[data-k=\"comb-pw\"]');\n    if (cp) cp.textContent = pw.combatText;\n    const rp = el.querySelector('[data-k=\"realm-pw\"]');\n    if (rp) rp.textContent = pw.realmText;\n  }\n\n  function patchRowInPlace(li, t, avail, pageLock) {\n    const isLocked = !!(!t.maxed && t.lock);\n    const pct = trackPct(t);\n    const dis = !!pageLock || avail < 1 || isLocked || !!t.maxed;\n    const lkDesc = lockText(t);\n    li.style.setProperty('--p', String(pct));\n    if (isLocked) li.setAttribute('data-lock', '1'); else li.removeAttribute('data-lock');\n    if (t.maxed) li.setAttribute('data-max', '1'); else li.removeAttribute('data-max');\n    const subEl = li.querySelector('.pts-r-n span');\n    if (subEl) subEl.textContent = t.maxed ? t.stageText : `${t.stageText} · Cần ${t.need} điểm`;\n    const meter = li.querySelector('.pts-g');\n    if (meter) meter.setAttribute('aria-valuenow', String(Math.floor(pct)));\n    const pctEl = li.querySelector('.pts-r-p');\n    if (pctEl) pctEl.innerHTML = t.maxed ? '<b>MAX</b>' : `<b>${fmtPct(pct)}</b>%`;\n    const invEl = li.querySelector('.pts-r-i b');\n    if (invEl) invEl.textContent = String(trackSpent(t));\n    li.querySelectorAll('.pts-add').forEach((btn) => { btn.disabled = dis; });\n    const oldLockP = li.querySelector('.pts-r-lock');\n    if (isLocked && lkDesc) {\n      if (oldLockP) oldLockP.textContent = lkDesc;\n      else li.appendChild(U.frag(`<p class=\"pts-r-lock\">${U.esc(lkDesc)}</p>`));\n    } else if (oldLockP) {\n      oldLockP.remove();\n    }\n  }\n\n  function bind(el, initialS, kit) {\n    let curS = initialS;\n    let busy = false;\n    let syncTimer = 0;\n    const scheduleSync = (ms) => {\n      win.clearTimeout(syncTimer);\n      syncTimer = win.setTimeout(() => U.syncBar(), ms);\n    };\n\n    el.addEventListener('click', async (e) => {\n      const grpBtn = e.target.closest('[data-grp]');\n      if (grpBtn) {\n        uiMem.group = grpBtn.dataset.grp || 'Tất cả';\n        const curG = gfOf(curS);\n        const curA = curG && curG['Cộng điểm'];\n        if (curA) U.swap(el, 'board', board(curA, curS, U.disabled(kit)));\n        return;\n      }\n\n      const rateBtn = e.target.closest('[data-rate]');\n      if (rateBtn) {\n        if (busy) return;\n        const lock = U.disabled(kit);\n        if (lock) { U.toast(el, lock); return; }\n        const tier = rateBtn.dataset.rate;\n        busy = true;\n        try {\n          const r = await U.act('Đổi tỉ lệ', { 'Mức': tier }, { deferRefresh: true });\n          if (!r || !r.ok) { U.toast(el, (r && r.why) || 'Đổi tỉ lệ thất bại'); return; }\n          curS = r.stat || curS;\n          el.querySelectorAll('[data-rate]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.rate === tier)));\n          const descEl = el.querySelector('[data-k=\"rate-desc\"]');\n          if (descEl) descEl.textContent = `${rateDesc[tier] || ''}; chỉ quét nền tảng nhân vật chính đã sở hữu, mỗi lần tích đủ 100% đột phá 1 tiểu bậc.`;\n          const nextG = gfOf(curS);\n          if (nextG && nextG['Cộng điểm']) U.swap(el, 'board', board(nextG['Cộng điểm'], curS, null));\n          U.toast(el, r.msg);\n          scheduleSync(650);\n        } finally { busy = false; }\n        return;\n      }\n\n      const openBtn = e.target.closest('[data-new-open]');\n      if (openBtn) {\n        const f = el.querySelector('.pts-new');\n        if (f) {\n          f.hidden = !f.hidden;\n          if (!f.hidden) {\n            const inp = f.querySelector('[data-new-name]');\n            if (inp) inp.focus();\n          }\n        }\n        return;\n      }\n      if (e.target.closest('[data-new-cancel]')) {\n        const f = el.querySelector('.pts-new');\n        if (f) f.hidden = true;\n        return;\n      }\n      if (e.target.closest('[data-new-save]')) {\n        if (busy) return;\n        const lock = U.disabled(kit);\n        if (lock) { U.toast(el, lock); return; }\n        const f = el.querySelector('.pts-new');\n        const nm = f.querySelector('[data-new-name]').value.trim();\n        const cat = f.querySelector('[data-new-cat]').value;\n        busy = true;\n        try {\n          const r = await U.act('Thêm mục mới', { 'Tên': nm, 'Hạng mục': cat }, { deferRefresh: true });\n          if (!r || !r.ok) { U.toast(el, (r && r.why) || 'Thêm thất bại'); return; }\n          curS = r.stat || curS;\n          uiMem.group = 'Tất cả';\n          const nextTracks = buildTracks(curS);\n          const snWrap = el.querySelector('[data-part=\"sonar\"]');\n          if (snWrap) snWrap.innerHTML = sonar(nextTracks);\n          const nextG = gfOf(curS);\n          if (nextG && nextG['Cộng điểm']) U.swap(el, 'board', board(nextG['Cộng điểm'], curS, null, nextTracks));\n          U.toast(el, `Đã thêm vào bảng: ${r['Tên'] || r['Tên mục'] || nm}`);\n          scheduleSync(600);\n        } finally { busy = false; }\n        return;\n      }\n\n      const b = e.target.closest('.pts-add');\n      if (!b || busy) return;\n      const lock = U.disabled(kit);\n      if (lock) { U.toast(el, lock); return; }\n      const li = b.closest('.pts-r');\n      const trackId = li && li.dataset.id;\n      if (!trackId) return;\n      const curG = gfOf(curS);\n      const avail = Number(curG && curG['Cộng điểm'] && curG['Cộng điểm']['Khả dụng']) || 0;\n      if (avail <= 0) { U.toast(el, 'Không còn điểm khả dụng'); return; }\n      const spend = b.dataset.v === 'Phá bậc' ? 'Phá bậc' : Math.min(Number(b.dataset.v) || 1, avail);\n\n      busy = true;\n      const isStill = U.still(kit);\n      try {\n        const r = await U.act('Cộng điểm', { id: trackId, spend }, { deferRefresh: true });\n        if (!r || !r.ok) {\n          U.toast(el, (r && r.why) || 'Cộng điểm thất bại');\n          if (r && r.lock && !isStill) shake(li);\n          return;\n        }\n        curS = r.stat || curS;\n        const nextG = gfOf(curS), nextA = nextG && nextG['Cộng điểm'];\n        if (!nextA) return;\n        const nextTracks = buildTracks(curS);\n        const nextAvail = Number(nextA['Khả dụng']) || 0;\n        const nextCum = Number(nextA['Tích lũy']) || 0;\n\n        U.roll(el.querySelector('[data-k=\"pool\"]'), nextAvail, kit, 420);\n        U.roll(el.querySelector('[data-k=\"depth\"]'), nextCum * 10, kit, 420);\n        const cum = el.querySelector('[data-k=\"cum\"]');\n        if (cum) U.roll(cum, nextCum, kit, 420);\n        updatePowerLabels(el, curS);\n\n        const snWrap = el.querySelector('[data-part=\"sonar\"]');\n        if (snWrap) snWrap.innerHTML = sonar(nextTracks);\n\n        const leveled = r['Đã tăng'] || r.leveled;\n        const stuck = r['Bị kẹt'] || r.stuck;\n        const tid = r.trackId || trackId;\n        if (leveled) {\n          U.swap(el, 'board', board(nextA, curS, null, nextTracks));\n          const nu = el.querySelector(`.pts-r[data-id=\"${cssEsc(tid)}\"]`) || el.querySelector('.pts-bd');\n          const bl = el.querySelector(`.pts-bl[data-id=\"${cssEsc(tid)}\"]`);\n          if (bl && !isStill) { bl.classList.remove('hit'); try { void bl.getBBox(); } catch (_) { /* ignore */ } bl.classList.add('hit'); }\n          bubbles(el, (nu && nu.querySelector('.pts-add')) || nu, kit);\n          shock(el, nu || el, kit);\n          U.toast(el, r.msg);\n          U.swap(el, 'ledger', U.ledger(nextG, 1));\n          U.typeIn(el.querySelector('.jp-say'), r.msg, kit);\n        } else {\n          const updatedTrack = nextTracks.find((x) => x.id === tid);\n          if (updatedTrack) patchRowInPlace(li, updatedTrack, nextAvail, null);\n          if (nextAvail < 1) el.querySelectorAll('.pts-add').forEach((btn) => { btn.disabled = true; });\n          const bl = el.querySelector(`.pts-bl[data-id=\"${cssEsc(tid)}\"]`);\n          if (bl && !isStill) { bl.classList.remove('hit'); try { void bl.getBBox(); } catch (_) { /* ignore */ } bl.classList.add('hit'); }\n          bubbles(el, b, kit);\n          if (stuck) {\n            if (!isStill) shake(li);\n            U.toast(el, stuck['Giải thích'] || stuck.desc || stuck.why || 'Đang chạm bình cảnh');\n          }\n        }\n        scheduleSync(isStill ? 0 : 720);\n      } finally {\n        busy = false;\n      }\n    });\n  }\n\n  function bubbles(el, from, kit) {\n    if (U.still(kit) || !doc || !from || !from.getBoundingClientRect) return;\n    const host = el.getBoundingClientRect(), b = from.getBoundingClientRect();\n    for (let i = 0; i < 6; i += 1) {\n      const s = doc.createElement('i'); s.className = 'pts-pop';\n      const sz = 3 + Math.random() * 5; s.style.width = s.style.height = sz + 'px';\n      s.style.left = (b.left - host.left + b.width / 2 + (Math.random() - 0.5) * 20) + 'px';\n      s.style.top = (b.top - host.top) + 'px';\n      el.appendChild(s);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translateY(0)', opacity: 0.9 },\n          { transform: `translate(${(Math.random() - 0.5) * 30}px, ${-40 - Math.random() * 50}px)`, opacity: 0 },\n        ], { duration: 850 + Math.random() * 450, easing: 'ease-out' }).onfinish = () => s.remove();\n      } else { s.remove(); }\n    }\n  }\n\n  function shock(el, target, kit) {\n    if (U.still(kit) || !doc || !target || !target.getBoundingClientRect) return;\n    el.classList.remove('pts-shock'); void el.offsetWidth; el.classList.add('pts-shock');\n    const host = el.getBoundingClientRect(), r = target.getBoundingClientRect();\n    const ring = doc.createElement('i'); ring.className = 'pts-ring';\n    ring.style.left = (r.left - host.left + r.width / 2) + 'px';\n    ring.style.top = (r.top - host.top + r.height / 2) + 'px';\n    el.appendChild(ring);\n    win.setTimeout(() => ring.remove(), 1150);\n    win.setTimeout(() => el.classList.remove('pts-shock'), 650);\n  }\n\n  function shake(li) {\n    if (li && li.animate) {\n      li.animate([\n        { transform: 'translateX(0)' },\n        { transform: 'translateX(-5px)' },\n        { transform: 'translateX(4px)' },\n        { transform: 'translateX(-2px)' },\n        { transform: 'none' },\n      ], { duration: 340 });\n    }\n  }\n\n  function dock(S, kit) {\n    const G = gfOf(S);\n    if (!G || (G['Loại hình'] !== 'Thâm Lam Cộng Điểm' && !U.mine(S)) || !G['Cộng điểm']) return null;\n    const avail = Number(G['Cộng điểm']['Khả dụng']) || 0;\n    return U.dockMark('pts', iconPath, `+${avail}`, avail > 0 ? 'hot' : 'dim', `Thâm Lam Cộng Điểm · Khả dụng ${avail} điểm`, kit, tabTarget());\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"pts\"]{background:linear-gradient(180deg,#06173a 0%,#030b1c 45%,#01050e 100%)}\n#dl-root .pts-bub{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}\n#dl-root .pts-bub i{position:absolute;left:var(--x);bottom:-20px;width:var(--s);height:var(--s);border:1px solid rgba(159,243,255,.35);border-radius:50%;animation:ptsRise var(--t) linear infinite;animation-delay:calc(var(--d) * -1)}\n@keyframes ptsRise{to{transform:translate(12px,-110vh)}}\n#dl-root .pts-mk-sw{transform-origin:0 0;animation:jpSpin 4.2s linear infinite}\n#dl-root .pts-mk-b{animation:jpPulse 4.2s ease-in-out infinite}\n#dl-root .pts-top{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:center}\n#dl-root .pts-sonar{width:100%;height:auto;overflow:visible;display:block}\n#dl-root .pts-sonar .ring{fill:none;stroke:rgba(76,155,255,.28)}\n#dl-root .pts-sonar .sp{stroke:rgba(76,155,255,.16);stroke-dasharray:2 4}\n#dl-root .pts-sonar .sweep{transform-origin:0 0;animation:jpSpin var(--t) linear infinite}\n#dl-root .pts-sonar .beam{stroke:#9FF3FF;stroke-width:1.2;filter:drop-shadow(0 0 4px #9FF3FF)}\n#dl-root .pts-sonar .core{fill:#9FF3FF}\n#dl-root .pts-sonar text{font:700 9.5px var(--serif);fill:rgba(159,243,255,.78);text-anchor:middle;letter-spacing:.04em}\n#dl-root .pts-bl .pd{fill:#9FF3FF;animation:ptsDot 4.2s linear infinite;animation-delay:var(--d)}\n#dl-root .pts-bl .pg{fill:#9FF3FF;opacity:0;animation:ptsBlip 4.2s linear infinite;animation-delay:var(--d)}\n@keyframes ptsBlip{0%{opacity:.6;transform:scale(.4)}30%{opacity:0;transform:scale(1.6)}100%{opacity:0}}\n@keyframes ptsDot{0%{opacity:1;filter:drop-shadow(0 0 4px #9FF3FF)}60%{opacity:.35}100%{opacity:.35}}\n#dl-root .pts-bl.hit .pd{animation:ptsHit .9s ease-out}\n@keyframes ptsHit{0%{fill:#fff;transform:scale(2.4)}100%{transform:scale(1)}}\n#dl-root .pts-pool-k{font:700 11px/1 var(--mono);letter-spacing:.18em;color:rgba(159,243,255,.72)}\n#dl-root .pts-pool-n{display:block;margin:6px 0 4px;font:800 56px/1 var(--mono);color:#fff;text-shadow:0 0 22px rgba(76,155,255,.8),0 0 2px #9FF3FF;font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n#dl-root .pts-pool-d{margin:0;font:600 12px/1.6 var(--mono);color:rgba(244,239,230,.74)}\n#dl-root .pts-pool-d b{color:#9FF3FF}\n#dl-root .pts-rate-row{margin-top:8px}\n#dl-root .jp .pts-rate-seg{display:inline-flex;flex-wrap:wrap;max-width:100%}\n#dl-root .jp .pts-rate-seg button{padding:5px 10px;font-size:11px;letter-spacing:.04em;white-space:nowrap}\n#dl-root .pts-pool-h{margin:7px 0 0;font-size:11.5px;color:rgba(244,239,230,.56);max-width:40em}\n#dl-root .pts-bd-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}\n#dl-root .pts-bd-hd .jp-st{margin:0;flex:1}\n#dl-root .jp .pts-new-btn{min-height:28px;height:28px;padding:0 11px;font-size:11.5px;white-space:nowrap}\n#dl-root .pts-filter-bar{margin-bottom:12px;max-width:100%}\n#dl-root .jp .pts-grp-seg{display:flex;flex-wrap:wrap;gap:4px;border:0;max-width:100%}\n#dl-root .jp .pts-grp-seg button{padding:5px 9px;font-size:11px;letter-spacing:.03em;white-space:nowrap;border:1px solid var(--ln2)}\n#dl-root .jp .pts-grp-seg button[aria-pressed=\"true\"]{border-color:var(--s1)}\n#dl-root .pts-new{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:8px 10px;border:1px solid rgba(76,155,255,.28);border-radius:3px;background:rgba(6,20,48,.78)}\n#dl-root .pts-new[hidden]{display:none}\n#dl-root .jp .jp-in{padding:6px 9px;font:12.5px/1.4 var(--sans);color:var(--tx);background:#020814;border:1px solid var(--ln2);border-radius:2px;outline:none}\n#dl-root .jp .jp-in:focus{border-color:var(--s1)}\n#dl-root .pts-new input{flex:1;min-width:160px}\n#dl-root .pts-new select{width:118px}\n#dl-root .pts-cat+.pts-cat{margin-top:14px}\n#dl-root .pts-cat h6{margin:0 0 6px;font:800 12px/1.2 var(--serif);letter-spacing:.16em;color:#9FF3FF;text-transform:uppercase}\n#dl-root .pts-cat ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}\n#dl-root .pts-r{position:relative;display:grid;grid-template-columns:minmax(150px,1.28fr) minmax(110px,2fr) 46px 76px auto;gap:10px;align-items:center;padding:7px 10px;background:rgba(76,155,255,.04);border:1px solid rgba(76,155,255,.14);border-radius:3px;transition:background .25s,border-color .25s}\n#dl-root .pts-r:hover{background:rgba(76,155,255,.09);border-color:rgba(76,155,255,.32)}\n#dl-root .pts-r[data-max=\"1\"]{opacity:.72}\n#dl-root .pts-r-n{min-width:0}\n#dl-root .pts-r-n b{display:block;font:700 13px/1.3 var(--serif);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#dl-root .pts-r-n span{display:block;font:500 10.5px/1.4 var(--mono);color:rgba(244,239,230,.68);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#dl-root .pts-g{position:relative;height:12px;background:#020814;border:1px solid rgba(76,155,255,.32);overflow:hidden;border-radius:2px}\n#dl-root .pts-g .f{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p) * 1%);background:linear-gradient(90deg,#1E4FA8,#4C9BFF 70%,#9FF3FF);box-shadow:0 0 10px rgba(76,155,255,.6);transition:width .45s cubic-bezier(.2,.7,.2,1)}\n#dl-root .pts-g .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:ptsFlow 2.4s linear infinite}\n@keyframes ptsFlow{from{background-position:-40% 0}to{background-position:140% 0}}\n#dl-root .pts-g .t{position:absolute;top:0;bottom:0;width:1px;background:rgba(3,11,28,.8)}\n#dl-root .pts-g .lk{position:absolute;right:0;top:-1px;bottom:-1px;padding:0 5px;font:700 9px/12px var(--mono);font-style:normal;letter-spacing:.04em;color:#fff;background:repeating-linear-gradient(-45deg,#7a2a3c 0 4px,#4a1626 4px 8px)}\n#dl-root .pts-g .mk{position:absolute;right:0;top:-1px;bottom:-1px;padding:0 5px;font:700 9px/12px var(--mono);font-style:normal;letter-spacing:.04em;color:#030b1c;background:#9FF3FF}\n#dl-root .pts-r[data-lock=\"1\"] .pts-g{border-color:#FF7A86}\n#dl-root .pts-r[data-lock=\"1\"] .pts-g .f{background:linear-gradient(90deg,#1E4FA8,#4C9BFF 60%,#FF7A86)}\n#dl-root .pts-r-p{font:700 12px/1 var(--mono);color:rgba(244,239,230,.72);text-align:right}#dl-root .pts-r-p b{color:#9FF3FF}\n#dl-root .pts-r-i{font:500 11px/1 var(--mono);color:rgba(244,239,230,.52);white-space:nowrap}#dl-root .pts-r-i b{color:#fff}\n#dl-root .pts-r-b{display:inline-flex;gap:3px;flex:none}\n#dl-root .jp .pts-add{min-width:32px;height:28px;padding:0 7px;font:700 11.5px/1 var(--mono);color:#9FF3FF;border:1px solid rgba(76,155,255,.45);border-radius:3px;background:rgba(76,155,255,.08);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}\n#dl-root .jp .pts-add.pts-brk{letter-spacing:.02em;border-color:rgba(159,243,255,.52)}\n#dl-root .jp .pts-add:hover:not([disabled]){color:#030b1c;background:#4C9BFF;border-color:#4C9BFF}\n#dl-root .jp .pts-add[disabled]{opacity:.34;cursor:not-allowed}\n#dl-root .pts-r-lock{grid-column:1/-1;margin:0;font-size:11.5px;color:#FF9AA4}\n#dl-root .pts-pop{position:absolute;z-index:20;border:1px solid #9FF3FF;border-radius:50%;pointer-events:none}\n#dl-root .pts-ring{position:absolute;z-index:20;width:20px;height:20px;margin:-10px 0 0 -10px;border:2px solid #9FF3FF;border-radius:50%;pointer-events:none;animation:ptsRing 1.1s cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes ptsRing{to{transform:scale(40);opacity:0;border-width:.2px}}\n#dl-root .jp.pts-shock{animation:ptsShock .6s cubic-bezier(.3,0,.3,1)}\n@keyframes ptsShock{0%{transform:none;filter:none}10%{transform:translate(0,4px) scale(.995);filter:brightness(1.45) hue-rotate(-6deg)}25%{transform:translate(-3px,-2px)}40%{transform:translate(3px,1px)}60%{transform:translate(-1px,0);filter:none}100%{transform:none}}\n@container jp (max-width:560px){\n#dl-root .pts-top{grid-template-columns:132px minmax(0,1fr);gap:12px}\n#dl-root .pts-pool-n{font-size:40px}#dl-root .pts-pool-h{display:none}\n#dl-root .jp .pts-rate-seg button{padding:5px 7px;font-size:10.5px}\n#dl-root .jp .pts-grp-seg button{padding:4px 7px;font-size:10.5px}\n#dl-root .pts-r{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}\n#dl-root .pts-g{grid-column:1/-1;grid-row:2}\n#dl-root .pts-r-p{display:none}\n#dl-root .pts-r-i{display:none}\n#dl-root .pts-r-b{grid-row:1;grid-column:2}\n#dl-root .jp .pts-add{min-width:28px;height:26px;padding:0 6px;font-size:11px}\n}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bub{display:none!important}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-g .f::after,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-sonar .sweep,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bl .pg,\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .pts-bl .pd{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { 'system': U.systemBlock, 'hệ_thống': U.systemBlock, '\\u7cfb\\u7edf': U.systemBlock },\n    bar: { tab: tabTarget(), iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_ThamLamCongDiem(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
 /* Đấu La Bàn Tay Vàng · Cầu nối vòng đời kịch bản Tavern Helper
  * Mỗi kịch bản Bàn tay vàng chạy độc lập, nhưng chỉ kích hoạt thao tác & hiển thị
  * khi chat hiện tại đang chọn đúng Bàn tay vàng của mình.
