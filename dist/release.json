@@ -1,5 +1,5 @@
 {
-  "version": "2.3.9",
+  "version": "2.3.10",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.10 (Tỉa sạch 4 chi tiết lệch mạch AU Thiên Hồ ở UID 2202–2206):",
+    "  • Rà soát đối chiếu chéo với trục chính Hoắc Vũ Nhi (UID 2200) và tinh chỉnh 5 mục đồng hành AU Thiên Hồ (Đới Thược Hành, Đới Hoa Bân, Đới Hạo, Hoắc Vân Nhi, Chu Lộ): gỡ các tình tiết đặc thù bản gốc không khớp AU (trận 7 người lớp 2 thắng lớp 1, cá cược dập đầu, cảnh Vấn Tình Cốc si tình/trúng độc rết của Chu Lộ – Đới Hoa Bân, đánh ngất Đới Lạc Lê dưới thành Tinh La, Bạch Hổ Chủy & Vong Linh Chi Môn), giữ trọn bộ thông số Võ Hồn, Hồn kỹ, Hồn cốt, ngoại hình và quan hệ chuẩn xác.",
     "v2.3.9 (Chi tiết hóa 6 mục đồng hành AU Thiên Hồ & vá 2 lỗi khóa «Long Thần Dâm»):",
     "  • Làm chi tiết hóa 6 mục Worldbook đồng hành của gói AU «Hoắc Vũ Nhi (Thú nương · Thiên Hồ khai cuộc)» (UID 2201–2206: Chu Lộ, Đới Thược Hành, Đới Hạo, Đới Hoa Bân, Đới Lạc Lê, Hoắc Vân Nhi) dựa trên dữ kiện Võ Hồn, Hồn hoàn, Hồn kỹ, Hồn cốt, ngoại hình, quan hệ (Thôi Nhã Khiết, Mã Tiểu Đào, Vương Thu Nhi, Hứa Gia Vĩ, Quất Tử) và mốc cốt truyện từ các mục gốc nguyên tác, giữ nguyên 100% quy tắc AU và nhánh cứu rỗi IF 4 điều kiện của Chu Lộ.",
     "  • Vá 2 lỗi dịch khóa trong Bàn Tay Vàng tùy chọn «Long Thần Dâm»: sửa hasPendingBloodBreakthrough / isRecyclablePending nhận đúng «Phản tổ huyết mạch·» & «Dục hỏa đầy tràn·Huyết mạch phản phệ» (tránh bấm phản tổ 2 lần hoặc dung luyện nhầm thưởng đột phá huyết mạch), và bổ sung nhánh Cộng hưởng vào bonusBloodEssenceOf để nhận đủ nguyên túy huyết mạch khi chọn Tiến hóa Võ Hồn ở chế độ Dục cốt trầm luân.",
@@ -683,8 +685,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "18acbb56b5c1",
-    "version": "2.3.9",
+    "bookHash": "197a9476622f",
+    "version": "2.3.10",
     "count": 991
   },
   "openingMedia": {
