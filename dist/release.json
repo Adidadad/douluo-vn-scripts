@@ -1,5 +1,5 @@
 {
-  "version": "2.3.11",
+  "version": "2.3.12",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.12 (Nâng cấp toàn diện «Nhóm Chat Chư Thiên» · Timeskip, Nhịp tu luyện & Mở khóa MVU chính văn):",
+    "  • Mở khóa có kiểm soát cho AI chính văn & bộ máy MVU: trong `onUpdated` và Worldbook `UID 2189–2190`, vẫn khóa cứng chống gian lận `Uy vọng`, `Tiết lộ`, `Đã truyền công pháp` và danh sách thành viên, nhưng mở khóa 3 trường động (`Thời điểm`, `Hoàn cảnh`, `Đường thế giới`) của bạn nhóm đã có mặt để AI chính văn được phép `replace` khi qua timeskip dài hoặc khi nhân vật chính hỏi thăm bạn nhóm trong truyện.",
+    "  • Bổ sung cơ chế theo dõi thời gian trôi (`Cập nhật gần nhất`, `Ngày đồng bộ gần nhất`) và hồ sơ 18 bạn nhóm (`Nhịp tu luyện` Nhanh / Vừa / Chậm + 4 mốc `Lộ trình tham chiếu` từng bộ như Tiêu Viêm, Tần Vũ, Vương Lâm Hóa Phàm, Hàn Lập...): AI nhóm chat (`Đồng bộ thời gian` / `Khuấy động` / `Phát ngôn`) tự cập nhật cảnh giới và giai đoạn cốt truyện mới qua trường `Cập nhật bạn nhóm` mà vẫn tôn trọng nhánh `Đường thế giới` đã đổi mệnh; tự động nhắc nhở trong ngữ cảnh chính văn khi có bạn nhóm quá 90 ngày chưa đồng bộ.",
+    "  • Nâng cấp giao diện tab Nhóm chư thiên (nút «Cập nhật diễn biến», thanh nhắc «Đồng bộ sau timeskip» khi trôi ≥ 90 ngày, thẻ bạn nhóm hiển thị `Nhịp` + thời gian chưa đồng bộ), khóa trần phẩm cấp lì xì theo `Uy vọng` tránh vỡ cân bằng sau timeskip, và sửa lỗi trùng khóa `Lì xì mới` trong kết quả `act()`.",
     "v2.3.11 (Nâng cấp «Thâm Lam Cộng Điểm · Bản Tăng Cường» & Vá lỗi đè tên di động ở bố cục Vòng Hồn Hoàn):",
     "  • Nâng cấp Bàn Tay Vàng «Thâm Lam Cộng Điểm» lên Bản Tăng Cường (nguyên bản v2 của tác giả guangguangkeai, tích hợp trên lõi v3.5.1 giữ nguyên «Bỏ qua chờ nhập sổ» và «Xóa nhiệm vụ»): tự động quét toàn bộ 6 nhóm căn cơ nhân vật chính đang sở hữu gắn với Chiến lực & Xúc xắc (Tu vi/Thần cách, Võ Hồn/Huyết mạch/Chân thân/Cực trí, Hồn hoàn/Hồn linh/Hồn cốt, Tinh thần/Hồn hạch/Công pháp/Lĩnh vực/Dung hợp kỹ, Khí vận/Thần binh/Đấu khải/Cơ giáp, Thể phách/Kỹ nghệ), cơ chế tích lũy 0%→100% phá đơn bậc và tính lại Chiến lực tức thì, 3 mức nhịp độ Sảng văn / Tiêu chuẩn / Chậm nhiệt, đồng bộ 2 mục Sổ Thế Giới (UID 2083–2084).",
     "  • Sửa lỗi giao diện di động trên bố cục Vòng Hồn Hoàn (các chủ đề như Hải Thần / Hải Uyên ở màn hẹp) khiến tên nhân vật đè lên nút chuyển Võ Hồn: chuyển khu vực sân khấu sang CSS Grid 2 hàng, tách hàng nút Võ Hồn xuống dòng riêng phía dưới và thu gọn kích thước tên/hình đại diện hợp lý.",
@@ -688,8 +692,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "16b55538b332",
-    "version": "2.3.11",
+    "bookHash": "16d78071a8ba",
+    "version": "2.3.12",
     "count": 991
   },
   "openingMedia": {
