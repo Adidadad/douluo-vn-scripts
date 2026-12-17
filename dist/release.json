@@ -1,5 +1,5 @@
 {
-  "version": "2.3.15",
+  "version": "2.3.16",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.16 (Hoàn thiện dàn Hồn Linh «High School DxD» chuẩn nguyên tác & gỡ Hồn Linh «Tensura»):",
+    "  • Giữ nguyên 31 món «Tensura» gốc trong bể và gỡ 5 Hồn Linh «Tensura» mới thêm ở đợt trước; thay bằng 5 Trí Tuệ Hồn Linh hình người tiêu biểu chuẩn tính cách nguyên tác của «High School DxD»: Toujou Koneko (Đỏ), Rias Gremory (Kim), Himejima Akeno (Kim), Serafall Leviathan (Kim) và Kuroka (Kim), song hành cùng 3 Long Hồn Linh Ddraig, Albion, Ophis (tổng bể giữ tròn 4.018 món).",
     "v2.3.15 (Bổ sung 18 đạo cụ bồi dưỡng Hồn Linh & 18 Hồn Linh từ 6 bộ — tổng bể 4.018 món):",
     "  • Thêm 18 món đạo cụ bồi dưỡng Hồn Linh đầy đủ 6 bậc (Trắng → Thải): Bánh Năng Lượng, Bình Sương Sớm, Quả Oran, Kẹo Hiếm (Rare Candy), Linh Đan Khai Mạch Nguyên Tố, Linh Tê Châu, Đá Tiến Hóa Ngũ Hành, Quả Khai Linh Trí Tuệ, Trận Bàn Tụ Linh Dưỡng Thú, Phù Ấn Hợp Thể, Bản Nguyên Tinh Hoa 2 Vạn Năm, Key Stone Siêu Tiến Hóa Mega, Đan Hóa Hình Hồn Thú, Ngọc Ấn Song Linh Dung Hợp Kỹ, Thăng Linh Đài Hoàng Kim, Huyết Tủy Độ Kiếp Đan, Cổ Thụ Dưỡng Linh Thế Giới, Khế Ước Chí Tôn Vạn Thú Quy Nguyên (tối ưu chuẩn biến MVU/ZOD, bỏ từ «nhân vật chính» & số `%` cứng).",
     "  • Thêm 18 Hồn Linh tiêu biểu từ 6 bộ: Tây Du Thần Thoại (Bạch Long Mã Ngao Liệt, Kim Mao Hống, Lục Nhĩ Mỹ Hầu), Phàm Nhân Tu Tiên (Đề Hồn Thú, Phệ Kim Trùng Vương, Ngân Nguyệt Thiên Lang), Thần Ấn Vương Tọa (Quang Diệu Độc Giác Thú, Quang Minh Thánh Long, Hạo Nguyệt), La Tiểu Hắc (Hắc Hưu, Huyền Ly, La Tiểu Hắc), High School DxD (Albion, Ddraig, Ophis), Tensura (Ranga, Ifrit, Bạch Băng Long Velzard).",
@@ -703,7 +705,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.15",
+    "version": "2.3.16",
     "count": 991
   },
   "openingMedia": {
