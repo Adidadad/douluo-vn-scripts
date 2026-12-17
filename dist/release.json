@@ -1,5 +1,5 @@
 {
-  "version": "2.3.12",
+  "version": "2.3.13",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.13 (Mở rộng 72 món Hồn Linh tinh tuyển cho «Quay Thưởng» & Vá lỗi lọc Khoảng cường độ):",
+    "  • Mở rộng bể «Quay Thưởng» thêm 72 món Hồn Linh tinh tuyển (tổng 3.991 món, đều 12 món/bậc từ Trắng đến Thải: 42 món Đấu La từ Truyền Linh Tháp đến dàn Hung thú Băng Đế, Tuyết Đế, Thiên Mộng, Bích Cơ, Hùng Quân, Tà Đế, Tam Nhãn Kim Nghê, Bát Giác... + 30 món Dị Giới quy đổi chuẩn Đấu La từ Pokémon, Đấu Phá, Hoàn Mỹ, Naruto, Genshin, Tensura...), giữ nguyên quy tắc bản gốc (từ cuối Đấu 2 ký ước Hồn Linh, ở Đấu 1 quy đổi thành Hồn hoàn tự nguyện mang tàn linh).",
+    "  • Vá lỗi lọc `Khoảng cường độ` trong `gfRollPoolReward`: sửa điều kiện để các món mở rộng không gán `Khoảng cường độ` vẫn xuất hiện bình thường trong lượt quay ngẫu nhiên thay vì bị lọc bỏ khỏi bể.",
     "v2.3.12 (Nâng cấp toàn diện «Nhóm Chat Chư Thiên» · Timeskip, Nhịp tu luyện & Mở khóa MVU chính văn):",
     "  • Mở khóa có kiểm soát cho AI chính văn & bộ máy MVU: trong `onUpdated` và Worldbook `UID 2189–2190`, vẫn khóa cứng chống gian lận `Uy vọng`, `Tiết lộ`, `Đã truyền công pháp` và danh sách thành viên, nhưng mở khóa 3 trường động (`Thời điểm`, `Hoàn cảnh`, `Đường thế giới`) của bạn nhóm đã có mặt để AI chính văn được phép `replace` khi qua timeskip dài hoặc khi nhân vật chính hỏi thăm bạn nhóm trong truyện.",
     "  • Bổ sung cơ chế theo dõi thời gian trôi (`Cập nhật gần nhất`, `Ngày đồng bộ gần nhất`) và hồ sơ 18 bạn nhóm (`Nhịp tu luyện` Nhanh / Vừa / Chậm + 4 mốc `Lộ trình tham chiếu` từng bộ như Tiêu Viêm, Tần Vũ, Vương Lâm Hóa Phàm, Hàn Lập...): AI nhóm chat (`Đồng bộ thời gian` / `Khuấy động` / `Phát ngôn`) tự cập nhật cảnh giới và giai đoạn cốt truyện mới qua trường `Cập nhật bạn nhóm` mà vẫn tôn trọng nhánh `Đường thế giới` đã đổi mệnh; tự động nhắc nhở trong ngữ cảnh chính văn khi có bạn nhóm quá 90 ngày chưa đồng bộ.",
@@ -693,7 +696,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.12",
+    "version": "2.3.13",
     "count": 991
   },
   "openingMedia": {
