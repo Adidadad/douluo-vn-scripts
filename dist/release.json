@@ -1,5 +1,5 @@
 {
-  "version": "2.3.17",
+  "version": "2.3.18",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.18 (Bổ sung 21 món đồ tăng & tiến hóa Huyết Mạch chuẩn ZOD, bao gồm nhánh Trị Liệu / Thảo Mộc — tổng bể 4.072 món):",
+    "  • Thêm 21 món tinh tuyển bậc Thải (9), Kim (10), Đỏ (2) khớp trực tiếp cấu trúc Nguồn vị / Nồng độ / Tầng thức tỉnh / Phản tổ / Dung hợp / Hồn hoàn Huyết mạch của Đấu La ZOD (kèm nhắc Lý do huyết mạch): Thủy Nguyên Huyết Ấn, Long Thần / Kim Long Vương / Ngân Long Vương / Tổ Long / Bất Tử Điểu / Thái Cổ Thần Ma / Bạch Hổ / Kỳ Lân / Thiên Phượng Tinh Huyết, Huyết Mạch Dung Hợp Chi Tâm, Phản Tổ Thánh Đan, Huyết Mạch Hồn Hoàn Ngưng Tụ Châu, Huyết Ấn Áp Chế, Thất Sắc Long Huyết Quả, và trọn bộ 6 món chuyên biệt hệ Trị Liệu / Thảo Mộc / Sinh Cơ (Ngọc Lộ Sinh Mệnh Nữ Thần, Thanh Đế Trường Sinh Huyết, Tâm Huyết Lam Ngân Hoàng, Phỉ Thúy Sinh Mệnh Huyết Tủy, Liễu Thần Trường Thanh Tinh Dịch, Tịnh Huyết Sinh Cơ Lộ).",
     "v2.3.17 (Mở rộng 33 Vũ khí, Bảo khí, Đấu Khải/Cơ Giáp thành phẩm & Đạo cụ Khí Linh — tổng bể 4.051 món):",
     "  • Bổ sung 33 món vũ khí/bảo khí/trang bị chất lượng cao tập trung mạnh vào bậc Thải (13) và Kim (14), bỏ qua Đường Môn: Thần Khí & Siêu Thần Khí Đấu La (Hải Thần Tam Xoa Kích, Thiên Sứ Thánh Kiếm, Thiên Thánh Liệt Uyên Kích), Đấu Khải 1–4 Tự & Cơ Giáp Cấp Tím/Hắc/Hồng thành phẩm dùng ngay, Liệt Bảng Khắc Đao (Băng Hoàng/Thương Sinh/Quỷ Điêu), Vĩnh Hằng Thiên Quốc, bảo khí Dị Giới (72 thanh Thanh Trúc Phong Vân Kiếm Trận, Bàn Cổ Phiên, Hạnh Hoàng Kỳ, Kim Giao Tiễn, Lưu Nhận Nhược Hỏa, Băng Luân Hoàn, True Longinus, Ascalon, Engulfing Lightning, Vụ Thiết, Tán Ma Phiên, Ám Nguyệt Đại Kiếm, Thi Sơn Huyết Hải) cùng bộ đạo cụ Khí Linh/rèn đúc (Hỗn Độn Thần Kim, Tinh Phách Khí Linh, Lò Bát Quái Tiểu Đỉnh, Thần Thiết Hồn Đoán, Bảo Thạch Nguyên Tố, Tinh Thạch Khai Quang).",
     "v2.3.16 (Hoàn thiện dàn Hồn Linh «High School DxD» chuẩn nguyên tác & gỡ Hồn Linh «Tensura»):",
@@ -707,7 +709,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.17",
+    "version": "2.3.18",
     "count": 991
   },
   "openingMedia": {
