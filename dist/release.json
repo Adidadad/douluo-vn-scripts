@@ -1,5 +1,5 @@
 {
-  "version": "2.3.16",
+  "version": "2.3.17",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.17 (Mở rộng 33 Vũ khí, Bảo khí, Đấu Khải/Cơ Giáp thành phẩm & Đạo cụ Khí Linh — tổng bể 4.051 món):",
+    "  • Bổ sung 33 món vũ khí/bảo khí/trang bị chất lượng cao tập trung mạnh vào bậc Thải (13) và Kim (14), bỏ qua Đường Môn: Thần Khí & Siêu Thần Khí Đấu La (Hải Thần Tam Xoa Kích, Thiên Sứ Thánh Kiếm, Thiên Thánh Liệt Uyên Kích), Đấu Khải 1–4 Tự & Cơ Giáp Cấp Tím/Hắc/Hồng thành phẩm dùng ngay, Liệt Bảng Khắc Đao (Băng Hoàng/Thương Sinh/Quỷ Điêu), Vĩnh Hằng Thiên Quốc, bảo khí Dị Giới (72 thanh Thanh Trúc Phong Vân Kiếm Trận, Bàn Cổ Phiên, Hạnh Hoàng Kỳ, Kim Giao Tiễn, Lưu Nhận Nhược Hỏa, Băng Luân Hoàn, True Longinus, Ascalon, Engulfing Lightning, Vụ Thiết, Tán Ma Phiên, Ám Nguyệt Đại Kiếm, Thi Sơn Huyết Hải) cùng bộ đạo cụ Khí Linh/rèn đúc (Hỗn Độn Thần Kim, Tinh Phách Khí Linh, Lò Bát Quái Tiểu Đỉnh, Thần Thiết Hồn Đoán, Bảo Thạch Nguyên Tố, Tinh Thạch Khai Quang).",
     "v2.3.16 (Hoàn thiện dàn Hồn Linh «High School DxD» chuẩn nguyên tác & gỡ Hồn Linh «Tensura»):",
     "  • Giữ nguyên 31 món «Tensura» gốc trong bể và gỡ 5 Hồn Linh «Tensura» mới thêm ở đợt trước; thay bằng 5 Trí Tuệ Hồn Linh hình người tiêu biểu chuẩn tính cách nguyên tác của «High School DxD»: Toujou Koneko (Đỏ), Rias Gremory (Kim), Himejima Akeno (Kim), Serafall Leviathan (Kim) và Kuroka (Kim), song hành cùng 3 Long Hồn Linh Ddraig, Albion, Ophis (tổng bể giữ tròn 4.018 món).",
     "v2.3.15 (Bổ sung 18 đạo cụ bồi dưỡng Hồn Linh & 18 Hồn Linh từ 6 bộ — tổng bể 4.018 món):",
@@ -705,7 +707,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.16",
+    "version": "2.3.17",
     "count": 991
   },
   "openingMedia": {
