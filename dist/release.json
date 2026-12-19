@@ -1,5 +1,5 @@
 {
-  "version": "2.3.18",
+  "version": "2.3.19",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.19 (Bổ sung 38 món Hồn Cốt, Hồn Hạch & Hồn Cốt Dị Giới phủ đủ 7 khe ZOD — tổng bể 4.110 món):",
+    "  • Thêm 14 món Hồn Cốt Đấu La: 7 đạo cụ cơ chế (Thần Cốt Thăng Hoa Đan · Triệu Niên Chi Tủy, Ấn Dung Hợp Bộ Hồn Cốt · Lục Cốt Thần Trang, Tủy Cốt Hung Thú +10 vạn năm, Linh Dịch Bóc Tách & Thay Thế Vô Tổn, Dung Cốt Thần Thủy Hợp Nhất Ngoại Phụ, Tinh Tủy Dưỡng Cốt +5 vạn năm, Cổ Phổ Tẩy Luyện Cốt Kỹ) + 7 Hồn Cốt / Ngoại Phụ đỉnh cấp (Hải Thần Bát Dực, Thiên Sứ Lục Dực, Tuyết Đế Băng Tâm Đầu Cốt, Ám Kim Khủng Trảo Hùng Quân, Phỉ Thúy Thiên Nga Bích Cơ, Tam Nhãn Kim Nghê Đầu Cốt, Băng Bích Hạt Vương Ngọc Tí Cốt).",
+    "  • Thêm 10 đạo cụ Ngưng Hồn Hạch phủ đủ 6 hình thái chuẩn ZOD (Tam hồn hạch, Long hạch, Âm Dương bổ khuyết, Đồng vị cộng chấn, Tinh thần Hồn hạch, Đơn hồn hạch) cùng Hồi Thiên Tu Bổ Hạch Lộ, Thối Biến Hồn Hạch Tinh Dịch và Hồn Hạch Dẫn Lưu Trận Bàn.",
+    "  • Thêm 14 Hồn Cốt Dị Giới tinh tuyển (7 Thải + 7 Kim, chia đều 1 Thải + 1 Kim cho đủ 7/7 khe Thân mình / Đầu / Tay phải / Tay trái / Chân phải / Chân trái / Ngoại phụ): Đệ Nhị Chí Tôn Cốt, Chúc Cửu Âm, Đấu Chiến Thắng Phật, Thái Hư Cổ Long Hoàng, Thiểm Thiểm Quang Tốc, Giratina, Long Vương Placidusax, Thi Cốt Mạch Kaguya, Mewtwo, Mimihagi, Lôi Điện Tướng Quân, Bát Môn Dạ Khải, Lôi Bằng Chân Vũ, Valkyrie Nữ Vương.",
     "v2.3.18 (Bổ sung 21 món đồ tăng & tiến hóa Huyết Mạch chuẩn ZOD, bao gồm nhánh Trị Liệu / Thảo Mộc — tổng bể 4.072 món):",
     "  • Thêm 21 món tinh tuyển bậc Thải (9), Kim (10), Đỏ (2) khớp trực tiếp cấu trúc Nguồn vị / Nồng độ / Tầng thức tỉnh / Phản tổ / Dung hợp / Hồn hoàn Huyết mạch của Đấu La ZOD (kèm nhắc Lý do huyết mạch): Thủy Nguyên Huyết Ấn, Long Thần / Kim Long Vương / Ngân Long Vương / Tổ Long / Bất Tử Điểu / Thái Cổ Thần Ma / Bạch Hổ / Kỳ Lân / Thiên Phượng Tinh Huyết, Huyết Mạch Dung Hợp Chi Tâm, Phản Tổ Thánh Đan, Huyết Mạch Hồn Hoàn Ngưng Tụ Châu, Huyết Ấn Áp Chế, Thất Sắc Long Huyết Quả, và trọn bộ 6 món chuyên biệt hệ Trị Liệu / Thảo Mộc / Sinh Cơ (Ngọc Lộ Sinh Mệnh Nữ Thần, Thanh Đế Trường Sinh Huyết, Tâm Huyết Lam Ngân Hoàng, Phỉ Thúy Sinh Mệnh Huyết Tủy, Liễu Thần Trường Thanh Tinh Dịch, Tịnh Huyết Sinh Cơ Lộ).",
     "v2.3.17 (Mở rộng 33 Vũ khí, Bảo khí, Đấu Khải/Cơ Giáp thành phẩm & Đạo cụ Khí Linh — tổng bể 4.051 món):",
@@ -709,7 +713,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.18",
+    "version": "2.3.19",
     "count": 991
   },
   "openingMedia": {
