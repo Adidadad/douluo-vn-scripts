@@ -1,5 +1,5 @@
 {
-  "version": "2.3.19",
+  "version": "2.3.20",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.20 (Bổ sung 27 món Lĩnh Vực & Đạo cụ cơ chế Lĩnh Vực chuẩn ZOD — tổng bể 4.137 món):",
+    "  • Thêm 8 đạo cụ cơ chế & tiến hóa Lĩnh vực khớp cấu trúc ZOD (Thần Vực Thăng Hoa Ấn Phổ thông → Thần cấp, Vạn Vực Quy Nhất Châu dung hợp 2 Lĩnh vực [Hành trang], Lĩnh Vực Bản Nguyên Tinh Hạch tăng gia thành, Địa Mạch Cộng Minh Châu toàn địa hình, Tĩnh Tâm Ngộ Vực Lệnh, Phá Vực Chân Nhãn, Tinh Hoa Ngưng Vực Lộ, Thuấn Triển Lĩnh Vực Ấn).",
+    "  • Thêm 8 Lĩnh vực Đấu La đỉnh cấp (5 Thải + 3 Kim: Tu La Thần Vực, Hải Thần Lĩnh Vực, Long Thần Lĩnh Vực, Sinh Mệnh Lĩnh Vực, Hủy Diệt Lĩnh Vực, Vong Linh Bán Vị Diện Y Lai Khắc Tư, Hắc Long Không Gian Đế Thiên, Cửu Bảo Thánh Quang).",
+    "  • Thêm 11 Lĩnh vực Dị Giới tinh tuyển (6 Thải + 5 Kim: Vô Lượng Không Xứ, The World, Duy Nhất Động Thiên, Chân Ngôn Hóa Luân, Nhất Tâm Tịnh Thổ, Cửu Khúc Hoàng Hà Trận, Ope Ope ROOM, Vương Chi Quân Thế, Bạch Hà Phạt Tuyết, Đế Viêm Phần Thiên, Hồng Hủ Thần Vực Aeonia; đã bỏ Kamui).",
     "v2.3.19 (Bổ sung 38 món Hồn Cốt, Hồn Hạch & Hồn Cốt Dị Giới phủ đủ 7 khe ZOD — tổng bể 4.110 món):",
     "  • Thêm 14 món Hồn Cốt Đấu La: 7 đạo cụ cơ chế (Thần Cốt Thăng Hoa Đan · Triệu Niên Chi Tủy, Ấn Dung Hợp Bộ Hồn Cốt · Lục Cốt Thần Trang, Tủy Cốt Hung Thú +10 vạn năm, Linh Dịch Bóc Tách & Thay Thế Vô Tổn, Dung Cốt Thần Thủy Hợp Nhất Ngoại Phụ, Tinh Tủy Dưỡng Cốt +5 vạn năm, Cổ Phổ Tẩy Luyện Cốt Kỹ) + 7 Hồn Cốt / Ngoại Phụ đỉnh cấp (Hải Thần Bát Dực, Thiên Sứ Lục Dực, Tuyết Đế Băng Tâm Đầu Cốt, Ám Kim Khủng Trảo Hùng Quân, Phỉ Thúy Thiên Nga Bích Cơ, Tam Nhãn Kim Nghê Đầu Cốt, Băng Bích Hạt Vương Ngọc Tí Cốt).",
     "  • Thêm 10 đạo cụ Ngưng Hồn Hạch phủ đủ 6 hình thái chuẩn ZOD (Tam hồn hạch, Long hạch, Âm Dương bổ khuyết, Đồng vị cộng chấn, Tinh thần Hồn hạch, Đơn hồn hạch) cùng Hồi Thiên Tu Bổ Hạch Lộ, Thối Biến Hồn Hạch Tinh Dịch và Hồn Hạch Dẫn Lưu Trận Bàn.",
@@ -713,7 +717,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.19",
+    "version": "2.3.20",
     "count": 991
   },
   "openingMedia": {
