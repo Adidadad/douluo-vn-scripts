@@ -1,5 +1,5 @@
 {
-  "version": "2.3.20",
+  "version": "2.3.21",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,9 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.21 (Việt hóa & tích hợp trọn bộ 217 món Bậc C — Sci-Fi / Cơ Giáp / Tokusatsu — tổng bể 4.354 món):",
+    "  • Bổ sung đầy đủ 9 bộ Bậc C từ bể gốc up_340: Honkai: Star Rail (32), Honkai Impact 3rd (21), Arknights (28), Cyberpunk 2077 (21), Gundam (29), Evangelion (23), Kamen Rider (22), Ultraman (21), Code Geass (20).",
+    "  • Giữ chuẩn hệ thống phân loại Việt hóa đầy đủ (Trắng: 43, Vàng: 45, Tím: 45, Đỏ: 37, Kim: 28, Thải: 19), 0 ký tự chữ Hán sót lại, 0 khóa Khoảng cường độ (mọi cấp độ đều quay ra được bình thường).",
     "v2.3.20 (Bổ sung 27 món Lĩnh Vực & Đạo cụ cơ chế Lĩnh Vực chuẩn ZOD — tổng bể 4.137 món):",
     "  • Thêm 8 đạo cụ cơ chế & tiến hóa Lĩnh vực khớp cấu trúc ZOD (Thần Vực Thăng Hoa Ấn Phổ thông → Thần cấp, Vạn Vực Quy Nhất Châu dung hợp 2 Lĩnh vực [Hành trang], Lĩnh Vực Bản Nguyên Tinh Hạch tăng gia thành, Địa Mạch Cộng Minh Châu toàn địa hình, Tĩnh Tâm Ngộ Vực Lệnh, Phá Vực Chân Nhãn, Tinh Hoa Ngưng Vực Lộ, Thuấn Triển Lĩnh Vực Ấn).",
     "  • Thêm 8 Lĩnh vực Đấu La đỉnh cấp (5 Thải + 3 Kim: Tu La Thần Vực, Hải Thần Lĩnh Vực, Long Thần Lĩnh Vực, Sinh Mệnh Lĩnh Vực, Hủy Diệt Lĩnh Vực, Vong Linh Bán Vị Diện Y Lai Khắc Tư, Hắc Long Không Gian Đế Thiên, Cửu Bảo Thánh Quang).",
@@ -717,7 +720,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.20",
+    "version": "2.3.21",
     "count": 991
   },
   "openingMedia": {
