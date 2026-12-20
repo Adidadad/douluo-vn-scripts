@@ -1,5 +1,5 @@
 {
-  "version": "2.3.22",
+  "version": "2.3.23",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,11 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.23 (Thêm 59 món Tông Môn, Tình Cảm/Hậu Cung & Công Pháp, gỡ 4 món đồ nam/tự dùng — tổng bể 4.577 món):",
+    "  • Gỡ 4 món đồ tình thú nam / tự dùng bậc Vàng (Quần Lót Nam Tình Thú Khoét Hoa, Áo Ghi-lê Thị Tòng Tình Thú, Đồ Tự Thỏa Mãn Mô Phỏng, Cốc Tự Sướng Cảm Ứng Nhiệt); giữ lại Áo Choàng Ngủ Nam Sa Mỏng.",
+    "  • Thêm 24 món Tông Môn chuẩn ZOD (6 Thải / 9 Kim / 5 Đỏ / 4 Tím — giữ đúng nhịp Tông môn lệnh → Công trình, cấp đồ phổ / lõi trận / khế ước giảm chi phí & công kỳ; Vạn Thú Linh Uyển hỗ trợ đa địa hình cho mọi chủng loại Hồn thú từ linh thú đến mãnh thú, hung thú).",
+    "  • Thêm 17 món Tình Cảm / Hậu Cung / Hảo Cảm (3 Thải / 5 Kim / 4 Đỏ / 3 Tím / 2 Vàng — khớp 9 bậc Hảo cảm ZOD, thiên về duyên phận & hòa mục, đã bỏ Hồng Loan Thiên Duyên Ấn).",
+    "  • Thêm 18 món Công Pháp & Đạo cụ cơ chế Công Pháp (6 Thải / 8 Kim / 4 Đỏ: Vạn Pháp Quy Nguyên Ấn, Đốn Ngộ Công Pháp Bi, Chu Thiên Tụ Nguyên Đan, Tẩy Mạch Điều Hòa Lộ, Ký Ức Tàn Quyển Bổ Toàn Phù cùng 13 bộ công pháp đỉnh cấp như Huyền Thiên Công · Thần Nguyên Thiên, Thôn Thiên Ma Công, Bất Diệt Thiên Công, Đại Phẩm Thiên Tiên Quyết, Long Phượng Hòa Minh Song Tu Chân Kinh, Đại Diễn Quyết, Bát Cửu Huyền Công...; đã bỏ Tự Diễn Đạo Tâm Châu & Thần Tượng Trấn Ngục Kình).",
     "v2.3.22 (Bổ sung 168 món tinh tuyển từ bể Bạn Giường Vĩnh Hằng & Hiển thị Changelog trực tiếp khi Cập nhật nóng — tổng bể 4.522 món):",
     "  • Mở rộng bể «Quay Thưởng» thêm 168 món thuần Đấu La: 108 Đồ Dùng Tình Thú (Cách A — hạ 1 bậc sang Trắng 38 / Vàng 36 / Tím 34 để không làm loãng hũ Đỏ chiến đấu), 30 Thần Khí & Siêu Thần Khí Đấu La (11 Thải gồm cả Tu La Thần Kiếm Chính Thể + 19 Kim giữ nhãn chuẩn ZOD), 20 quyển Truyền Thừa (4 Thải + 10 Kim + 6 Đỏ viết lại mô tả thực chiến) và 10 Hồn Đạo Khí căn cứ & tu luyện bậc Đỏ (Phù Đảo Thiên Khung, Hành Cung Đáy Biển, Hộp Sinh Thái Tinh Đấu, Nhà Hát Bốn Mùa, Công Xưởng Vạn Tượng, Khoang Cộng Hưởng Đôi, Phòng Tu Luyện Phụ Trọng, Khoang Tĩnh Dưỡng Hồn Linh, Đĩa Cân Bằng Hồn Hạch, Vòng Mô Phỏng Lĩnh Vực).",
     "  • Hiển thị trực tiếp «Nội dung cập nhật» (tự mở khi có bản mới, cuộn xem 5 bản gần nhất và giữ lại sau khi bấm Cập nhật nóng) ngay trong thẻ «Phiên bản & Cập nhật nóng» của Thanh trạng thái Đấu La.",
@@ -724,7 +729,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.22",
+    "version": "2.3.23",
     "count": 991
   },
   "openingMedia": {

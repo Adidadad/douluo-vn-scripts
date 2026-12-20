@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-tham-lam.js 2.3.22
+// DL-VN-REMOTE gf-tham-lam.js 2.3.23
 // Đấu La Bàn Tay Vàng · Thâm Lam Cộng Điểm
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
