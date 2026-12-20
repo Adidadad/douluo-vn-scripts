@@ -1,5 +1,5 @@
 {
-  "version": "2.3.21",
+  "version": "2.3.22",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.22 (Bổ sung 168 món tinh tuyển từ bể Bạn Giường Vĩnh Hằng & Hiển thị Changelog trực tiếp khi Cập nhật nóng — tổng bể 4.522 món):",
+    "  • Mở rộng bể «Quay Thưởng» thêm 168 món thuần Đấu La: 108 Đồ Dùng Tình Thú (Cách A — hạ 1 bậc sang Trắng 38 / Vàng 36 / Tím 34 để không làm loãng hũ Đỏ chiến đấu), 30 Thần Khí & Siêu Thần Khí Đấu La (11 Thải gồm cả Tu La Thần Kiếm Chính Thể + 19 Kim giữ nhãn chuẩn ZOD), 20 quyển Truyền Thừa (4 Thải + 10 Kim + 6 Đỏ viết lại mô tả thực chiến) và 10 Hồn Đạo Khí căn cứ & tu luyện bậc Đỏ (Phù Đảo Thiên Khung, Hành Cung Đáy Biển, Hộp Sinh Thái Tinh Đấu, Nhà Hát Bốn Mùa, Công Xưởng Vạn Tượng, Khoang Cộng Hưởng Đôi, Phòng Tu Luyện Phụ Trọng, Khoang Tĩnh Dưỡng Hồn Linh, Đĩa Cân Bằng Hồn Hạch, Vòng Mô Phỏng Lĩnh Vực).",
+    "  • Hiển thị trực tiếp «Nội dung cập nhật» (tự mở khi có bản mới, cuộn xem 5 bản gần nhất và giữ lại sau khi bấm Cập nhật nóng) ngay trong thẻ «Phiên bản & Cập nhật nóng» của Thanh trạng thái Đấu La.",
+    "  • Đồng bộ đầy đủ lịch sử phiên bản từ v2.3.9 đến v2.3.22 vào mục «Thông báo cập nhật» tại màn hình Khai cuộc Đấu La.",
     "v2.3.21 (Việt hóa & tích hợp trọn bộ 217 món Bậc C — Sci-Fi / Cơ Giáp / Tokusatsu — tổng bể 4.354 món):",
     "  • Bổ sung đầy đủ 9 bộ Bậc C từ bể gốc up_340: Honkai: Star Rail (32), Honkai Impact 3rd (21), Arknights (28), Cyberpunk 2077 (21), Gundam (29), Evangelion (23), Kamen Rider (22), Ultraman (21), Code Geass (20).",
     "  • Giữ chuẩn hệ thống phân loại Việt hóa đầy đủ (Trắng: 43, Vàng: 45, Tím: 45, Đỏ: 37, Kim: 28, Thải: 19), 0 ký tự chữ Hán sót lại, 0 khóa Khoảng cường độ (mọi cấp độ đều quay ra được bình thường).",
@@ -720,7 +724,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.21",
+    "version": "2.3.22",
     "count": 991
   },
   "openingMedia": {
