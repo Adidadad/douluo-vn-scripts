@@ -1,5 +1,5 @@
 {
-  "version": "2.3.27",
+  "version": "2.3.28",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.28 (Thêm 43 món: 17 Bản Hoàn Chỉnh từ Tàn quyển/Sơ thiên, 12 Tinh Thần Lực & 14 Hệ Quang Minh – Thần Thánh — tổng bể 4.795 món):",
+    "  • Thêm 17 Bản Hoàn Chỉnh (4 Đỏ / 7 Kim / 6 Thải): Định Thân Pháp, Ma Kính Băng Tinh, Họa Hồn Nhập Mộng, Thi Quỷ Phong Tận, Đạo Kinh, Nguyên Thiên Thư, A Nan Phá Giới Đao Pháp, Bất Tử Thần Công, Vô Hạn Kiếm Chế, Chân Hoàng Bảo Thuật, Lôi Đế Bảo Thuật, Vô Thủy Kinh, Côn Bằng Bảo Thuật, Liễu Thần Pháp, Phong Yêu Bát Cấm, Thôn Phệ Tổ Phù, Vạn Cổ Bất Hủ Thân.",
+    "  • Thêm 12 món Tinh Thần Lực (2 Tím / 4 Đỏ / 4 Kim / 2 Thải): Dưỡng Thần Bạch Ngọc Lộ, Thất Tinh Tụ Thần Hương, Phân Tâm Khống Chế · Cửu Khiếu, Thức Hải Tịnh Tâm Liên, Cửu Chuyển Luyện Thần Minh Tưởng Pháp, Hồn Hải Định Tâm Châu, Tinh Thần Lực Hóa Thực, Đại Mộng Tâm Kinh, Cửu Bí · Tiền Tự Bí, Luyện Thần Thuật, Bình Loạn Quyết, Hỗn Độn Thần Ma Quán Tưởng Đồ.",
+    "  • Thêm 14 món Hệ Quang Minh & Thần Thánh (2 Tím / 4 Đỏ / 5 Kim / 3 Thải): Thánh Quang Tịnh Hóa Lộ, Nhật Quang Minh Tưởng Lục, Thánh Diệu Kỵ Sĩ Tâm Pháp, Thánh Quang Phán Quyết Quyển Trục, Thái Dương Thánh Hỏa Đăng, Hồn Cốt Quang Minh Độc Giác Thú, Quang Minh Nữ Thần Điệp, Cánh Quang Minh Phượng Hoàng, Quang Minh Thánh Điển, Thiên Sứ Lĩnh Vực, Vĩnh Hằng Thánh Huy, Thần Thánh Quang Minh Thánh Long, Thánh Thương Rhongomyniad, Thái Dương Thần Vực.",
     "v2.3.27 (Thêm 30 món cơ chế cốt lõi Đấu La ZOD: Hạt Giống Cực Trí, Thần Tứ Hồn Hoàn & Võ Hồn Dung Hợp Kỹ — tổng bể 4.752 món):",
     "  • Thêm 18 Hạt Giống Cực Trí Thuộc Tính (5 Đỏ: Kim, Mộc, Thủy, Thổ, Phong; 7 Kim: Băng, Hỏa, Lôi, Quang Minh, Độc, Lực, Tinh Thần; 6 Thải: Thần Thánh, Hắc Ám, Sinh Mệnh, Hủy Diệt, Không Gian, Thời Gian — 100% hệ chiến đấu khớp công thức Cực Trí và lợi thế xúc xắc ±2 của ZOD).",
     "  • Thêm 6 Thần Tứ Hồn Hoàn (1 Đỏ: Phổ Thông Thần Châu; 3 Kim: Hải Thần Chi Quang, Thiên Sứ Thánh Huy, Sinh Mệnh Cổ Thụ Ấn; 2 Thải: Tu La Sát Phạt Châu, Chí Cao Hỗn Độn Nguyên Hoàn — tự thích ứng sát cực hạn thể chất mà không cần săn Hồn thú).",
@@ -744,7 +748,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.27",
+    "version": "2.3.28",
     "count": 991
   },
   "openingMedia": {
