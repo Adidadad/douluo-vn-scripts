@@ -1,4 +1,4 @@
-// DL-VN-REMOTE gf-chu-thien.js 2.3.31
+// DL-VN-REMOTE gf-chu-thien.js 2.4.0
 // Đấu La Bàn Tay Vàng · Nhóm Chat Chư Thiên
 
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
@@ -268,7 +268,7 @@ const LUCK_COMBAT_RE = /chiến lực|giao chiến|đối địch|sát phạt|ph
 const LUCK_COMBAT_TIER = Object.freeze({ "Trắng": 0.03, "Vàng": 0.06, "Tím": 0.10, "Đỏ": 0.16, "Kim": 0.25, "Thải": 0.38, "Ách": -0.08, "Tuyệt": -0.12 });
 
 const STD_RING_YEARS = Object.freeze([400, 700, 1500, 4500, 10000, 20000, 40000, 65000, 90000]);
-const BONE_SLOT_WEIGHT = Object.freeze({ "Thân mình": 1.5, "Thân": 1.5, "Ngoại phụ": 1.35, "Đầu": 1.3, "Tay phải": 1.1, "Tay trái": 1.0, "Chân trái": 0.9, "Chân phải": 0.9 });
+const BONE_SLOT_WEIGHT = Object.freeze({ "Thân mình": 1.5, "Thân": 1.5, "Ngoại phụ": 1.35, "Ngoại phụ 2": 1.35, "Đầu": 1.3, "Tay phải": 1.1, "Tay trái": 1.0, "Chân trái": 0.9, "Chân phải": 0.9 });
 const CORE_FORM_GAIN = Object.freeze({ "Hồn hạch": 0.12, "Đơn hồn hạch": 0.12, "Tinh thần Hồn hạch": 0.14, "Hồn hạch tinh thần": 0.14, "Đồng vị cộng chấn": 0.18, "Âm Dương bổ khuyết": 0.24, "Long hạch": 0.26, "Tam hồn hạch": 0.30 });
 const SELF_SKILL_GAIN = Object.freeze({ "Sơ thành": 0.04, "Tiểu thành": 0.08, "Đại thành": 0.14, "Viên mãn": 0.22 });
 
@@ -514,11 +514,13 @@ function calcBuildMultiplier(p, part, baseLv, details) {
 
   const bones = entriesOf(p && p['Hồn cốt']);
   if (bones.length) {
-    let bg = 0, mainSlots = 0;
+    let bg = 0;
+    const mainSlotSet = new Set();
     for (const [slot, b] of bones) {
       if (!b) continue;
-      const wt = BONE_SLOT_WEIGHT[slot] || 1.0;
-      if (slot !== 'Ngoại phụ' && BONE_SLOT_WEIGHT[slot]) mainSlots += 1;
+      const isExt = slot === 'Ngoại phụ' || slot === 'Ngoại phụ 2';
+      const wt = BONE_SLOT_WEIGHT[slot] || (isExt ? 1.35 : 1.0);
+      if (!isExt && BONE_SLOT_WEIGHT[slot]) mainSlotSet.add(slot === 'Thân' ? 'Thân mình' : slot);
       const y = isNum(b['Niên hạn']) ? b['Niên hạn'] : 10000;
       let unit = 0.055;
       if (y >= 1000000) unit = 0.26;
@@ -529,6 +531,8 @@ function calcBuildMultiplier(p, part, baseLv, details) {
       else unit = 0.03;
       bg += unit * wt;
     }
+    const mainSlots = mainSlotSet.size;
+
     if (mainSlots >= 6) bg += 0.30;
     bg = softGain(bg, 0.80, 0.5);
     if (bg >= 0.02) {
