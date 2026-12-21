@@ -1,5 +1,5 @@
 {
-  "version": "2.3.30",
+  "version": "2.3.31",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,11 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.31 (CỘT MỐC 5.000 MÓN! Thêm 69 vũ khí trấn nhân vật: Genshin Impact, Honkai: Star Rail, Honkai Impact 3rd & Solo Leveling — tổng bể 5.000 món):",
+    "  • Thêm 34 vũ khí trấn Genshin Impact (7 Thải / 23 Kim / 4 Đỏ): đủ mặt Thất Thần đã ra mắt (Tiếng Thở Dài Vô Tận · Venti, Giáo Nịnh Thần · Zhongli, Cõi Mộng Ngàn Đêm · Nahida, Tĩnh Thủy Chi Huy · Furina, Nghìn Mặt Trời Rực Cháy · Mavuika — cùng Đoạn Thảo của Lôi Thần sẵn có) + Thủy Long Neuvillette, Arlecchino và 27 nhân vật 5★ nổi tiếng (Xiao, Ganyu, Kazuha, Yelan, Alhaitham, Yae Miko, Ayato, Yoimiya, Childe, Wanderer, Eula, Itto, Nilou, Navia, Clorinde, Chiori, Shenhe, Cyno, Xianyun, Xilonen, Citlali, Kinich, Mualani, Diluc, Bàn Nham Kết Lục, Lyney, Wriothesley).",
+    "  • Thêm 20 vũ khí trấn Honkai: Star Rail (1 Tím / 5 Đỏ / 10 Kim / 4 Thải): Nhà Khai Phá, Đan Hằng, Kafka, Boothill, Himeko, Yunli, Jing Yuan, Jingliu, Firefly (SAM), Blade, Seele, Aventurine, Argenti, Robin, Ruan Mei, Sunday, Feixiao, Ẩm Nguyệt Quân, Castorice, Phainon.",
+    "  • Thêm 12 vũ khí trấn Honkai Impact 3rd (1 Đỏ / 7 Kim / 4 Thải): Theresa, Senti, Durandal, Rita, Fu Hua, Seele, Mobius, Aponia, Elysia, Raiden Mei, Kiana, Bronya.",
+    "  • Thêm 3 vũ khí nổi bật Solo Leveling (1 Đỏ / 2 Kim): Huyết Sắc Cự Kiếm (Igris), Lợi Trảo Kiến Vương (Beru), Băng Sương Long Nha (Băng Quân Vương).",
     "v2.3.30 (Thêm 44 món Năng lực thiên phú Đấu La & Dị Giới: Honkai, Genshin, Fate, DxD, Overlord... — tổng bể 4.931 món):",
     "  • Thêm 19 món Năng lực thiên phú Đấu La & chiến đấu cân bằng (4 Trắng / 3 Vàng / 4 Tím / 3 Đỏ / 3 Kim / 2 Thải): đời sống & nghề phụ trợ (Định Hướng Tự Nhiên, Đầu Lưỡi Tinh Tế, Ngủ Sâu Hồi Sức, Bàn Tay Khéo Léo, Mắt Thẩm Định, Khí Chất Thân Thiện, Bản Năng Hồn Đạo, Linh Hỏa Khống Chế, Rèn Đúc Cộng Minh, Y Tâm Diệu Thủ, Hồn Thú Thân Hòa) cùng thiên phú chiến đấu thực dụng (Khinh Thân Liễm Tức, Hơi Thở Tập Trung Toàn Phần, Ức Chế Khí Tức, Hiệp Đồng Chiến Ý, Thân Hòa Ngũ Hành, Bất Khuất Chiến Hồn, Vô Cấu Đạo Tâm, Thân Hòa Vạn Tượng).",
     "  • Thêm 25 món Năng lực thiên phú Dị Giới đặc sắc (2 Vàng / 4 Tím / 7 Đỏ / 8 Kim / 4 Thải): Honkai: Star Rail (6 Mệnh Đồ), Honkai Impact 3rd (5 món gồm Time Fracture, Elysia, Sakura, Luật Giả Lý Tính), Genshin Impact (Vạn Tượng Sinh Cơ, Thể Chất Lữ Khách Ngoại Lai), Fate (Tâm Nhãn Chân, Hành Động Độc Lập, Kháng Ma Lực), High School DxD (Lửa Hủy Diệt Bael, Thánh Hỏa Phenex, Boost!), Overlord (Bảo Hộ Nazarick, Vô Thanh Ngâm Xướng), KonoSuba (Steal), Arknights, Fairy Tail và Elden Ring.",
@@ -755,7 +760,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.30",
+    "version": "2.3.31",
     "count": 991
   },
   "openingMedia": {
