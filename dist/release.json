@@ -1,5 +1,5 @@
 {
-  "version": "2.3.26",
+  "version": "2.3.27",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.27 (Thêm 30 món cơ chế cốt lõi Đấu La ZOD: Hạt Giống Cực Trí, Thần Tứ Hồn Hoàn & Võ Hồn Dung Hợp Kỹ — tổng bể 4.752 món):",
+    "  • Thêm 18 Hạt Giống Cực Trí Thuộc Tính (5 Đỏ: Kim, Mộc, Thủy, Thổ, Phong; 7 Kim: Băng, Hỏa, Lôi, Quang Minh, Độc, Lực, Tinh Thần; 6 Thải: Thần Thánh, Hắc Ám, Sinh Mệnh, Hủy Diệt, Không Gian, Thời Gian — 100% hệ chiến đấu khớp công thức Cực Trí và lợi thế xúc xắc ±2 của ZOD).",
+    "  • Thêm 6 Thần Tứ Hồn Hoàn (1 Đỏ: Phổ Thông Thần Châu; 3 Kim: Hải Thần Chi Quang, Thiên Sứ Thánh Huy, Sinh Mệnh Cổ Thụ Ấn; 2 Thải: Tu La Sát Phạt Châu, Chí Cao Hỗn Độn Nguyên Hoàn — tự thích ứng sát cực hạn thể chất mà không cần săn Hồn thú).",
+    "  • Thêm 6 Khế Ước & Bí Bảo Võ Hồn Dung Hợp Kỹ (2 Đỏ: Đồng Tâm Linh Tê Ngọc Bội, Bí Quyển Dung Hợp Chiến Ý; 2 Kim: Khế Ước Song Tâm Cộng Minh, Tự Thể Song Hồn Dung Hợp Ấn; 2 Thải: Thần Khế Vạn Tượng Quy Nhất, Vĩnh Hằng Đồng Minh Ấn).",
     "v2.3.26 (Thêm 9 Boss Tuần & Thần Thú Genshin Impact dạng Pet sống — tổng bể 4.722 món):",
     "  • Thêm 4 Trứng bậc Thải: Thảo Long Vương Apep, Chúa Tể Lửa Ăn Mòn (Xiuhcoatl), Nhược Đà Long Vương (Azhdaha), Đông Phong Long Dvalin (đã bỏ Thôn Tinh Kình Ngư).",
     "  • Thêm 5 Ấu thú bậc Kim: Bắc Phong Lang Vương (Andrius), Tiểu Long Đỏ Durin (Mini Durin), Lôi Âm Quyền Hiện, Ẩn Sơn Nghê Thú (Suanni), Long Vực Thẳm Enkanomiya (Bathysmal Vishap).",
@@ -740,7 +744,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.26",
+    "version": "2.3.27",
     "count": 991
   },
   "openingMedia": {
