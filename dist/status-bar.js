@@ -1,4 +1,4 @@
-// DL-VN-REMOTE status-bar.js 2.4.0
+// DL-VN-REMOTE status-bar.js 2.4.1
 // Thanh trạng thái Đấu La 1.9 (Port sang bản Mira · 17 chủ đề · 5 bố cục · Khí vận & Mở rộng · phạm vi 4 phần)
 /* Vũ Trụ Đấu La · Công cụ Cập nhật nóng 1 chạm toàn thẻ (v2.0.0)
  * Hỗ trợ: kiểm tra channels.json đa CDN + raw GitHub, tải @<latest>/dist/release.json,
@@ -1057,7 +1057,7 @@ const BAR_CODE = "// 斗罗魂环色板：魂环颜色（变量里的 魂环颜�
           const mm = String(Math.max(1, Math.trunc(md / 100))).padStart(2, '0'), dd = String(Math.max(1, md % 100)).padStart(2, '0');
           s['Thời không']['Ngày giới ngoại'] = typeof W.__DL_FMT_DATE__ === 'function'
             ? W.__DL_FMT_DATE__(k)
-            : `Ngày ${dd} tháng ${mm} năm ${y < 0 ? 'trước ' + (-y) : y} Đấu La lịch`;
+            : `Ngày ${dd} tháng ${mm} năm ${Math.abs(y)}${y < 0 ? ' trước' : ''} Đấu La lịch`;
         }
       }
       let refreshed = false;

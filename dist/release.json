@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.4.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,11 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.4.1 (Vá 5 điểm sót nhỏ sau đợt rà soát bản port v2.4.0):",
+    "  • Thanh trạng thái Đấu La: sửa định dạng ngày năm âm (tiền sử) khi bấm «Đồng bộ ngày» trong Đổi màn thủ công thành chuẩn `Ngày DD tháng MM năm Y trước Đấu La lịch` để khớp tuyệt đối với `parseViDate` / `fullDateKey` của ZOD.",
+    "  • Đấu La Thiên Cơ: bổ sung lọc ô rỗng ở hàng tiêu đề (`headers`), bỏ qua bảng SP·CSDL nhiều dòng nhưng rỗng và đồng bộ lại `data-theme` trong `syncViewportVars()`.",
+    "  • Khai cuộc Đấu La: tự xóa mảng `Môn nhân mặc định` khi đổi `Cách thức` Tông môn và bọc kiểm tra `Array.isArray(b[\"Kỹ năng\"])` ở dòng Hồn cốt của `buildOpeningMessage`.",
+    "  • Worldbook: sửa dòng nhắc kiểm tra Hồn cốt ở UID 3 (`Hiển thị biến số`) đủ `/Ngoại phụ 2`, sửa chữ `7 vị trí` còn sót thành `8 khe` ở UID 2075 (`Y Quan Tu La · Thiết lập`), và đưa UID 5 (`Định dạng`) vào `CORE_WB_UIDS` để `coreHash` luôn theo dõi.",
     "v2.4.0 (Port trọn vẹn bản gốc tác giả v3.6.0 · Song Ngoại phụ 8 khe Hồn cốt, Đổi màn thủ công, Hồn linh đa hoàn, Tông môn khai cuộc & phả hệ tự phục hồi, Điểm danh không reset, sửa Thiên Cơ & thời gian Đấu 2):",
     "  • Mở rộng Hồn cốt lên 8 khe (6 khe chính + tối đa 2 Ngoại phụ: Ngoại phụ & Ngoại phụ 2): đồng bộ xuyên suốt Khai cuộc, ZOD (tự nhận biến thể tên Việt/Trung), Chiến lực (mỗi Ngoại phụ hệ số 1.35 độc lập, cộng hưởng 6 món chỉ tính 6 khe chính), Thanh trạng thái (bóng người, sơ đồ xương, danh sách & chòm sao) và thẻ <skill> Tầng Đấu La.",
     "  • Thêm tính năng «Đổi màn thủ công & Khóa màn» (tab Nguyên tác Thanh trạng thái trên cả 3 bố cục & bảng Cửa sổ cốt truyện): tự do tìm và ghim mọi màn Tiền sử, Chính truyện hoặc chuyển tiếp «Giữa các màn», tùy chọn đồng bộ Ngày giới ngoại, tự chuyển tiếp khi hoàn tất toàn bộ sự kiện màn hoặc khôi phục tự động theo ngày.",
@@ -765,8 +770,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "17d01c03d43c",
-    "version": "2.4.0",
+    "bookHash": "0633ffa5c3ab",
+    "version": "2.4.1",
     "count": 991
   },
   "openingMedia": {
