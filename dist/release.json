@@ -1,5 +1,5 @@
 {
-  "version": "2.3.24",
+  "version": "2.3.25",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.25 (Mở rộng 48 món Pet, Đồ chơi & Đồ ăn Dị Giới — Pokémon, Monster Hunter, Genshin Impact... — tổng bể 4.713 món):",
+    "  • Thêm 30 Trứng & Ấu thú sống 100% Dị Giới (18 Pokémon gồm Jirachi, Shaymin, Charmander, Riolu, Ralts [Gardevoir], Mimikyu, Pichu & dàn Starter nổi tiếng Froakie/Torchic/Chimchar/Bulbasaur/Squirtle/Cyndaquil/Treecko/Mudkip/Piplup/Rowlet/Sprigatito; 5 Monster Hunter gồm Velkhana, Nergigante, Kirin, Nargacuga, Palamute; 4 Genshin Impact gồm Guoba, Saurian Natlan, Bongo-Head, Blubberbeast [đã bỏ Mini Seelie & Oz]; 2 Harry Potter gồm Niffler, Hippogriff; 1 Elden Ring gồm Linh Mã Torrent).",
+    "  • Thêm 8 Đồ chơi cho pet Dị Giới (Sáo Poké, Búp Bê Poké, Cờ Hiệu Nhạc Cụ Palico [sửa rõ hồi phục thể lực, Hồn lực], Đuôi Mềm Lông Xù, Bóng Mộc Thiên Liễu, Trái Snitch Vàng Mini, Chuông Đèn Lồng Teyvat, Bộ Xương Gặm Palico).",
+    "  • Thêm 10 Đồ ăn & Bánh thưởng cho pet Dị Giới (Rainbow Poké Bean, Tiệc Cơm Đầu Bếp Mèo, Supreme Poké Puff, Malasada Alola, Thịt Khô Đá Quý, Well-Done Steak, Casteliacone, Lava Cookie, Owl Treats, Cá Khô Seirai).",
     "v2.3.24 (Thêm 88 món Nuôi Dưỡng Hồn Thú [Pet], Đời Sống & Công Thức Pha Chế Đồ Uống — tổng bể 4.665 món):",
     "  • Thêm 50 món Nuôi Dưỡng Hồn Thú sống / Pet (0 Pokéball): 6 không gian sinh hoạt & ấp nở (Va-li Newt Scamander, Linh Thú Đại Thời Gian, Đình Viên Vườn Thú, Suối Nước Nóng Dưỡng Thú, Lồng Ấp Trứng, Nhà Cây Linh Mộc), 5 đồ chơi cho pet, 6 đồ ăn/thức uống dinh dưỡng cho pet, 13 cơ chế & bồi dưỡng (Tro Thánh Ho-Oh, Hộ Kiếp Linh Châu, Ability Patch, Gold Bottle Cap, Kinship Stone, Hóa Hình Tự Do Đan, Leftovers, Soothe Bell...) và 20 Trứng/Ấu thú sống (Mew, Victini, Fawkes, Thất Thải Thôn Thiên Mãng, Bạch Trạch, Côn Bằng, Eevee, Dratini, Gible, Zinogre, Alexstrasza, Hỏa Kỳ Lân, Zorua, Exceed cùng 6 ấu thú Đấu La).",
     "  • Thêm 27 món Đời Sống (chủ yếu Dị Giới: Ấm Trần Ca Serenitea Pot, Lều Phù Thủy, Suối Nước Nóng Tempest, Hộp Cắm Trại Frieren, Bếp Lửa Thần Trù, Quầy Rượu Dawn Winery, Tủ Đồ Huyễn Hóa Vạn Trang, Lễ Phục Penacony, Kimono Anh Đào, Thuyền Bay Gió Trời, Đàn Lyre, Kamera, Mô Tô Yaiba Kusanagi...; đã bỏ Toa Tàu Ngắm Sao).",
@@ -733,7 +737,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.24",
+    "version": "2.3.25",
     "count": 991
   },
   "openingMedia": {
