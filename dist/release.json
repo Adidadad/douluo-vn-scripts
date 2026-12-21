@@ -1,5 +1,5 @@
 {
-  "version": "2.3.28",
+  "version": "2.3.29",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,10 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.3.29 (Thêm 92 món đời sống tiện lợi, đồ chơi / nhà cây cho người & pet, và đồ tình thú mới — tổng bể 4.887 món):",
+    "  • Thêm 24 Vật dụng gia dụng tiện lợi Hồn đạo (10 Trắng / 8 Vàng / 5 Tím / 1 Đỏ): tủ lạnh hai ngăn, quạt gió siêu êm, nồi cơm & nồi lẩu, bình đun siêu tốc, đèn ngủ xông tinh dầu, máy sấy tóc, bàn ủi hơi nước, máy làm đá & xay sinh tố, chăn ga tự điều nhiệt, bộ vệ sinh khử khuẩn, máy lạnh hai chiều, máy giặt sấy tự động, bình nóng lạnh & vòi sen mát-xa, robot quét dọn, lò nướng không khói, ghế mát-xa toàn thân, máy chiếu phim mini, bếp từ & hút mùi, bồn tắm sục đôi, máy lọc nước linh tuyền, tủ lạnh ngưng đọng thời gian, xe du lịch bốn chỗ, dàn âm thanh lưu ly, nhà di động bỏ túi.",
+    "  • Thêm 18 Đồ chơi giải trí, bàn cờ & nhà trên cây cho cả người lẫn Pet (7 Trắng / 6 Vàng / 4 Tím / 1 Đỏ): bàn cờ vây/tướng, bài tây & Ma Sói – Cờ Tỷ Phú, phi tiêu & ném vòng, diều rồng phượng phát sáng, xếp hình mô hình, hộp nhạc thủy tinh, dây xích đu gỗ mây bên nhà cây, cờ vua phù thủy, mạt chược tự xáo, bi-a & bi lắc, bể bơi phao & súng nước, kính thiên văn ngắm sao, ván trượt tuyết & lướt sóng, nhà gỗ trên cây hai tầng, tổ hợp sân chơi cầu treo – võng lưới – cầu trượt, phòng hát mini, bàn cờ sa bàn 3D, khu vườn cổ thụ bỏ túi.",
+    "  • Thêm 50 Đồ dùng tình thú mới tinh (16 Trắng / 18 Vàng / 16 Tím): sườn xám, yếm cổ phong, sơ mi giấu quần, cosplay (y tá, vu nữ, thư ký, nữ sinh, hồ yêu, yukata, cảnh sát, miêu nữ, thiên sứ, nữ hoàng băng giá, tiên nữ cánh bướm, nữ hiệp), đồ bơi & bikini (sukumizu, ren trắng, monokini, bikini ánh kim, tơ băng cảm ứng nước), váy cưới ren, bàn cờ thử thách tình nhân, xích đu lụa phòng the, ghế trường kỷ, màn rèm tơ hồng, trận bàn cách âm và bộ đạo cụ / tinh chất tăng nhạy cảm xúc giác.",
     "v2.3.28 (Thêm 43 món: 17 Bản Hoàn Chỉnh từ Tàn quyển/Sơ thiên, 12 Tinh Thần Lực & 14 Hệ Quang Minh – Thần Thánh — tổng bể 4.795 món):",
     "  • Thêm 17 Bản Hoàn Chỉnh (4 Đỏ / 7 Kim / 6 Thải): Định Thân Pháp, Ma Kính Băng Tinh, Họa Hồn Nhập Mộng, Thi Quỷ Phong Tận, Đạo Kinh, Nguyên Thiên Thư, A Nan Phá Giới Đao Pháp, Bất Tử Thần Công, Vô Hạn Kiếm Chế, Chân Hoàng Bảo Thuật, Lôi Đế Bảo Thuật, Vô Thủy Kinh, Côn Bằng Bảo Thuật, Liễu Thần Pháp, Phong Yêu Bát Cấm, Thôn Phệ Tổ Phù, Vạn Cổ Bất Hủ Thân.",
     "  • Thêm 12 món Tinh Thần Lực (2 Tím / 4 Đỏ / 4 Kim / 2 Thải): Dưỡng Thần Bạch Ngọc Lộ, Thất Tinh Tụ Thần Hương, Phân Tâm Khống Chế · Cửu Khiếu, Thức Hải Tịnh Tâm Liên, Cửu Chuyển Luyện Thần Minh Tưởng Pháp, Hồn Hải Định Tâm Châu, Tinh Thần Lực Hóa Thực, Đại Mộng Tâm Kinh, Cửu Bí · Tiền Tự Bí, Luyện Thần Thuật, Bình Loạn Quyết, Hỗn Độn Thần Ma Quán Tưởng Đồ.",
@@ -748,7 +752,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "16d78071a8ba",
-    "version": "2.3.28",
+    "version": "2.3.29",
     "count": 991
   },
   "openingMedia": {
