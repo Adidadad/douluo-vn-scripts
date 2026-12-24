@@ -1,5 +1,5 @@
 {
-  "version": "2.4.1",
+  "version": "2.4.2",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.4.2 (Tỉa gọn 24 mô tả vật phẩm Quay Thưởng bị mơ hồ / thiếu khe):",
+    "  • Bàn Tay Vàng · Quay Thưởng: tinh chỉnh 3 món Hồn hoàn (bỏ chi tiết ngoài MVU ở Vương Miện Trí Thức, bổ sung neo giới hạn niên hạn cho Quang Ám Đồng Khế & Suối Nguồn Altana), ghi rõ khe Hồn cốt chuẩn MVU cho 15 món Hồn cốt xuyên giới còn thiếu vị trí, và ghi rõ hướng hóa Khí Võ Hồn / dung nhập Võ Hồn sẵn có cho 6 món vũ khí cầm tay mang Điểm rơi Võ Hồn.",
     "v2.4.1 (Vá 5 điểm sót nhỏ sau đợt rà soát bản port v2.4.0):",
     "  • Thanh trạng thái Đấu La: sửa định dạng ngày năm âm (tiền sử) khi bấm «Đồng bộ ngày» trong Đổi màn thủ công thành chuẩn `Ngày DD tháng MM năm Y trước Đấu La lịch` để khớp tuyệt đối với `parseViDate` / `fullDateKey` của ZOD.",
     "  • Đấu La Thiên Cơ: bổ sung lọc ô rỗng ở hàng tiêu đề (`headers`), bỏ qua bảng SP·CSDL nhiều dòng nhưng rỗng và đồng bộ lại `data-theme` trong `syncViewportVars()`.",
@@ -771,7 +773,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "0633ffa5c3ab",
-    "version": "2.4.1",
+    "version": "2.4.2",
     "count": 991
   },
   "openingMedia": {
