@@ -1,5 +1,5 @@
 {
-  "version": "2.5.0",
+  "version": "2.5.1",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.5.1 (Đồng bộ Nhật ký cập nhật bìa Khai cuộc v2.4.2 → v2.5.1):",
+    "  • Khai cuộc Đấu La: bổ sung đầy đủ lịch sử cập nhật từ v2.4.2 đến v2.5.1 vào bảng Nhật ký cập nhật trên màn hình bìa Khai cuộc.",
     "v2.5.0 (Port trọn vẹn bản gốc tác giả v3.7.0 · Chống dựng chữ dọc mobile, Bộ sưu tập Xưởng Sáng Tạo, khóa Tiếng lòng vắng mặt, thời gian bắt đầu màn kế tiếp & hiệu đính Đấu 3):",
     "  • Chống lỗi ép dọc chữ trên điện thoại: nâng cấp đồng bộ bố cục CSS cho Thanh trạng thái (4 kiểu hiển thị, Hồn kỹ, Hành trang, Quản lý avatar, Tiêu đề nhân vật — giữ nguyên lưới vòng hồn mobile tùy chỉnh), Chính văn Tâm thanh/Thoại (Tầng Đấu La), và toàn bộ thẻ Quay Thưởng / Cửa Hàng Vạn Giới / Bàn Tay Vàng.",
     "  • Xưởng Sáng Tạo: hỗ trợ đăng ký trọn bộ sưu tập (Collection) một chạm kèm tiêu đề bộ sưu tập trong hộp thoại xác nhận.",
@@ -783,7 +785,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "19d781462dbd",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "count": 991
   },
   "openingMedia": {
