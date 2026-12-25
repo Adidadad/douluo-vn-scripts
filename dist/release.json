@@ -1,5 +1,5 @@
 {
-  "version": "2.4.3",
+  "version": "2.4.4",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.4.4 (Bổ sung 46 vật phẩm nâng cấp Hồn Hoàn & Hồn Cốt bậc Tím → Thải, tổng bể 5.046 món):",
+    "  • Bàn Tay Vàng · Quay Thưởng: thêm 30 đạo cụ thuần Đấu La (15 nâng Hồn Hoàn + 15 nâng Hồn Cốt, hỗ trợ đầy đủ 8 khe / song Ngoại phụ) và 16 đạo cụ Dị Giới (Genshin Impact, Honkai: Star Rail, Monster Hunter, Elden Ring, Naruto, Fate, Solo Leveling, Bleach, Thế Giới Hoàn Mỹ) rải đều từ Tím đến Thải.",
     "v2.4.3 (Chuyển 6 món tế bào / huyết mạch / thể chất từ Hồn cốt sang Năng lực thiên phú):",
     "  • Bàn Tay Vàng · Quay Thưởng: đổi Điểm rơi 6 món thuần cải tạo nhục thân (Tế Bào Hashirama, Máu Rồng Siegfried, Thiên Dữ Chú Phược, Tế Bào Muzan, Yêu Huyết Khuyển Đại Tướng, Hạch Niết Bàn Đệ Tứ Chân Tổ) từ Hồn cốt sang Năng lực thiên phú để dùng được ngay từ đầu game mà không chiếm khe Hồn cốt.",
     "v2.4.2 (Tỉa gọn 24 mô tả vật phẩm Quay Thưởng bị mơ hồ / thiếu khe):",
@@ -775,7 +777,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "0633ffa5c3ab",
-    "version": "2.4.3",
+    "version": "2.4.4",
     "count": 991
   },
   "openingMedia": {
