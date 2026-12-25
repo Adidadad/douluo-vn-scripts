@@ -1,4 +1,4 @@
-// DL-VN-REMOTE workshop.js 2.4.4
+// DL-VN-REMOTE workshop.js 2.5.0
 (() => {
 'use strict';
 // shared/douluo.js
@@ -3792,6 +3792,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
   async function importMany(input, progress = () => {}) {
     return exclusive(async () => {
       const list = Array.isArray(input?.list) ? input.list : [];
+      const title = oneLine(input?.title, 60) || '';
       if (!list.length || list.length > MAX_BATCH) throw new EntryError(`Mỗi lần chỉ cài lại tối đa 1~${MAX_BATCH} tác phẩm`, 'bad-payload');
       const preps = [];
       const seen = new Set();
@@ -3821,8 +3822,8 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
           },
         });
       }
-      const ok = await confirm({ type: 'batch', character: local.charName, works: works.map(w => w.spec) });
-      if (!ok) throw new EntryError('Đã hủy cài đặt lại trong Tửu Quán', 'cancelled');
+      const ok = await confirm({ type: 'batch', ...(title ? { title } : {}), character: local.charName, works: works.map(w => w.spec) });
+      if (!ok) throw new EntryError(title ? 'Đã hủy nhập trong Tửu Quán' : 'Đã hủy cài đặt lại trong Tửu Quán', 'cancelled');
       progress('writing');
       const results = [];
       for (const w of works) {
@@ -4056,8 +4057,10 @@ function batchBody(spec) {
         ${w.orphans?.length ? `<p class="note">Sẽ dọn bản ghi cũ còn sót lại trên nhân vật đã xóa (${w.orphans.map(esc).join(', ')}).</p>` : ''}
         <div class="items">${w.items.map(itemRow).join('')}</div></details>`;
   });
-  return `<header><span class="tag">Cài lại hàng loạt · Xác nhận ghi vào Tửu Quán</span>
-      <h3>${spec.works.length} tác phẩm</h3>
+  const tagText = spec.title ? 'Đăng ký trọn bộ sưu tập · Xác nhận ghi vào Tửu Quán' : 'Cài lại hàng loạt · Xác nhận ghi vào Tửu Quán';
+  const headText = spec.title ? `«${esc(spec.title)}» · ${spec.works.length} tác phẩm` : `${spec.works.length} tác phẩm`;
+  return `<header><span class="tag">${tagText}</span>
+      <h3>${headText}</h3>
       <p class="meta">Ghi vào nhân vật: <b>${esc(spec.character || '(Không rõ)')}</b></p></header>
     <div class="body">
       ${sum.code ? `<div class="note danger"><b>Tổng cộng ${sum.code} mục chứa mã</b> (bôi đỏ): sau khi nhập sẽ chạy trong Tửu Quán của bạn. Công Xưởng Sáng Tạo không kiểm duyệt tác phẩm, chỉ nên nhập khi bạn tin tưởng tác giả.${sum.remote ? ` Trong đó <b>${sum.remote} mục tải mã từ web ngoài</b>, địa chỉ được liệt kê bên dưới từng tác phẩm.` : ''}</div>` : ''}

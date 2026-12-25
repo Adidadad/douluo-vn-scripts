@@ -1,5 +1,5 @@
 {
-  "version": "2.4.4",
+  "version": "2.5.0",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,12 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.5.0 (Port trọn vẹn bản gốc tác giả v3.7.0 · Chống dựng chữ dọc mobile, Bộ sưu tập Xưởng Sáng Tạo, khóa Tiếng lòng vắng mặt, thời gian bắt đầu màn kế tiếp & hiệu đính Đấu 3):",
+    "  • Chống lỗi ép dọc chữ trên điện thoại: nâng cấp đồng bộ bố cục CSS cho Thanh trạng thái (4 kiểu hiển thị, Hồn kỹ, Hành trang, Quản lý avatar, Tiêu đề nhân vật — giữ nguyên lưới vòng hồn mobile tùy chỉnh), Chính văn Tâm thanh/Thoại (Tầng Đấu La), và toàn bộ thẻ Quay Thưởng / Cửa Hàng Vạn Giới / Bàn Tay Vàng.",
+    "  • Xưởng Sáng Tạo: hỗ trợ đăng ký trọn bộ sưu tập (Collection) một chạm kèm tiêu đề bộ sưu tập trong hộp thoại xác nhận.",
+    "  • Khóa Tiếng lòng nhân vật không có mặt: bổ sung quy tắc trong Worldbook (UID 1) và hàng rào xác định `guardOffSceneMind` trong ZOD tự giữ nguyên Tiếng lòng cũ cho nhân vật vắng mặt / vừa rời sân.",
+    "  • Thanh trạng thái: hiển thị thêm «Thời gian bắt đầu màn kế tiếp» trên cả 3 bố cục tab Nguyên tác và thanh đáy giữa các màn (hỗ trợ cả năm âm tiền sử Đấu La lịch).",
+    "  • Hiệu đính thế giới quan Đấu 3 (Long Vương Truyền Thuyết) & Điểm Danh: đưa Tổng bộ Truyền Linh Tháp về ngoại thành Sử Lai Khắc Thành, Tổng bộ Hiệp Hội Đoán Tạo Sư & Chấn Hoa về Thiên Đấu Thành, Minh Đô giữ phân bộ cùng Chiến Thần Điện / Nghị Viện Liên Bang.",
     "v2.4.4 (Bổ sung 46 vật phẩm nâng cấp Hồn Hoàn & Hồn Cốt bậc Tím → Thải, tổng bể 5.046 món):",
     "  • Bàn Tay Vàng · Quay Thưởng: thêm 30 đạo cụ thuần Đấu La (15 nâng Hồn Hoàn + 15 nâng Hồn Cốt, hỗ trợ đầy đủ 8 khe / song Ngoại phụ) và 16 đạo cụ Dị Giới (Genshin Impact, Honkai: Star Rail, Monster Hunter, Elden Ring, Naruto, Fate, Solo Leveling, Bleach, Thế Giới Hoàn Mỹ) rải đều từ Tím đến Thải.",
     "v2.4.3 (Chuyển 6 món tế bào / huyết mạch / thể chất từ Hồn cốt sang Năng lực thiên phú):",
@@ -776,8 +782,8 @@
   ],
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
-    "bookHash": "0633ffa5c3ab",
-    "version": "2.4.4",
+    "bookHash": "19d781462dbd",
+    "version": "2.5.0",
     "count": 991
   },
   "openingMedia": {

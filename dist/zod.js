@@ -1,4 +1,4 @@
-// DL-VN-REMOTE zod.js 2.4.4
+// DL-VN-REMOTE zod.js 2.5.0
 import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
 
 /* Biến số Đấu La · Quy tắc dùng chung (hàm thuần túy, không chạm vào z, không chạm vào máy chủ)
@@ -5140,6 +5140,25 @@ function reconcileActTransition(prev, next) {
   return true;
 }
 
+// ───────── Bảo vệ Tiếng lòng nhân vật không có mặt (thanh trạng thái chỉ hiện Tiếng lòng nhân vật có mặt; cấm cập nhật Tiếng lòng nhân vật vắng mặt hoặc rời sân) ─────────
+function guardOffSceneMind(prev, next, opts) {
+  if (opts && opts.externalRepair) return null;
+  const np = next && isObj(next['Nhân vật']) ? next['Nhân vật'] : null;
+  if (!np) return null;
+  const pp = prev && isObj(prev['Nhân vật']) ? prev['Nhân vật'] : {};
+  const log = [];
+  for (const [name, p] of Object.entries(np)) {
+    if (!isObj(p) || p['Có mặt']) continue;
+    const oldP = isObj(pp[name]) ? pp[name] : null;
+    const want = oldP && typeof oldP['Tiếng lòng'] === 'string' ? oldP['Tiếng lòng'] : '';
+    if ((p['Tiếng lòng'] || '') !== want) {
+      p['Tiếng lòng'] = want;
+      log.push(name);
+    }
+  }
+  return log.length ? log : null;
+}
+
 // ───────── Chuyển cảnh xuyên phần (chạy trong sự kiện kết thúc cập nhật MVU, cần dữ liệu trước và sau cập nhật) ─────────
 // Trả về giải thích thay đổi (dùng cho kiểm thử và nhật ký); sửa trực tiếp next
 function crossPart(prev, next) {
@@ -7682,14 +7701,14 @@ ${extraSysColor}
 #dl-root .jp-tk:is([data-s="Đã hoàn thành"],[data-s="已完成"]) .jp-tk-stamp{color:var(--ok)}
 #dl-root .jp-tk:is([data-s="Đã thất bại"],[data-s="已失败"]) .jp-tk-stamp{color:var(--bad)}
 
-#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
 #dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}
 #dl-root .jp-rw:is([data-tier="Thải"],[data-tier="彩"]){border-color:transparent;border-image:var(--rb) 1;background:linear-gradient(100deg,rgba(255,107,139,.11),rgba(77,201,255,.10) 42%,rgba(201,123,255,.11) 70%,transparent 88%),rgba(0,0,0,.28)}
 #dl-root .jp-rw::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}
 #dl-root .jp-rw:is([data-tier="Thải"],[data-tier="彩"])::before{background:linear-gradient(180deg,#FF6B8B,#FFB84D,#5CE6A0,#4DC9FF,#C97BFF);box-shadow:0 0 10px rgba(124,232,255,.55)}
 #dl-root .jp-rw:is([data-tier="Kim"],[data-tier="金"])::after,#dl-root .jp-rw:is([data-tier="Thải"],[data-tier="彩"])::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}
-#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}
+#dl-root .jp-rw-h{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff;flex:1 1 8em;min-width:0;overflow-wrap:anywhere}
 #dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}
 #dl-root :is([data-tier="Thải"],[data-tier="彩"],[data-tier="Kỷ niệm"],[data-tier="纪念"]) .jp-rw-t,#dl-root .jp-rw-t:is([data-tier="Thải"],[data-tier="彩"],[data-tier="Kỷ niệm"],[data-tier="纪念"]){background:var(--rb);color:#0b0c10}
 #dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.06em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}
@@ -7702,9 +7721,9 @@ ${extraSysColor}
 #dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}
 #dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}
 #dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}
-#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}
-#dl-root .jp-log li{display:flex;gap:10px;list-style:none}
-#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}
+#dl-root .jp-log{display:grid;gap:4px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}
+#dl-root .jp-log li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;list-style:none}
+#dl-root .jp-log b{font-weight:500;color:var(--tx2);min-width:0;overflow-wrap:anywhere}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono);white-space:nowrap;flex:none}
 
 #dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.04em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}
 #dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}
@@ -7717,10 +7736,10 @@ ${extraSysColor}
 #dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}
 
 [data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}
-[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1)}
-[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff}
-[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1)}
+[data-dlp-theme] .sx-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
+[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.18em;color:var(--s1);white-space:nowrap;flex:none}
+[data-dlp-theme] .sx-nm{font:700 13px/1.3 var(--dlp-serif,serif);letter-spacing:.12em;color:#fff;min-width:0;overflow-wrap:anywhere}
+[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--s2);background:var(--s1);white-space:nowrap;flex:none}
 [data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.06em;color:#fff}
 [data-dlp-theme] .qt-sx:is([data-cat="Cảnh báo"],[data-cat="警告"]) .sx-k{background:#FF7A86!important;color:#1a0508!important}
 [data-dlp-theme] .qt-sx:is([data-cat="Nhiệm vụ thất bại"],[data-cat="任务失败"]) .sx-k{background:#6f7689!important;color:#fff!important}
@@ -7756,7 +7775,7 @@ ${extraSysColor}
   #dl-root .jp-say{grid-column:1/-1}
   #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}
   #dl-root .jp-nm b{font-size:19px}
-  #dl-root .jp-sec{padding:14px 16px}
+  #dl-root .jp-sec{padding:12px}
   #dl-root .jp-lg{grid-template-columns:1fr}
   #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}
   #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}
@@ -8880,6 +8899,12 @@ async function watchCrossPart() {
     batchExtRepair = false;
     const prev = before && before.stat_data, next = variables && variables.stat_data;
     const heir = takeHeirPass();
+    try {
+      const mlog = guardOffSceneMind(prev, next, { externalRepair: extRepair });
+      if (mlog) console.info('[Đấu La ZOD] Tiếng lòng nhân vật vắng mặt đã giữ nguyên giá trị cũ', mlog);
+    } catch (e) {
+      console.error('[Đấu La ZOD] Bảo vệ Tiếng lòng nhân vật vắng mặt thất bại', e);
+    }
     try {
       if (reconcileActTransition(prev, next)) console.info('[Đấu La ZOD] Đã dọn sạch bảng màn mới sau chuyển màn', next['Chỉ dẫn nguyên tác']['Màn']);
       const log = crossPart(prev, next);
