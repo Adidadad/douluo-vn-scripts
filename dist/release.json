@@ -1,5 +1,5 @@
 {
-  "version": "2.5.1",
+  "version": "2.5.2",
   "major": 2,
   "repo": "Adidadad/douluo-vn-scripts",
   "cdns": [
@@ -16,6 +16,8 @@
   ],
   "wait": 4500,
   "notes": [
+    "v2.5.2 (Vá tràn chữ tiếng Việt ở dòng «Thời gian bắt đầu» màn tiếp theo và bố cục Hồn hoàn):",
+    "  • Thanh trạng thái: bỏ `white-space:nowrap` trên `.dl-ev-next-d` và cho `.dl-ev-next` / `.dl-ev-next-body` tự xuống dòng gọn trong khung thẻ (tránh tràn sang cột bên cạnh khi hiển thị ngày tiếng Việt đầy đủ hoặc năm tiền sử); sửa thêm `.dl-person-meta` ở bố cục Vòng Hồn và thêm `max-width:100%` chống tràn cho `.dl-tag`.",
     "v2.5.1 (Đồng bộ Nhật ký cập nhật bìa Khai cuộc v2.4.2 → v2.5.1):",
     "  • Khai cuộc Đấu La: bổ sung đầy đủ lịch sử cập nhật từ v2.4.2 đến v2.5.1 vào bảng Nhật ký cập nhật trên màn hình bìa Khai cuộc.",
     "v2.5.0 (Port trọn vẹn bản gốc tác giả v3.7.0 · Chống dựng chữ dọc mobile, Bộ sưu tập Xưởng Sáng Tạo, khóa Tiếng lòng vắng mặt, thời gian bắt đầu màn kế tiếp & hiệu đính Đấu 3):",
@@ -785,7 +787,7 @@
   "book": {
     "name": "【Mira】Vũ Trụ Đấu La - V1.6",
     "bookHash": "19d781462dbd",
-    "version": "2.5.1",
+    "version": "2.5.2",
     "count": 991
   },
   "openingMedia": {
